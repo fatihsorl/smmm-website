@@ -9,6 +9,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { locales, type Locale } from "@/i18n/config";
 import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
+import { hasPublishedPosts } from "@/lib/blog";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -152,7 +153,7 @@ export default async function LocaleLayout({
       </head>
       <body className="min-h-screen flex flex-col antialiased ios-scroll-fix">
         <NextIntlClientProvider messages={messages}>
-          <Header />
+          <Header showBlog={hasPublishedPosts()} />
           <main className="flex-grow ios-scroll-fix">{children}</main>
           <Footer />
         </NextIntlClientProvider>

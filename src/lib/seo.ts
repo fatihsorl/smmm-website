@@ -22,14 +22,22 @@ export function localeUrl(locale: string, path = "") {
   return absoluteUrl(`/${locale}${normalizedPath}`);
 }
 
-export function buildLanguageAlternates(path = "") {
+export function buildLanguageAlternates(
+  path = "",
+  availableLocales: readonly string[] = locales,
+) {
   const languages: Record<string, string> = {};
 
-  for (const locale of locales) {
+  for (const locale of availableLocales) {
     languages[locale] = localeUrl(locale, path);
   }
 
-  languages["x-default"] = localeUrl(defaultLocale, path);
+  languages["x-default"] = localeUrl(
+    availableLocales.includes(defaultLocale)
+      ? defaultLocale
+      : availableLocales[0],
+    path,
+  );
 
   return languages;
 }
@@ -40,6 +48,11 @@ type PageMetadataOptions = {
   title: string;
   description: string;
   siteName?: string;
+  /** Sayfanın var olduğu diller (varsayılan: tüm diller). */
+  availableLocales?: readonly string[];
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
   image?: {
     url: string;
     width?: number;
@@ -54,6 +67,10 @@ export function buildPageMetadata({
   title,
   description,
   siteName = "Soral Danışmanlık",
+  availableLocales = locales,
+  type = "website",
+  publishedTime,
+  modifiedTime,
   image,
 }: PageMetadataOptions): Metadata {
   const canonical = localeUrl(locale, path);
@@ -73,7 +90,7 @@ export function buildPageMetadata({
     description,
     alternates: {
       canonical,
-      languages: buildLanguageAlternates(path),
+      languages: buildLanguageAlternates(path, availableLocales),
     },
     openGraph: {
       title,
@@ -81,10 +98,11 @@ export function buildPageMetadata({
       url: canonical,
       siteName,
       locale: OG_LOCALE[resolvedLocale] ?? OG_LOCALE.tr,
-      alternateLocale: locales
+      alternateLocale: availableLocales
         .filter((item) => item !== resolvedLocale)
-        .map((item) => OG_LOCALE[item]),
-      type: "website",
+        .map((item) => OG_LOCALE[item as Locale]),
+      type,
+      ...(type === "article" ? { publishedTime, modifiedTime } : {}),
       images: [
         {
           url: imageUrl,

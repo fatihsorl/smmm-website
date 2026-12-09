@@ -103,7 +103,7 @@ function MobileAccordion({
   );
 }
 
-const Header = () => {
+const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<OpenDropdown>(null);
@@ -268,6 +268,15 @@ const Header = () => {
               </DesktopDropdownMenu>
             </div>
 
+            {showBlog ? (
+              <Link
+                href="/tr/blog"
+                className={navTriggerClass}
+                onClick={() => setOpenDropdown(null)}
+              >
+                {t("blog")}
+              </Link>
+            ) : null}
             <Link
               href={`/${locale}/iletisim`}
               className={navTriggerClass}
@@ -415,6 +424,36 @@ const Header = () => {
                     ))}
                   </MobileAccordion>
                 </motion.div>
+
+                {showBlog ? (
+                  <motion.div
+                    initial={{ opacity: 0, x: -24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.21, duration: 0.28 }}
+                  >
+                    <Link
+                      href="/tr/blog"
+                      onClick={closeMenu}
+                      className="flex w-full items-center justify-between border-b border-slate-200 pb-3 text-xl text-slate-950 transition-colors hover:text-primary"
+                    >
+                      {t("blog")}
+                      <svg
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 text-slate-400"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
+                    </Link>
+                  </motion.div>
+                ) : null}
 
                 <motion.div
                   initial={{ opacity: 0, x: -24 }}
