@@ -67,6 +67,14 @@ export const REFERENCE_LOGOS = {
     alt: "Fatih Otomotiv",
     href: "https://fatihotomotiv57.com/",
   },
+  "hazal-antep": {
+    src: "/referans/hazal-antep.png",
+    alt: "Hazal Antep Usulü",
+  },
+  "laber-sigorta": {
+    src: "/referans/laber-sigorta.png",
+    alt: "Laber Sigorta",
+  },
 } as const satisfies Record<string, ReferenceLogo>;
 
 export type ReferenceLogoId = keyof typeof REFERENCE_LOGOS;
@@ -79,10 +87,12 @@ export const HERO_REFERENCE_LOGO_IDS: ReferenceLogoId[] = [
   "eurosteel-metal",
   "remax",
   "aquantis-maritime",
+  "hazal-antep",
   "mg-moto",
   "safir-teknoloji",
   "kablosuz-dünya",
   "cicocebali",
+  "laber-sigorta",
   "maveks-marina",
   "tr-maritime",
   "eurofit-piping",
