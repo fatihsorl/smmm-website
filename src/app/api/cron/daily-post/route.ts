@@ -1,22 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchRecentAnnouncements } from "@/lib/autoblog/sources";
-import { writePostFromSource } from "@/lib/autoblog/writer";
-import { commitBlogPost, listBlogSlugs } from "@/lib/autoblog/github";
+import { writePostFromSource, type GeneratedPost } from "@/lib/autoblog/writer";
+import { commitBlogPosts, listBlogSlugs } from "@/lib/autoblog/github";
 
 /**
  * Her sabah Vercel Cron tarafından çağrılır (vercel.json).
- * Son günlerdeki GİB duyurularından henüz yazılmamış olanı seçer, özetini
- * yazdırır, otomatik kontrollerden geçerse master'a commit'ler.
- * Günde en fazla bir yazı yayınlanır.
+ * Son günlerdeki GİB ve SGK duyurularından henüz yazılmamış olanların
+ * özetini yazdırır; otomatik kontrollerden geçenleri tek commit'te master'a
+ * ekler. Bir çalıştırmada en fazla MAX_POSTS yazı yayınlanır.
  *
- * Elle denemek için: /api/cron/daily-post?dry=1 (commit atmaz, yazıyı döndürür).
+ * Elle denemek için: /api/cron/daily-post?dry=1 (commit atmaz, yazıları döndürür).
  * Her iki durumda da "Authorization: Bearer <CRON_SECRET>" başlığı gerekir.
  */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const MAX_ATTEMPTS = 3;
+/** Bir çalıştırmada yayınlanacak en fazla yazı. */
+const MAX_POSTS = 3;
+/** Denenecek en fazla duyuru (bazıları ilgisiz bulunur ya da kontrolden geçmez). */
+const MAX_ATTEMPTS = 6;
+/** Süre sınırına yaklaşınca yeni duyuru denenmez, hazır olanlar yayınlanır. */
+const TIME_BUDGET_MS = 45_000;
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -24,6 +29,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
 
+  const startedAt = Date.now();
   const dryRun = request.nextUrl.searchParams.get("dry") === "1";
   const log: string[] = [];
 
@@ -36,27 +42,55 @@ export async function GET(request: NextRequest) {
     const candidates = announcements.filter((item) => !done(item.key));
     log.push(`${announcements.length} duyuru, ${candidates.length} yeni`);
 
+    const ready: { post: GeneratedPost; url: string }[] = [];
     for (const item of candidates.slice(0, MAX_ATTEMPTS)) {
-      const result = await writePostFromSource(item);
-      if (!result.ok) {
-        log.push(`Atlandı: ${item.key} "${item.title}": ${result.reason}`);
-        continue;
+      if (ready.length >= MAX_POSTS) break;
+      if (Date.now() - startedAt > TIME_BUDGET_MS) {
+        log.push("Süre sınırına yaklaşıldı, kalan duyurular yarına kaldı");
+        break;
       }
-
-      if (dryRun) {
-        return NextResponse.json({ published: false, dryRun: true, log, post: result.post });
+      try {
+        const result = await writePostFromSource(item);
+        if (result.ok) {
+          ready.push({ post: result.post, url: item.url });
+          log.push(`Hazır: ${result.post.slug}`);
+        } else {
+          log.push(`Atlandı: ${item.key} "${item.title}": ${result.reason}`);
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        log.push(`Hata: ${item.key} "${item.title}": ${message}`);
       }
-
-      const sha = await commitBlogPost(
-        result.post.slug,
-        result.post.markdown,
-        `Blog: ${result.post.title} (otomatik, kaynak: ${item.url})`,
-      );
-      log.push(`Yayınlandı: ${result.post.slug} (${sha})`);
-      return NextResponse.json({ published: true, slug: result.post.slug, log });
     }
 
-    return NextResponse.json({ published: false, log });
+    if (ready.length === 0) {
+      return NextResponse.json({ published: false, dryRun, log });
+    }
+
+    if (dryRun) {
+      return NextResponse.json({
+        published: false,
+        dryRun: true,
+        log,
+        posts: ready.map(({ post }) => post),
+      });
+    }
+
+    const message = [
+      `Blog: ${ready.length} yeni yazı (otomatik)`,
+      "",
+      ...ready.map(({ post, url }) => `- ${post.title}\n  Kaynak: ${url}`),
+    ].join("\n");
+    const sha = await commitBlogPosts(
+      ready.map(({ post }) => ({ slug: post.slug, markdown: post.markdown })),
+      message,
+    );
+    log.push(`Yayınlandı: ${ready.length} yazı (${sha})`);
+    return NextResponse.json({
+      published: true,
+      slugs: ready.map(({ post }) => post.slug),
+      log,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[daily-post]", message, log);
