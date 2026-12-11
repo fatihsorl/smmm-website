@@ -1,6 +1,7 @@
 ---
 title: Şahıs şirketi mi, limited şirket mi? Karar verirken bakılması gerekenler
 description: İşinizi kurarken şahıs işletmesi ile limited şirket arasında seçim yapmanıza yardımcı olacak temel farklar ve sorulması gereken sorular.
+hook: Yeni bir işe başlarken verilen ilk büyük kararlardan biri şirket türü. Sorumluluk, vergi ve maliyet açısından iki seçenek arasındaki fark sanıldığından büyük olabilir. Karar vermeden önce hangi sorulara cevap vermelisiniz?
 date: 2026-12-08
 category: sirket-kurulusu
 tags: [şirket kuruluşu, şahıs şirketi, limited şirket]

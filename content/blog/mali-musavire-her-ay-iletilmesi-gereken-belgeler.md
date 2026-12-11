@@ -1,6 +1,7 @@
 ---
 title: Mali müşavirinize her ay hangi belgeleri iletmelisiniz?
 description: Beyannamelerin zamanında ve doğru verilmesi için her ay mali müşavirinizle paylaşmanız gereken belgelerin kontrol listesi.
+hook: Beyannamelerin son güne kalmasının en yaygın sebebi, belgelerin geç ya da eksik ulaşması. Peki her ay hangi belgeler gerekiyor ve en çok hangileri gözden kaçıyor?
 date: 2026-12-09
 category: rehber
 tags: [belge, muhasebe, beyanname, kontrol listesi]

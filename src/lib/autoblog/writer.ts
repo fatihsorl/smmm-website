@@ -25,6 +25,7 @@ Yanıtın yalnızca şu biçimde tek bir JSON nesnesi olsun, başka hiçbir şey
   "skip": false,
   "title": "Okurun anlayacağı, 90 karakteri geçmeyen başlık",
   "description": "Google'da görünecek 1-2 cümlelik özet, en fazla 160 karakter",
+  "hook": "Instagram görseli için 2-3 cümlelik, 180-280 karakterlik merak uyandıran giriş. Konunun neden önemli olduğunu ve kimleri ilgilendirdiğini anlat; bir soruyla ya da merak uyandıran bir cümleyle bitir. 'Ayrıntılar yazıda' gibi bir ifade ekleme, görselde zaten yazıyor. Yalnızca duyurudaki bilgileri kullan. Abartı, korkutma, 'şok', 'kaçırmayın', 'son dakika' gibi ifadeler kullanma.",
   "tags": ["2-4 kısa etiket"],
   "body": "Markdown yazı. Kaynağın uzunluğuna göre 50-400 kelime. Önce 1-2 paragrafta duyurunun ne olduğunu anlat, sonra '## ' ile başlayan 1-3 ara başlık kullanabilirsin (ör. 'Kimleri ilgilendiriyor?', 'Önemli tarihler'). Madde işaretleri kullanabilirsin."
 }`;
@@ -43,6 +44,7 @@ type ModelOutput = {
   skip?: boolean;
   title?: string;
   description?: string;
+  hook?: string;
   tags?: string[];
   body?: string;
 };
@@ -63,6 +65,9 @@ const BANNED_PHRASES = [
   "ücretsiz",
   "indirim",
   "kampanya",
+  "kaçırma",
+  "şok",
+  "son dakika",
   "soral",
 ];
 
@@ -150,6 +155,7 @@ export async function writePostFromSource(item: SourceItem): Promise<GenerateRes
 
   const title = oneLine(parsed.title ?? "", 110);
   const description = oneLine(parsed.description ?? "", 200);
+  const hook = oneLine(parsed.hook ?? "", 320);
   const body = sanitizeMarkdown(parsed.body ?? "");
   const tags = (Array.isArray(parsed.tags) ? parsed.tags : [])
     .map((tag) => oneLine(String(tag), 30).replace(/,/g, " "))
@@ -164,7 +170,7 @@ export async function writePostFromSource(item: SourceItem): Promise<GenerateRes
 
   // Duyurunun kendi başlığı ve tarihi de kaynak sayılır.
   const fullSource = `${item.title}\n${item.date}\n${sourceText}`;
-  const problem = validatePost(`${title}\n${description}\n${tags.join(" ")}\n${body}`, fullSource);
+  const problem = validatePost(`${title}\n${description}\n${hook}\n${tags.join(" ")}\n${body}`, fullSource);
   if (problem) return { ok: false, reason: problem };
 
   const [year, month, day] = item.date.split("-");
@@ -174,6 +180,7 @@ export async function writePostFromSource(item: SourceItem): Promise<GenerateRes
     "---",
     `title: ${title}`,
     `description: ${description}`,
+    ...(hook ? [`hook: ${hook}`] : []),
     `date: ${item.date}`,
     "category: mevzuat",
     `tags: [${tags.join(", ")}]`,

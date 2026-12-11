@@ -1,6 +1,7 @@
 ---
 title: e-Fatura, e-Arşiv Fatura ve e-İrsaliye arasındaki farklar
 description: e-Dönüşüm uygulamalarında en çok karıştırılan üç belge olan e-Fatura, e-Arşiv Fatura ve e-İrsaliye'nin ne olduğu ve hangi durumda hangisinin kullanıldığı.
+hook: Aynı işi yapıyor gibi görünseler de e-Fatura, e-Arşiv Fatura ve e-İrsaliye farklı belgeler. Hangisini düzenlemeniz gerektiği, faturayı kime kestiğinize bağlı. Peki hangisi ne zaman kullanılır?
 date: 2026-12-07
 category: e-donusum
 tags: [e-fatura, e-arşiv, e-irsaliye, e-dönüşüm]

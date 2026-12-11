@@ -14,6 +14,8 @@ import { marked } from "marked";
  * category: vergi             (blogCategories içindeki anahtarlardan biri)
  * tags: [kdv, beyanname]      (opsiyonel)
  * draft: true                 (true iken yazı canlı sitede görünmez)
+ * source: https://...          (opsiyonel, otomatik yazılarda resmi duyurunun adresi)
+ * hook: ...                    (opsiyonel, Instagram görselindeki merak uyandıran giriş metni)
  * ---
  *
  * Dosya adı yazının adresidir: `sahis-mi-limited-mi.md` → /tr/blog/sahis-mi-limited-mi
@@ -43,6 +45,8 @@ export type BlogPostMeta = {
   category: BlogCategory;
   tags: string[];
   draft: boolean;
+  source?: string;
+  hook?: string;
   readingMinutes: number;
 };
 
@@ -121,6 +125,8 @@ function readPostFile(slug: string) {
     category: (category in blogCategories ? category : "rehber") as BlogCategory,
     tags: Array.isArray(data.tags) ? data.tags : [],
     draft: data.draft === true,
+    source: data.source ? String(data.source) : undefined,
+    hook: data.hook ? String(data.hook) : undefined,
     readingMinutes: readingMinutes(body),
   };
 
