@@ -4,7 +4,7 @@ description: İşinizi kurarken şahıs işletmesi ile limited şirket arasında
 date: 2026-12-08
 category: sirket-kurulusu
 tags: [şirket kuruluşu, şahıs şirketi, limited şirket]
-draft: true
+draft: false
 ---
 
 Yeni bir işe başlarken en sık sorulan sorulardan biri, işin şahıs işletmesi olarak mı yoksa limited şirket olarak mı kurulması gerektiğidir. Tek bir doğru cevap yoktur; seçim işin büyüklüğüne, beklenen kazanca, ortak sayısına ve risk düzeyine göre değişir.
@@ -20,7 +20,7 @@ Bu yazıda karar verirken bakmanız gereken başlıca farkları özetliyoruz.
 ## Vergilendirme
 
 - Şahıs işletmesinin kazancı **gelir vergisine** tabidir. Gelir vergisi artan oranlıdır: kazanç yükseldikçe uygulanan oran da yükselir.
-- Limited şirketin kazancı **kurumlar vergisine** tabidir ve sabit oranlıdır. Kazancın ortaklara dağıtılması durumunda ayrıca vergilendirme söz konusu olabilir.
+- Limited şirketin kazancı **kurumlar vergisine** tabidir; genel oran kazancın büyüklüğüne göre artmaz (bazı faaliyetler için indirimli oranlar bulunabilir). Kazancın ortaklara dağıtılması durumunda ayrıca vergilendirme söz konusu olabilir.
 
 Bu yüzden düşük ve orta kazanç seviyelerinde şahıs işletmesi, kazanç belirli bir seviyenin üzerine çıktığında ise limited şirket daha avantajlı hâle gelebilir. Bu eşik her yıl değişen vergi dilimlerine göre farklılaşır; kendi rakamlarınızla hesap yapmadan karar vermemenizi öneririz.
 

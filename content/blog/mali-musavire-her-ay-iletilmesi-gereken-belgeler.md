@@ -4,7 +4,7 @@ description: Beyannamelerin zamanında ve doğru verilmesi için her ay mali mü
 date: 2026-12-09
 category: rehber
 tags: [belge, muhasebe, beyanname, kontrol listesi]
-draft: true
+draft: false
 ---
 
 Muhasebede yaşanan aksaklıkların büyük kısmı belgelerin geç ya da eksik ulaşmasından kaynaklanır. Belgeler ay içinde düzenli toplanıp zamanında iletildiğinde beyannameler son güne kalmaz, gözden kaçan giderler de kayda girer.
@@ -36,7 +36,7 @@ Aşağıdaki liste çoğu işletme için geçerli olan temel belgeleri özetliyo
 
 ## Personel ile ilgili bilgiler
 
-- İşe giriş ve işten çıkışlar (giriş bildirgesinin işe başlamadan önce yapılması gerektiğini unutmayın)
+- İşe giriş ve işten çıkışlar (işe giriş bildirgesinin kural olarak çalışan işe başlamadan önce verilmesi gerektiğini unutmayın)
 - Ücret değişiklikleri, prim ve ikramiyeler
 - Raporlu, izinli ya da devamsız günler
 - Fazla mesai bilgileri

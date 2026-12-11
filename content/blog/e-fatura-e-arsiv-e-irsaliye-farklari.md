@@ -4,7 +4,7 @@ description: e-Dönüşüm uygulamalarında en çok karıştırılan üç belge 
 date: 2026-12-07
 category: e-donusum
 tags: [e-fatura, e-arşiv, e-irsaliye, e-dönüşüm]
-draft: true
+draft: false
 ---
 
 Kâğıt belgelerin yerini elektronik belgelerin alması ile birlikte işletmelerin karşısına birçok yeni kavram çıktı. En sık karıştırılanlar e-Fatura, e-Arşiv Fatura ve e-İrsaliye'dir. Bu yazıda üçü arasındaki farkı sade bir dille anlatıyoruz.
@@ -17,9 +17,9 @@ Kısacası: hem satıcı hem alıcı e-Fatura sistemine kayıtlıysa düzenlenen
 
 ## e-Arşiv Fatura nedir?
 
-e-Arşiv Fatura, e-Fatura kullanıcısı bir satıcının **e-Fatura sistemine kayıtlı olmayan** bir alıcıya düzenlediği elektronik faturadır. Alıcı bir şirket de olabilir, nihai tüketici de.
+e-Arşiv Fatura, **e-Fatura sistemine kayıtlı olmayan** bir alıcıya düzenlenen elektronik faturadır. Alıcı bir şirket de olabilir, nihai tüketici de.
 
-Fatura alıcıya e-posta ile ya da talep edilirse kâğıt çıktı olarak iletilebilir.
+Fatura alıcıya e-posta gibi elektronik yollarla ya da kâğıt çıktı olarak iletilebilir.
 
 > Pratik kural: Fatura keseceğiniz kişi ya da firma e-Fatura mükellefiyse **e-Fatura**, değilse **e-Arşiv Fatura** düzenlenir. Alıcının durumu GİB'in kayıtlı kullanıcı listesinden ya da kullandığınız yazılım üzerinden sorgulanabilir.
 
@@ -35,7 +35,7 @@ e-İrsaliye uygulamasına dahil olan işletmeler sevkiyatlarında kâğıt irsal
 |---|---|---|---|
 | Belgenin türü | Fatura | Fatura | Sevk irsaliyesi |
 | Alıcı | e-Fatura kullanıcısı | e-Fatura kullanıcısı olmayan kişi/firma | Malı teslim alan taraf |
-| İletim | GİB / entegratör üzerinden | E-posta veya kâğıt çıktı | GİB / entegratör üzerinden |
+| İletim | GİB / entegratör üzerinden | Elektronik ortamda (ör. e-posta) veya kâğıt çıktı | GİB / entegratör üzerinden |
 
 ## Hangi uygulamalara geçmem gerekiyor?
 
