@@ -1,9 +1,14 @@
 /**
  * Otomatik blog için resmi kaynaklar.
  *
- * Şimdilik yalnızca Gelir İdaresi Başkanlığı (GİB) duyuruları kullanılıyor:
- * gib.gov.tr'nin kendi sayfasının kullandığı liste servisi sunucudan da
- * erişilebiliyor. Resmi Gazete otomatik istekleri reddettiği için eklenmedi.
+ * - Gelir İdaresi Başkanlığı (GİB): gib.gov.tr'nin kendi sayfasının kullandığı
+ *   liste servisi sunucudan da erişilebiliyor.
+ * - Sosyal Güvenlik Kurumu (SGK): Sigorta Primleri Genel Müdürlüğü duyuruları
+ *   (işverenleri ilgilendiren prim, bildirge, süre uzatımı gibi konular).
+ *   Yalnızca PDF olarak yayımlanan duyurular kısa metin filtresine takılır.
+ *
+ * Resmi Gazete otomatik istekleri reddettiği için eklenmedi; vergiyle ilgili
+ * Resmi Gazete yayımları zaten GİB'in mevzuat duyurularında yer alıyor.
  */
 
 import { createHash } from "node:crypto";
@@ -48,6 +53,8 @@ export function htmlToText(html: string) {
     .replace(/<\/(p|div|li|tr|h\d)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
@@ -99,24 +106,82 @@ async function fetchGibType(type: number, path: string): Promise<SourceItem[]> {
       date: item.startdate.slice(0, 10),
       url: gibUrl(item, path),
       text: htmlToText(item.description || item.summary || ""),
-    }))
-    // Metni çok kısa olan duyurulardan (yalnızca başlık ya da tek cümle)
-    // bilgi uydurmadan yazı çıkmaz; bunlar atlanır.
-    .filter((item) => item.text.length >= 300);
+    }));
 }
 
-/** Son `days` gün içindeki duyurular, en yeniden eskiye. */
-export async function fetchRecentAnnouncements(days = 4): Promise<SourceItem[]> {
-  const results = await Promise.all(
-    GIB_TYPES.map(({ type, path }) => fetchGibType(type, path)),
-  );
+const SGK_BASE = "https://www.sgk.gov.tr";
+const SGK_LIST_URL = `${SGK_BASE}/duyuru/index/SIGORTA-PRIMLERI-GENEL-MUDURLUGU-2026-04-09-02-52-13`;
+const SGK_HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; soraldanismanlik.com blog)" };
 
+async function fetchSgkHtml(url: string) {
+  const response = await fetch(url, {
+    headers: SGK_HEADERS,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`SGK sayfası alınamadı: HTTP ${response.status} ${url}`);
+  return response.text();
+}
+
+/** SGK duyuru adresleri yayım zamanıyla biter: ...-2026-12-03-03-58-20 */
+function sgkDateFromPath(path: string) {
+  const match = path.match(/(\d{4}-\d{2}-\d{2})-\d{2}-\d{2}-\d{2}$/);
+  return match ? match[1] : null;
+}
+
+async function fetchSgk(cutoff: string): Promise<SourceItem[]> {
+  const listHtml = await fetchSgkHtml(SGK_LIST_URL);
+  const paths = [
+    ...new Set(listHtml.match(/\/duyuru\/detay\/[^"'\s<>]+/g) ?? []),
+  ].filter((path) => (sgkDateFromPath(path) ?? "") >= cutoff);
+
+  const items = await Promise.all(
+    paths.slice(0, 5).map(async (path): Promise<SourceItem | null> => {
+      const html = await fetchSgkHtml(SGK_BASE + path);
+      const title = htmlToText(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
+      const body = html.match(
+        /<hr class="border-gray-300 mb-8">([\s\S]*?)(?:<!--\s*GLightbox|<!--\s*Dosyalar)/i,
+      )?.[1];
+      if (!title || !body) return null;
+      const hash = createHash("sha1").update(path).digest("hex").slice(0, 10);
+      return {
+        key: `sgk-${hash}`,
+        sourceName: "Sosyal Güvenlik Kurumu",
+        title,
+        date: sgkDateFromPath(path)!,
+        url: SGK_BASE + path,
+        text: htmlToText(body),
+      };
+    }),
+  );
+  return items.filter((item): item is SourceItem => item !== null);
+}
+
+/**
+ * Son `days` gün içindeki duyurular, en yeniden eskiye. Bir kaynak hata
+ * verirse diğerleriyle devam edilir; hepsi hata verirse hata fırlatılır.
+ */
+export async function fetchRecentAnnouncements(days = 4): Promise<SourceItem[]> {
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
 
+  const results = await Promise.allSettled([
+    ...GIB_TYPES.map(({ type, path }) => fetchGibType(type, path)),
+    fetchSgk(cutoff),
+  ]);
+
+  const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+  failures.forEach((failure) => console.error("[autoblog] kaynak hatası:", failure.reason));
+  if (failures.length === results.length) {
+    throw new Error("Hiçbir kaynağa ulaşılamadı");
+  }
+
   return results
-    .flat()
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
     .filter((item) => item.date >= cutoff)
+    // Metni çok kısa olan duyurulardan (yalnızca başlık, tek cümle ya da
+    // içeriği PDF'te olanlar) bilgi uydurmadan yazı çıkmaz; bunlar atlanır.
+    .filter((item) => item.text.length >= 300)
     .sort((a, b) => b.date.localeCompare(a.date));
 }

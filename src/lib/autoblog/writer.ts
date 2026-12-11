@@ -15,6 +15,9 @@ Kurallar:
 - Metindeki rakamları, tarihleri ve kanun numaralarını aynen, değiştirmeden aktar.
 - Reklam yasağı var: büroyu övme, "en iyi", "uzman", "güvenilir", "hemen arayın", "bize ulaşın", fiyat, indirim gibi ifadeler kullanma. Okuru büroya yönlendirme.
 - Bağlantı, HTML etiketi, resim ekleme.
+- Dolgu cümlesi yazma: "önemli bir gelişme yaşandı", "bilgi sahibi olunması önemlidir", "yakından takip edilmelidir" gibi bilgi taşımayan cümleler kullanma. Her cümle duyurudan somut bir bilgi aktarsın.
+- Kaynak kısaysa yazı da kısa olsun; uzatmak için tekrar etme. Kaynakta olmayan bir ayrıntının (ör. oranlar, ülkeler) eksik olduğunu belirtmen gerekirse "ayrıntılar kararın tam metninde yer alıyor" de.
+- Başlık, belgenin numarasını değil konusunu anlatsın. Örnek: "12107 Sayılı Cumhurbaşkanı Kararı Yayımlandı" yerine "Vergi kesintisi yapılacak ülkeler ve oranlar belirlendi (12107 sayılı Karar)".
 - Duyuru işletmeleri ya da mükellefleri ilgilendirmiyorsa (personel alımı, sınav, ziyaret, tören, iç işleyiş gibi) yazı yazma, skip: true döndür.
 
 Yanıtın yalnızca şu biçimde tek bir JSON nesnesi olsun, başka hiçbir şey yazma:
@@ -23,7 +26,7 @@ Yanıtın yalnızca şu biçimde tek bir JSON nesnesi olsun, başka hiçbir şey
   "title": "Okurun anlayacağı, 90 karakteri geçmeyen başlık",
   "description": "Google'da görünecek 1-2 cümlelik özet, en fazla 160 karakter",
   "tags": ["2-4 kısa etiket"],
-  "body": "Markdown yazı. 120-400 kelime. Önce 1-2 paragrafta duyurunun ne olduğunu anlat, sonra '## ' ile başlayan 1-3 ara başlık kullanabilirsin (ör. 'Kimleri ilgilendiriyor?', 'Önemli tarihler'). Madde işaretleri kullanabilirsin."
+  "body": "Markdown yazı. Kaynağın uzunluğuna göre 50-400 kelime. Önce 1-2 paragrafta duyurunun ne olduğunu anlat, sonra '## ' ile başlayan 1-3 ara başlık kullanabilirsin (ör. 'Kimleri ilgilendiriyor?', 'Önemli tarihler'). Madde işaretleri kullanabilirsin."
 }`;
 
 export type GeneratedPost = {
@@ -155,7 +158,7 @@ export async function writePostFromSource(item: SourceItem): Promise<GenerateRes
 
   if (!title || !description) return { ok: false, reason: "Başlık ya da özet boş" };
   const words = body.split(/\s+/).filter(Boolean).length;
-  if (words < 60 || words > 700) {
+  if (words < 40 || words > 700) {
     return { ok: false, reason: `Yazı uzunluğu uygun değil (${words} kelime)` };
   }
 
