@@ -26,6 +26,7 @@ Yanıtın yalnızca şu biçimde tek bir JSON nesnesi olsun, başka hiçbir şey
   "title": "Okurun anlayacağı, 90 karakteri geçmeyen başlık",
   "description": "Google'da görünecek 1-2 cümlelik özet, en fazla 160 karakter",
   "hook": "Instagram görseli için 2-3 cümlelik, 180-280 karakterlik merak uyandıran giriş. Konunun neden önemli olduğunu ve kimleri ilgilendirdiğini anlat; bir soruyla ya da merak uyandıran bir cümleyle bitir. 'Ayrıntılar yazıda' gibi bir ifade ekleme, görselde zaten yazıyor. Yalnızca duyurudaki bilgileri kullan. Abartı, korkutma, 'şok', 'kaçırmayın', 'son dakika' gibi ifadeler kullanma.",
+  "instagram": "Konu farklı sektörlerden birçok işletmeyi ya da mükellefi ilgilendiriyorsa true; tek bir sektörü ya da ürünü ilgilendiriyorsa (ör. taksi, bira) ya da duyuruda somut bilgi azsa false",
   "tags": ["2-4 kısa etiket"],
   "body": "Markdown yazı. Kaynağın uzunluğuna göre 50-400 kelime. Önce 1-2 paragrafta duyurunun ne olduğunu anlat, sonra '## ' ile başlayan 1-3 ara başlık kullanabilirsin (ör. 'Kimleri ilgilendiriyor?', 'Önemli tarihler'). Madde işaretleri kullanabilirsin."
 }`;
@@ -45,6 +46,7 @@ type ModelOutput = {
   title?: string;
   description?: string;
   hook?: string;
+  instagram?: boolean | string;
   tags?: string[];
   body?: string;
 };
@@ -185,6 +187,7 @@ export async function writePostFromSource(item: SourceItem): Promise<GenerateRes
     "category: mevzuat",
     `tags: [${tags.join(", ")}]`,
     "draft: false",
+    ...(String(parsed.instagram) === "true" ? [] : ["instagram: false"]),
     `source: ${item.url}`,
     "---",
     "",

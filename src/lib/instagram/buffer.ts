@@ -1,0 +1,187 @@
+/**
+ * Buffer API istemcisi (https://developers.buffer.com).
+ * Instagram hesabı Buffer'a doğrudan Instagram girişiyle bağlanır; Meta
+ * uygulaması ya da Facebook sayfası gerekmez.
+ *
+ * Gerekli ortam değişkeni: BUFFER_API_KEY (izinler: hesap, kanal ve gönderi
+ * okuma, gönderi yazma, assets:write).
+ * Birden fazla Instagram hesabı bağlıysa: BUFFER_CHANNEL_ID.
+ */
+
+const API_URL = "https://api.buffer.com";
+const UPLOAD_URL = "https://uploads.buffer.com/uploads";
+
+export type BufferChannel = {
+  id: string;
+  name: string;
+  organizationId: string;
+};
+
+function authHeader() {
+  const key = process.env.BUFFER_API_KEY;
+  if (!key) throw new Error("BUFFER_API_KEY tanımlı değil");
+  return { Authorization: `Bearer ${key}` };
+}
+
+async function graphql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { ...authHeader(), "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = await response.text();
+  let json: { data?: T; errors?: { message: string }[] };
+  try {
+    json = JSON.parse(body);
+  } catch {
+    throw new Error(`Buffer API: HTTP ${response.status} ${body.slice(0, 200)}`);
+  }
+  if (!response.ok || json.errors?.length || !json.data) {
+    const detail = json.errors?.map((error) => error.message).join("; ");
+    throw new Error(`Buffer API: HTTP ${response.status} ${detail ?? body.slice(0, 200)}`);
+  }
+  return json.data;
+}
+
+/** Bağlı Instagram kanalı. Belirsizlik varsa yanlış hesaba göndermek yerine hata verir. */
+export async function findInstagramChannel(): Promise<BufferChannel> {
+  const { account } = await graphql<{ account: { organizations: { id: string }[] } }>(
+    `query { account { organizations { id } } }`,
+  );
+
+  const all = await Promise.all(
+    account.organizations.map(async ({ id }) => {
+      const { channels } = await graphql<{
+        channels: {
+          id: string;
+          name: string;
+          service: string;
+          type: string;
+          isDisconnected: boolean;
+          isLocked: boolean;
+        }[];
+      }>(
+        `query Channels($id: OrganizationId!) {
+          channels(input: { organizationId: $id }) {
+            id name service type isDisconnected isLocked
+          }
+        }`,
+        { id },
+      );
+      return channels.map((channel) => ({ ...channel, organizationId: id }));
+    }),
+  );
+
+  const wanted = process.env.BUFFER_CHANNEL_ID;
+  const matches = all
+    .flat()
+    .filter((c) => c.service === "instagram" && (!wanted || c.id === wanted));
+
+  if (matches.length === 0) throw new Error("Buffer'da bağlı Instagram hesabı yok");
+  if (matches.length > 1) {
+    throw new Error(
+      `Birden fazla Instagram hesabı var, BUFFER_CHANNEL_ID tanımlayın: ${matches
+        .map((c) => `${c.name}=${c.id}`)
+        .join(", ")}`,
+    );
+  }
+
+  const channel = matches[0];
+  if (channel.isDisconnected || channel.isLocked) {
+    throw new Error(`${channel.name} hesabının Buffer bağlantısı kopmuş, yeniden bağlayın`);
+  }
+  if (channel.type === "profile") {
+    throw new Error(`${channel.name} kişisel hesap; otomatik paylaşım için işletme hesabı gerekir`);
+  }
+  return { id: channel.id, name: channel.name, organizationId: channel.organizationId };
+}
+
+/** `since` tarihinden beri oluşturulan tüm gönderilerin metinleri (hatalılar dahil). */
+export async function listPostTexts(channel: BufferChannel, since: Date): Promise<string[]> {
+  const texts: string[] = [];
+  let after: string | null = null;
+
+  do {
+    const data: {
+      posts: {
+        pageInfo: { endCursor: string | null; hasNextPage: boolean };
+        edges: { node: { text: string } }[] | null;
+      };
+    } = await graphql(
+      `query Posts($after: String, $input: PostsInput!) {
+        posts(after: $after, first: 100, input: $input) {
+          pageInfo { endCursor hasNextPage }
+          edges { node { text } }
+        }
+      }`,
+      {
+        after,
+        input: {
+          organizationId: channel.organizationId,
+          filter: { channelIds: [channel.id], createdAt: { start: since.toISOString() } },
+        },
+      },
+    );
+    texts.push(...(data.posts.edges ?? []).map((edge) => edge.node.text));
+    after = data.posts.pageInfo.hasNextPage ? data.posts.pageInfo.endCursor : null;
+  } while (after);
+
+  return texts;
+}
+
+/** Görseli Buffer'a yükler, gönderiye eklenecek asset kimliğini döndürür. */
+export async function uploadJpeg(channel: BufferChannel, bytes: ArrayBuffer, filename: string) {
+  const b64 = (value: string) => Buffer.from(value).toString("base64");
+  const response = await fetch(UPLOAD_URL, {
+    method: "POST",
+    headers: {
+      ...authHeader(),
+      "Tus-Resumable": "1.0.0",
+      "Content-Type": "application/offset+octet-stream",
+      "Upload-Length": String(bytes.byteLength),
+      "Upload-Metadata": `filename ${b64(filename)},organizationId ${b64(channel.organizationId)}`,
+    },
+    body: bytes,
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Buffer görsel yükleme: HTTP ${response.status} ${(await response.text()).slice(0, 200)}`);
+  }
+  return ((await response.json()) as { id: string }).id;
+}
+
+/** Gönderiyi ya da hikâyeyi hemen yayınlar. */
+export async function publishNow(
+  channel: BufferChannel,
+  format: "post" | "story",
+  text: string,
+  assetId: string,
+  altText: string,
+) {
+  const { createPost } = await graphql<{
+    createPost: { post?: { id: string }; message?: string };
+  }>(
+    `mutation Create($input: CreatePostInput!) {
+      createPost(input: $input) {
+        ... on PostActionSuccess { post { id } }
+        ... on MutationError { message }
+      }
+    }`,
+    {
+      input: {
+        channelId: channel.id,
+        text,
+        schedulingType: "automatic",
+        mode: "shareNow",
+        assets: [{ image: { id: assetId, metadata: { altText } } }],
+        metadata: { instagram: { type: format, shouldShareToFeed: format === "post" } },
+      },
+    },
+  );
+  if (!createPost.post) {
+    throw new Error(`Buffer gönderiyi kabul etmedi: ${createPost.message ?? "bilinmeyen hata"}`);
+  }
+  return createPost.post.id;
+}

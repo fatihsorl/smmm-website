@@ -1,0 +1,50 @@
+import type { BlogPostMeta } from "@/lib/blog";
+import { localeUrl } from "@/lib/seo";
+
+/** Bundan eski yazılar Instagram'a gönderilmez. */
+export const MAX_AGE_DAYS = 14;
+
+export function postUrl(slug: string) {
+  return localeUrl("tr", `/blog/${slug}`);
+}
+
+function hashtag(tag: string) {
+  const clean = tag.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]/gu, "");
+  return clean ? `#${clean}` : "";
+}
+
+export function buildCaption(post: BlogPostMeta) {
+  const tags = [...new Set([...post.tags, "mali müşavir", "muhasebe"].map(hashtag))].filter(Boolean);
+  return [
+    post.title,
+    post.description,
+    `Yazının tamamı: ${postUrl(post.slug)}`,
+    "Genel bilgilendirme amaçlıdır.",
+    tags.join(" "),
+  ].join("\n\n");
+}
+
+/**
+ * Önceki bir gönderi bu yazının başlığıyla başlıyor ya da adresini içeriyorsa
+ * paylaşılmış sayılır (Buffer bağlantıyı kısaltsa bile başlık eşleşir).
+ */
+function isShared(post: BlogPostMeta, sharedTexts: string[]) {
+  const url = postUrl(post.slug);
+  return sharedTexts.some(
+    (text) => text.trimStart().startsWith(post.title) || text.split(/\s+/).includes(url),
+  );
+}
+
+/**
+ * Sıradaki yazı: önce elle yazılmış rehber yazıları, sonra en yeni mevzuat
+ * haberi. `instagram: false` olanlar ve taslaklar atlanır.
+ */
+export function pickNextPost(posts: BlogPostMeta[], sharedTexts: string[], now = new Date()) {
+  const cutoff = new Date(now.getTime() - MAX_AGE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return posts
+    .filter((post) => !post.draft && post.instagram && post.date >= cutoff)
+    .filter((post) => !isShared(post, sharedTexts))
+    .sort(
+      (a, b) => Number(Boolean(a.source)) - Number(Boolean(b.source)) || b.date.localeCompare(a.date),
+    )[0];
+}

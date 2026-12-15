@@ -1,7 +1,7 @@
 ---
 title: 7440 Sayılı Kanun Taksit Ödemeleri Hakkında
 description: 7440 sayılı Yapılandırma Kanunu kapsamında taksit ödemeleri devam ediyor. Yapılandırmanın bozulmaması için son ödeme tarihi ve ödeme yöntemleri açıklandı.
-hook: 7440 sayılı Yapılandırma Kanunu ile borçlarını yapılandıran mükellefler dikkat! Taksit ödemelerinde kritik bir tarih yaklaşıyor. Yapılandırmanızın bozulmaması için ödemelerinizi zamanında yapmanız büyük önem taşıyor. Peki, ödemelerinizi nasıl ve nereye yapabilirsiniz? Hangi durumlarda yapılandırma ihlal edilmiş sayılır
+hook: 7440 sayılı Kanun kapsamında borcunu yapılandıranlar için Aralık 2026 taksitinin son ödeme günü 31 Aralık. Bir takvim yılında üçten fazla taksit aksarsa yapılandırma bozuluyor. Ödeme hangi kanallardan yapılabiliyor?
 date: 2026-12-09
 category: mevzuat
 tags: [Yapılandırma, Taksit Ödeme, 7440 Kanun]

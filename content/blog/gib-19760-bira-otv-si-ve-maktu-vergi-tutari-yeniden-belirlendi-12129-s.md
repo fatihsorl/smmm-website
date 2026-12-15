@@ -6,6 +6,7 @@ date: 2026-12-14
 category: mevzuat
 tags: [ÖTV, Bira, Vergi]
 draft: false
+instagram: false
 source: https://gib.gov.tr/duyuru-arsivi/mevzuat/19760_12129_sayili_cumhurbaskani_karari_resmi_gazetede_yayimlandi
 ---
 

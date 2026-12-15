@@ -6,6 +6,7 @@ date: 2026-12-09
 category: mevzuat
 tags: [Taksi, Mali Cihaz, Taksimetre, Onay]
 draft: false
+instagram: false
 source: https://dijital.gib.gov.tr/duyurular#0/4iFjWqIBoxtxcKG3Tqai
 ---
 

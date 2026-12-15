@@ -16,6 +16,7 @@ import { marked } from "marked";
  * draft: true                 (true iken yazı canlı sitede görünmez)
  * source: https://...          (opsiyonel, otomatik yazılarda resmi duyurunun adresi)
  * hook: ...                    (opsiyonel, Instagram görselindeki merak uyandıran giriş metni)
+ * instagram: false             (opsiyonel, yazı Instagram'da otomatik paylaşılmaz)
  * ---
  *
  * Dosya adı yazının adresidir: `sahis-mi-limited-mi.md` → /tr/blog/sahis-mi-limited-mi
@@ -47,6 +48,8 @@ export type BlogPostMeta = {
   draft: boolean;
   source?: string;
   hook?: string;
+  /** false ise yazı Instagram'da otomatik paylaşılmaz. */
+  instagram: boolean;
   readingMinutes: number;
 };
 
@@ -127,6 +130,7 @@ function readPostFile(slug: string) {
     draft: data.draft === true,
     source: data.source ? String(data.source) : undefined,
     hook: data.hook ? String(data.hook) : undefined,
+    instagram: data.instagram !== false,
     readingMinutes: readingMinutes(body),
   };
 
