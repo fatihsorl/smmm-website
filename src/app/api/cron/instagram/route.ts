@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAllPosts } from "@/lib/blog";
 import {
   findInstagramChannel,
-  listPostTexts,
+  listSharedPosts,
   publishNow,
   uploadJpeg,
 } from "@/lib/instagram/buffer";
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   try {
     const channel = await findInstagramChannel();
     const since = new Date(Date.now() - (MAX_AGE_DAYS + 2) * 86_400_000);
-    const post = pickNextPost(getAllPosts(), await listPostTexts(channel, since));
+    const post = pickNextPost(getAllPosts(), await listSharedPosts(channel, since));
     if (!post) {
       return NextResponse.json({ shared: false, reason: "Paylaşılacak yeni yazı yok" });
     }

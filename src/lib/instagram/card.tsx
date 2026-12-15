@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { blogCategories, formatPostDate, type BlogPostMeta } from "@/lib/blog";
+import { blogCategories, type BlogPostMeta } from "@/lib/blog";
 
 /**
  * Instagram görselleri: blog yazısından otomatik üretilir.
@@ -221,10 +221,7 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
           color: "rgba(255,255,255,0.78)",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ display: "flex" }}>{source ? `Kaynak: ${source}` : "Genel bilgilendirme"}</div>
-          <div style={{ display: "flex" }}>{formatPostDate(post.updated ?? post.date)}</div>
-        </div>
+        <div style={{ display: "flex" }}>{source ? `Kaynak: ${source}` : "Genel bilgilendirme"}</div>
         <div style={{ display: "flex", fontWeight: 700, color: COLORS.white }}>
           soraldanismanlik.com/blog
         </div>

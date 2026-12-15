@@ -6,6 +6,7 @@ date: 2026-12-09
 category: rehber
 tags: [belge, muhasebe, beyanname, kontrol listesi]
 draft: false
+reshareAfter: 2026-12-15T16:32:00Z
 ---
 
 Muhasebede yaşanan aksaklıkların büyük kısmı belgelerin geç ya da eksik ulaşmasından kaynaklanır. Belgeler ay içinde düzenli toplanıp zamanında iletildiğinde beyannameler son güne kalmaz, gözden kaçan giderler de kayda girer.

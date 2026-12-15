@@ -17,6 +17,7 @@ import { marked } from "marked";
  * source: https://...          (opsiyonel, otomatik yazılarda resmi duyurunun adresi)
  * hook: ...                    (opsiyonel, Instagram görselindeki merak uyandıran giriş metni)
  * instagram: false             (opsiyonel, yazı Instagram'da otomatik paylaşılmaz)
+ * reshareAfter: 2026-12-15T16:32:00Z  (opsiyonel, gönderi silindiyse yeniden paylaşmak için)
  * ---
  *
  * Dosya adı yazının adresidir: `sahis-mi-limited-mi.md` → /tr/blog/sahis-mi-limited-mi
@@ -50,6 +51,8 @@ export type BlogPostMeta = {
   hook?: string;
   /** false ise yazı Instagram'da otomatik paylaşılmaz. */
   instagram: boolean;
+  /** Bu andan önceki Instagram paylaşımı yok sayılır, yazı yeniden sıraya girer. */
+  reshareAfter?: string;
   readingMinutes: number;
 };
 
@@ -131,6 +134,7 @@ function readPostFile(slug: string) {
     source: data.source ? String(data.source) : undefined,
     hook: data.hook ? String(data.hook) : undefined,
     instagram: data.instagram !== false,
+    reshareAfter: data.reshareAfter ? String(data.reshareAfter) : undefined,
     readingMinutes: readingMinutes(body),
   };
 

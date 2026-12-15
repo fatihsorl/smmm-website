@@ -1,5 +1,7 @@
 import type { BlogPostMeta } from "@/lib/blog";
+import { formatPostDate } from "@/lib/blog";
 import { localeUrl } from "@/lib/seo";
+import type { SharedPost } from "./buffer";
 
 /** Bundan eski yazılar Instagram'a gönderilmez. */
 export const MAX_AGE_DAYS = 14;
@@ -18,6 +20,7 @@ export function buildCaption(post: BlogPostMeta) {
   return [
     post.title,
     post.description,
+    ...(post.source ? [`Resmi duyuru tarihi: ${formatPostDate(post.date)}`] : []),
     `Yazının tamamı: ${postUrl(post.slug)}`,
     "Genel bilgilendirme amaçlıdır.",
     tags.join(" "),
@@ -27,11 +30,15 @@ export function buildCaption(post: BlogPostMeta) {
 /**
  * Önceki bir gönderi bu yazının başlığıyla başlıyor ya da adresini içeriyorsa
  * paylaşılmış sayılır (Buffer bağlantıyı kısaltsa bile başlık eşleşir).
+ * `reshareAfter` öncesindeki paylaşımlar sayılmaz.
  */
-function isShared(post: BlogPostMeta, sharedTexts: string[]) {
+function isShared(post: BlogPostMeta, shared: SharedPost[]) {
   const url = postUrl(post.slug);
-  return sharedTexts.some(
-    (text) => text.trimStart().startsWith(post.title) || text.split(/\s+/).includes(url),
+  const ignoreBefore = post.reshareAfter ? Date.parse(post.reshareAfter) : 0;
+  return shared.some(
+    ({ text, createdAt }) =>
+      Date.parse(createdAt) >= ignoreBefore &&
+      (text.trimStart().startsWith(post.title) || text.split(/\s+/).includes(url)),
   );
 }
 
@@ -39,11 +46,11 @@ function isShared(post: BlogPostMeta, sharedTexts: string[]) {
  * Sıradaki yazı: önce elle yazılmış rehber yazıları, sonra en yeni mevzuat
  * haberi. `instagram: false` olanlar ve taslaklar atlanır.
  */
-export function pickNextPost(posts: BlogPostMeta[], sharedTexts: string[], now = new Date()) {
+export function pickNextPost(posts: BlogPostMeta[], shared: SharedPost[], now = new Date()) {
   const cutoff = new Date(now.getTime() - MAX_AGE_DAYS * 86_400_000).toISOString().slice(0, 10);
   return posts
     .filter((post) => !post.draft && post.instagram && post.date >= cutoff)
-    .filter((post) => !isShared(post, sharedTexts))
+    .filter((post) => !isShared(post, shared))
     .sort(
       (a, b) => Number(Boolean(a.source)) - Number(Boolean(b.source)) || b.date.localeCompare(a.date),
     )[0];

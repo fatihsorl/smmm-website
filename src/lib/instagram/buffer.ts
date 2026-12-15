@@ -11,6 +11,8 @@
 const API_URL = "https://api.buffer.com";
 const UPLOAD_URL = "https://uploads.buffer.com/uploads";
 
+export type SharedPost = { text: string; createdAt: string };
+
 export type BufferChannel = {
   id: string;
   name: string;
@@ -98,22 +100,22 @@ export async function findInstagramChannel(): Promise<BufferChannel> {
   return { id: channel.id, name: channel.name, organizationId: channel.organizationId };
 }
 
-/** `since` tarihinden beri oluşturulan tüm gönderilerin metinleri (hatalılar dahil). */
-export async function listPostTexts(channel: BufferChannel, since: Date): Promise<string[]> {
-  const texts: string[] = [];
+/** `since` tarihinden beri oluşturulan tüm gönderiler (hatalılar dahil). */
+export async function listSharedPosts(channel: BufferChannel, since: Date): Promise<SharedPost[]> {
+  const shared: SharedPost[] = [];
   let after: string | null = null;
 
   do {
     const data: {
       posts: {
         pageInfo: { endCursor: string | null; hasNextPage: boolean };
-        edges: { node: { text: string } }[] | null;
+        edges: { node: SharedPost }[] | null;
       };
     } = await graphql(
       `query Posts($after: String, $input: PostsInput!) {
         posts(after: $after, first: 100, input: $input) {
           pageInfo { endCursor hasNextPage }
-          edges { node { text } }
+          edges { node { text createdAt } }
         }
       }`,
       {
@@ -124,11 +126,11 @@ export async function listPostTexts(channel: BufferChannel, since: Date): Promis
         },
       },
     );
-    texts.push(...(data.posts.edges ?? []).map((edge) => edge.node.text));
+    shared.push(...(data.posts.edges ?? []).map((edge) => edge.node));
     after = data.posts.pageInfo.hasNextPage ? data.posts.pageInfo.endCursor : null;
   } while (after);
 
-  return texts;
+  return shared;
 }
 
 /** Görseli Buffer'a yükler, gönderiye eklenecek asset kimliğini döndürür. */
