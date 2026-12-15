@@ -8,11 +8,12 @@ import {
   uploadJpeg,
   type BufferChannel,
 } from "@/lib/instagram/buffer";
-import { renderCardJpeg, type CardFormat } from "@/lib/instagram/card";
+import { renderCardJpeg } from "@/lib/instagram/card";
 import { buildCaption, isShared, MAX_AGE_DAYS, pickNextPost, sharedToday } from "@/lib/instagram/queue";
 
 /**
- * Blog yazılarını Buffer üzerinden Instagram'da gönderi ve hikâye olarak paylaşır.
+ * Blog yazılarını Buffer üzerinden Instagram'da gönderi olarak paylaşır.
+ * Hikâyeler elle eklenir, otomatik paylaşılmaz.
  *
  * - ?slugs=a,b  Sabahki blog görevi yeni yazıları yayınlar yayınlamaz çağırır.
  *               Hemen 202 döner, paylaşım arka planda sürer.
@@ -35,25 +36,10 @@ function recentShares(channel: BufferChannel) {
 }
 
 async function sharePost(channel: BufferChannel, post: BlogPostMeta) {
-  const caption = buildCaption(post);
-  const share = async (format: CardFormat) => {
-    const bytes = new Uint8Array(await renderCardJpeg(post, format));
-    const assetId = await uploadJpeg(channel, bytes.buffer, `${format}.jpg`);
-    return publishNow(channel, format, caption, assetId, post.title);
-  };
-
-  const postId = await share("post");
-
-  // Hikâye başarısız olursa gönderi yine yayında kalır, yalnızca kaydedilir.
-  let storyId: string | null = null;
-  let storyError: string | undefined;
-  try {
-    storyId = await share("story");
-  } catch (error) {
-    storyError = messageOf(error);
-    console.error("[instagram] hikâye:", post.slug, storyError);
-  }
-  return { slug: post.slug, postId, storyId, storyError };
+  const bytes = new Uint8Array(await renderCardJpeg(post, "post"));
+  const assetId = await uploadJpeg(channel, bytes.buffer, "post.jpg");
+  const postId = await publishNow(channel, "post", buildCaption(post), assetId, post.title);
+  return { slug: post.slug, postId };
 }
 
 /** Az önce commit'lenen yazılar; deploy beklenmeden GitHub'dan okunur. */
