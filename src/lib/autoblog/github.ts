@@ -36,6 +36,16 @@ export async function listBlogSlugs(): Promise<string[]> {
     .map((file) => file.name.replace(/\.md$/, ""));
 }
 
+/** Yazının master'daki güncel markdown'ı; deploy bitmeden de okunabilir. */
+export async function readBlogMarkdown(slug: string): Promise<string> {
+  const response = await fetch(
+    `https://api.github.com/repos/${REPO}/contents/${BLOG_PATH}/${slug}.md?ref=${BRANCH}`,
+    { headers: { ...headers(), Accept: "application/vnd.github.raw+json" }, cache: "no-store" },
+  );
+  if (!response.ok) throw new Error(`GitHub yazısı okunamadı (${slug}): HTTP ${response.status}`);
+  return response.text();
+}
+
 async function github<T>(path: string, init?: { method: string; body: unknown }): Promise<T> {
   const response = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
     method: init?.method ?? "GET",

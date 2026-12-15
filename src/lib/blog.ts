@@ -118,8 +118,12 @@ function readingMinutes(body: string) {
 function readPostFile(slug: string) {
   const filePath = path.join(BLOG_DIR, `${slug}.md`);
   if (!fs.existsSync(filePath)) return null;
+  return parsePost(slug, fs.readFileSync(filePath, "utf8"));
+}
 
-  const { data, body } = parseFrontmatter(fs.readFileSync(filePath, "utf8"));
+/** Ham markdown'dan yazı bilgilerini çıkarır. */
+export function parsePost(slug: string, source: string) {
+  const { data, body } = parseFrontmatter(source);
   const category = String(data.category ?? "rehber");
 
   const meta: BlogPostMeta = {

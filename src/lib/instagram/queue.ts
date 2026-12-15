@@ -32,7 +32,7 @@ export function buildCaption(post: BlogPostMeta) {
  * paylaşılmış sayılır (Buffer bağlantıyı kısaltsa bile başlık eşleşir).
  * `reshareAfter` öncesindeki paylaşımlar sayılmaz.
  */
-function isShared(post: BlogPostMeta, shared: SharedPost[]) {
+export function isShared(post: BlogPostMeta, shared: SharedPost[]) {
   const url = postUrl(post.slug);
   const ignoreBefore = post.reshareAfter ? Date.parse(post.reshareAfter) : 0;
   return shared.some(
@@ -40,6 +40,13 @@ function isShared(post: BlogPostMeta, shared: SharedPost[]) {
       Date.parse(createdAt) >= ignoreBefore &&
       (text.trimStart().startsWith(post.title) || text.split(/\s+/).includes(url)),
   );
+}
+
+/** Bugün (Türkiye saatiyle) herhangi bir blog yazısı paylaşıldı mı? */
+export function sharedToday(posts: BlogPostMeta[], shared: SharedPost[], now = new Date()) {
+  const day = (date: Date) => date.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const todays = shared.filter((item) => day(new Date(item.createdAt)) === day(now));
+  return posts.some((post) => isShared(post, todays));
 }
 
 /**

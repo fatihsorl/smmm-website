@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { fetchRecentAnnouncements } from "@/lib/autoblog/sources";
 import { writePostFromSource, type GeneratedPost } from "@/lib/autoblog/writer";
 import { commitBlogPosts, listBlogSlugs } from "@/lib/autoblog/github";
+import { absoluteUrl } from "@/lib/seo";
 
 /**
  * Her sabah Vercel Cron tarafından çağrılır (vercel.json).
@@ -86,6 +87,20 @@ export async function GET(request: NextRequest) {
       message,
     );
     log.push(`Yayınlandı: ${ready.length} yazı (${sha})`);
+
+    // Instagram paylaşımını ayrı bir çağrıda başlatır. Başarısız olursa yazı
+    // yayında kalır; öğlenki Instagram görevi yeniden dener.
+    try {
+      const slugs = ready.map(({ post }) => post.slug).join(",");
+      const response = await fetch(absoluteUrl(`/api/cron/instagram?slugs=${slugs}`), {
+        headers: { Authorization: `Bearer ${secret}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
+      });
+      log.push(`Instagram: HTTP ${response.status}`);
+    } catch (error) {
+      log.push(`Instagram başlatılamadı: ${error instanceof Error ? error.message : String(error)}`);
+    }
     return NextResponse.json({
       published: true,
       slugs: ready.map(({ post }) => post.slug),
