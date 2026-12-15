@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "25mb",
     },
   },
+  // Instagram görsellerinde yazan kısa adres: soraldanismanlik.com/blog
+  async redirects() {
+    return [
+      { source: "/blog", destination: "/tr/blog", permanent: false },
+      { source: "/blog/:slug", destination: "/tr/blog/:slug", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       {
