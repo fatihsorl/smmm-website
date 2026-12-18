@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "/api/admin/export": ["./src/data/templates/**/*"],
     "/[locale]/blog/**": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],
+    "/api/cron/cuma": ["./src/assets/instagram/**/*"],
     "/api/cron/instagram": ["./content/blog/**/*", "./src/assets/fonts/**/*", "./public/logo.png"],
     "/api/instagram/**": ["./content/blog/**/*", "./src/assets/fonts/**/*", "./public/logo.png"],
   },
