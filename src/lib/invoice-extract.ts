@@ -6,6 +6,7 @@ import {
   KDV_ORANLARI,
 } from "@/data/okc-lookups";
 import type { InvoiceRow } from "@/lib/invoice-types";
+import { isMissingTaxId, UNKNOWN_TAX_ID } from "@/lib/tax-id";
 import { resolveVergiDairesiKodu } from "@/lib/vergi-dairesi";
 
 const EXTRACT_PROMPT = `Sen Türkiye'de mali müşavirler için fatura / ÖKC (yazar kasa) fişi okuyan bir asistanısın.
@@ -19,7 +20,7 @@ Kurallar:
 - Aynı satıcı / benzer tutar olsa bile fiziksel olarak ayrı fiş ise ayrı satır üret. Birleştirme.
 - Tarihleri YYYY-MM-DD formatında ver.
 - Tutarları nokta ondalıklı sayı olarak ver (ör. 1250.50). Binlik ayırıcı kullanma.
-- VKN 10 haneli, TCKN 11 haneli olmalı. Boşluk ve nokta olmadan. "VD 0012797224" gibi yazımlarda yalnızca rakamı al.
+- VKN 10 haneli, TCKN 11 haneli olmalı. Boşluk ve nokta olmadan. "VD 0012797224" gibi yazımlarda yalnızca rakamı al. Okunmuyorsa boş bırak, 0 yazma.
 - Şirket unvanlarını ikiye böl: adiUnvanDevami alanına sondaki ticari unvan ekini ("A.Ş.", "LTD. ŞTİ.", "ANONİM ŞİRKETİ", "LİMİTED ŞİRKETİ") VE onunla birlikte gelen genel iş kolu kelimelerini ("TİCARET", "SANAYİ", "PAZARLAMA", "İNŞAAT", "GIDA", "TEKSTİL" vb.) yaz. soyadiUnvan alanına markanın kendine özgü/asıl adını yaz.
   Örnek: "MİGROS TİCARET A.Ş." -> soyadiUnvan: "MİGROS", adiUnvanDevami: "TİCARET A.Ş.".
   Örnek: "BİM BİRLEŞİK MAĞAZALAR A.Ş." -> soyadiUnvan: "BİM BİRLEŞİK MAĞAZALAR", adiUnvanDevami: "A.Ş." ("BİRLEŞİK MAĞAZALAR" markanın kendi adının parçasıdır, genel iş kolu kelimesi değildir, bu yüzden ayrılmaz).
@@ -133,11 +134,9 @@ function normalizeDate(value: string | undefined) {
   return "";
 }
 
-const UNKNOWN_TAX_ID = "1111111111";
-
 function normalizeTaxId(value: string | undefined) {
   const digits = (value ?? "").replace(/\D/g, "");
-  if (digits.length === 10 || digits.length === 11) {
+  if ((digits.length === 10 || digits.length === 11) && !isMissingTaxId(digits)) {
     return digits;
   }
   return UNKNOWN_TAX_ID;

@@ -7,6 +7,7 @@ import {
   KDV_ORANLARI,
 } from "@/data/okc-lookups";
 import type { InvoiceRow } from "@/lib/invoice-types";
+import { fillMissingTaxIds, isMissingTaxId } from "@/lib/tax-id";
 import { isPdfFile } from "@/lib/upload-files";
 import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
 
@@ -226,8 +227,8 @@ function rowWarnings(row: InvoiceRow) {
   if (!row.fisNo.trim()) {
     warnings.push("Fiş no boş");
   }
-  if (!row.tcknVkn.trim() || row.tcknVkn.trim() === "1111111111") {
-    warnings.push("VKN / TCKN okunamadı, 1111111111 yazıldı");
+  if (isMissingTaxId(row.tcknVkn)) {
+    warnings.push("VKN / TCKN okunamadı, elle girin");
   }
   if (!/^\d{6}$/.test(row.vergiDairesi.trim())) {
     warnings.push("Vergi dairesi kodu eksik/hatalı");
@@ -431,15 +432,21 @@ export default function AdminApp() {
       queue = nextQueue;
     }
 
+    const completed = fillMissingTaxIds(collected);
+    setRows(completed.rows);
+    const filledText = completed.filled
+      ? ` ${completed.filled} satırın VKN'si aynı firmanın diğer fişlerinden tamamlandı.`
+      : "";
+
     setFailedFiles(queue);
     if (queue.length) {
       setStatusTone("err");
       setStatus(
-        `${collected.length} satır okundu. ${queue.length} sayfa hâlâ eksik. ${lastFailMessage}`,
+        `${collected.length} satır okundu. ${queue.length} sayfa hâlâ eksik. ${lastFailMessage}${filledText}`,
       );
     } else {
       setStatusTone("ok");
-      setStatus(`${collected.length} satır hazır. İndirmeden önce kontrol edin.`);
+      setStatus(`${collected.length} satır hazır.${filledText} İndirmeden önce kontrol edin.`);
     }
   }
 
