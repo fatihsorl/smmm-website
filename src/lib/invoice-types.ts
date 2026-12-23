@@ -38,6 +38,17 @@ export type InvoiceRow = {
   info: string;
 };
 
+/**
+ * Aktarılan sistem uzun belge numaralarını (ör. T112026046610259) kabul etmiyor;
+ * bunların yalnızca son 4 rakamı yazılır. Normal fiş numaraları aynen kalır.
+ */
+export function shortReceiptNo(value: string) {
+  const text = value.trim();
+  const digits = text.replace(/\D/g, "");
+  const isLong = text.length > 5 || /\p{L}/u.test(text);
+  return isLong && digits ? digits.slice(-4) : text;
+}
+
 export type ExtractedDocument = {
   documentType: "okc_fisi" | "e_arsiv" | "e_fatura" | "unknown";
   rows: InvoiceRow[];

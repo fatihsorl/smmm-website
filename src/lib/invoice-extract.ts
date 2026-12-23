@@ -5,7 +5,7 @@ import {
   DEFAULT_GIDER_KAYIT_TURU,
   KDV_ORANLARI,
 } from "@/data/okc-lookups";
-import type { InvoiceRow } from "@/lib/invoice-types";
+import { shortReceiptNo, type InvoiceRow } from "@/lib/invoice-types";
 import { isMissingTaxId, isValidTaxId, mayBeCutTckn, UNKNOWN_TAX_ID } from "@/lib/tax-id";
 import { resolveVergiDairesiKodu } from "@/lib/vergi-dairesi";
 
@@ -277,12 +277,19 @@ function toInvoiceRows(sourceFile: string, payload: ModelResponse): InvoiceRow[]
       notes.push(`Vergi dairesi kodu bulunamadı: "${vergiDairesiRaw}" - lütfen kodu elle girin.`);
     }
 
+    const fullReceiptNo = (row.fisNo ?? "").toString().trim();
+    const fisNo = shortReceiptNo(fullReceiptNo);
+    const info = [
+      (row.notes ?? "").toString().trim(),
+      fisNo !== fullReceiptNo ? `Tam belge no: ${fullReceiptNo}` : "",
+    ];
+
     return {
       id: randomUUID(),
       sourceFile,
       deftereKayitTarihi: belgeTarihi,
       belgeTarihi,
-      fisNo: (row.fisNo ?? "").toString().trim(),
+      fisNo,
       tcknVkn: normalizeTaxId(String(row.tcknVkn ?? ""), String(row.vergiSatiri ?? "")),
       soyadiUnvan: (row.soyadiUnvan ?? "").toString().trim(),
       adiUnvanDevami: (row.adiUnvanDevami ?? "").toString().trim(),
@@ -312,7 +319,7 @@ function toInvoiceRows(sourceFile: string, payload: ModelResponse): InvoiceRow[]
       aciklama: (row.aciklama ?? "").toString().trim() || "ÖKC Fişi",
       confidence: typeof row.confidence === "number" ? row.confidence : 0.5,
       notes: notes.join(" · "),
-      info: (row.notes ?? "").toString().trim(),
+      info: info.filter(Boolean).join(" · "),
     };
   });
 }

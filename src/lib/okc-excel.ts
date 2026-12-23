@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import ExcelJS from "exceljs";
-import type { InvoiceRow } from "@/lib/invoice-types";
+import { shortReceiptNo, type InvoiceRow } from "@/lib/invoice-types";
 
 const TEMPLATE_PATH = path.join(
   process.cwd(),
@@ -86,7 +86,7 @@ export async function buildOkcWorkbook(rows: InvoiceRow[]) {
     excelRow.getCell(1).numFmt = "DD.MM.YYYY";
     excelRow.getCell(2).value = toExcelSerial(row.belgeTarihi);
     excelRow.getCell(2).numFmt = "DD.MM.YYYY";
-    excelRow.getCell(3).value = emptyToBlank(row.fisNo);
+    excelRow.getCell(3).value = emptyToBlank(shortReceiptNo(row.fisNo ?? ""));
     excelRow.getCell(4).value = emptyToBlank(row.tcknVkn);
     excelRow.getCell(5).value = emptyToBlank(row.soyadiUnvan);
     excelRow.getCell(6).value = emptyToBlank(row.adiUnvanDevami);
