@@ -133,8 +133,39 @@ export async function listSharedPosts(channel: BufferChannel, since: Date): Prom
   return shared;
 }
 
+export interface PostDelivery {
+  id: string;
+  text: string;
+  status: "draft" | "error" | "needs_approval" | "scheduled" | "sending" | "sent";
+  error: { message: string } | null;
+  externalLink: string | null;
+}
+
+/** Buffer'ın kabul ettiği gönderiler Instagram'a gerçekten ulaştı mı? */
+export async function listDeliveries(channel: BufferChannel, since: Date): Promise<PostDelivery[]> {
+  const data = await graphql<{ posts: { edges: { node: PostDelivery }[] | null } }>(
+    `query Deliveries($input: PostsInput!) {
+      posts(first: 100, input: $input) {
+        edges { node { id text status error { message } externalLink } }
+      }
+    }`,
+    {
+      input: {
+        organizationId: channel.organizationId,
+        filter: { channelIds: [channel.id], createdAt: { start: since.toISOString() } },
+      },
+    },
+  );
+  return (data.posts.edges ?? []).map((edge) => edge.node);
+}
+
 /** Görseli Buffer'a yükler, gönderiye eklenecek asset kimliğini döndürür. */
-export async function uploadJpeg(channel: BufferChannel, bytes: ArrayBuffer, filename: string) {
+export function uploadJpeg(channel: BufferChannel, bytes: ArrayBuffer, filename: string) {
+  return uploadMedia(channel, bytes, filename, 20_000);
+}
+
+/** Görsel ya da video yükler; türü dosya adının uzantısı belirler. */
+export async function uploadMedia(channel: BufferChannel, bytes: ArrayBuffer, filename: string, timeoutMs = 45_000) {
   const b64 = (value: string) => Buffer.from(value).toString("base64");
   const response = await fetch(UPLOAD_URL, {
     method: "POST",
@@ -146,12 +177,24 @@ export async function uploadJpeg(channel: BufferChannel, bytes: ArrayBuffer, fil
       "Upload-Metadata": `filename ${b64(filename)},organizationId ${b64(channel.organizationId)}`,
     },
     body: bytes,
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
-    throw new Error(`Buffer görsel yükleme: HTTP ${response.status} ${(await response.text()).slice(0, 200)}`);
+    throw new Error(`Buffer yükleme: HTTP ${response.status} ${(await response.text()).slice(0, 200)}`);
   }
   return ((await response.json()) as { id: string }).id;
+}
+
+/** Videoyu Reels olarak hemen yayınlar; kapak karesi `coverMs` anından alınır. */
+export function publishReel(channel: BufferChannel, text: string, assetId: string, coverMs: number) {
+  return createPost({
+    channelId: channel.id,
+    text,
+    schedulingType: "automatic",
+    mode: "shareNow",
+    assets: [{ video: { id: assetId, metadata: { thumbnailOffset: coverMs } } }],
+    metadata: { instagram: { type: "reel", shouldShareToFeed: true } },
+  });
 }
 
 /** Gönderiyi ya da hikâyeyi hemen yayınlar. */
@@ -162,7 +205,18 @@ export async function publishNow(
   assetId: string,
   altText: string,
 ) {
-  const { createPost } = await graphql<{
+  return createPost({
+    channelId: channel.id,
+    text,
+    schedulingType: "automatic",
+    mode: "shareNow",
+    assets: [{ image: { id: assetId, metadata: { altText } } }],
+    metadata: { instagram: { type: format, shouldShareToFeed: format === "post" } },
+  });
+}
+
+async function createPost(input: Record<string, unknown>) {
+  const { createPost: result } = await graphql<{
     createPost: { post?: { id: string }; message?: string };
   }>(
     `mutation Create($input: CreatePostInput!) {
@@ -171,19 +225,10 @@ export async function publishNow(
         ... on MutationError { message }
       }
     }`,
-    {
-      input: {
-        channelId: channel.id,
-        text,
-        schedulingType: "automatic",
-        mode: "shareNow",
-        assets: [{ image: { id: assetId, metadata: { altText } } }],
-        metadata: { instagram: { type: format, shouldShareToFeed: format === "post" } },
-      },
-    },
+    { input },
   );
-  if (!createPost.post) {
-    throw new Error(`Buffer gönderiyi kabul etmedi: ${createPost.message ?? "bilinmeyen hata"}`);
+  if (!result.post) {
+    throw new Error(`Buffer gönderiyi kabul etmedi: ${result.message ?? "bilinmeyen hata"}`);
   }
-  return createPost.post.id;
+  return result.post.id;
 }
