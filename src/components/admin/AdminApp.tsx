@@ -7,7 +7,14 @@ import {
   KDV_ORANLARI,
 } from "@/data/okc-lookups";
 import type { InvoiceRow } from "@/lib/invoice-types";
-import { fillMissingTaxIds, isMissingTaxId } from "@/lib/tax-id";
+import {
+  completeRows,
+  isMissingTaxId,
+  isValidTaxId,
+  loadSellers,
+  mayBeCutTckn,
+  rememberSellers,
+} from "@/lib/tax-id";
 import { isPdfFile } from "@/lib/upload-files";
 import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
 
@@ -125,7 +132,7 @@ async function compressImage(file: File) {
   }
 
   const bitmap = await createImageBitmap(file);
-  const maxEdge = 1400;
+  const maxEdge = 2600;
   const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -136,7 +143,7 @@ async function compressImage(file: File) {
   }
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.76),
+    canvas.toBlob(resolve, "image/jpeg", 0.85),
   );
   if (!blob) {
     return file;
@@ -229,6 +236,10 @@ function rowWarnings(row: InvoiceRow) {
   }
   if (isMissingTaxId(row.tcknVkn)) {
     warnings.push("VKN / TCKN okunamadı, elle girin");
+  } else if (!isValidTaxId(row.tcknVkn.trim())) {
+    warnings.push("VKN / TCKN hatalı görünüyor (kontrol hanesi tutmuyor)");
+  } else if (mayBeCutTckn(row)) {
+    warnings.push("Numara 10 haneli okundu, TCKN'nin son rakamı eksik olabilir");
   }
   if (!/^\d{6}$/.test(row.vergiDairesi.trim())) {
     warnings.push("Vergi dairesi kodu eksik/hatalı");
@@ -432,10 +443,10 @@ export default function AdminApp() {
       queue = nextQueue;
     }
 
-    const completed = fillMissingTaxIds(collected);
+    const completed = completeRows(collected, loadSellers());
     setRows(completed.rows);
     const filledText = completed.filled
-      ? ` ${completed.filled} satırın VKN'si aynı firmanın diğer fişlerinden tamamlandı.`
+      ? ` ${completed.filled} eksik/hatalı bilgi aynı firmanın diğer fişlerinden tamamlandı.`
       : "";
 
     setFailedFiles(queue);
@@ -546,6 +557,7 @@ export default function AdminApp() {
       link.remove();
       URL.revokeObjectURL(url);
       setStatusTone("ok");
+      rememberSellers(rows);
       setStatus("Excel indirildi.");
     } catch {
       setStatusTone("err");

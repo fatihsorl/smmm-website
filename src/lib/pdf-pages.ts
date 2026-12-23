@@ -2,7 +2,7 @@ import { getDocument, GlobalWorkerOptions, version } from "pdfjs-dist";
 import { isPdfFile } from "@/lib/upload-files";
 
 const MAX_PAGES = 20;
-const MAX_EDGE = 1200;
+const MAX_EDGE = 2600;
 
 function ensureWorker() {
   if (GlobalWorkerOptions.workerSrc) {
@@ -13,7 +13,7 @@ function ensureWorker() {
 
 async function canvasToJpeg(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.72),
+    canvas.toBlob(resolve, "image/jpeg", 0.85),
   );
   return blob;
 }
@@ -29,10 +29,7 @@ export async function pdfToJpegPages(file: File): Promise<File[]> {
   for (let index = 1; index <= pageCount; index += 1) {
     const page = await doc.getPage(index);
     const baseViewport = page.getViewport({ scale: 1 });
-    const scale = Math.min(
-      1.4,
-      MAX_EDGE / Math.max(baseViewport.width, baseViewport.height),
-    );
+    const scale = MAX_EDGE / Math.max(baseViewport.width, baseViewport.height);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(viewport.width));

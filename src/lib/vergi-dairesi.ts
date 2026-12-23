@@ -1,7 +1,7 @@
 import { VERGI_DAIRELERI } from "@/data/vergi-daireleri";
 
 const SUFFIX_PATTERN =
-  /\b(VERGİ DAİRESİ BAŞKANLIĞI|VERGİ DAİRESİ MÜDÜRLÜĞÜ|MALMÜDÜRLÜĞÜ|VERGİ DAİRESİ|V\.?\s?D\.?)\b/g;
+  /(?<!\p{L})(VERGİ DAİRESİ BAŞKANLIĞI|VERGİ DAİRESİ MÜDÜRLÜĞÜ|VERGİ DAİRESİ MÜD|MALMÜDÜRLÜĞÜ|VERGİ DAİRESİ|V\.?\s?D\.?M?)(?!\p{L})/gu;
 
 function normalize(value: string) {
   return value
@@ -62,7 +62,8 @@ export type VergiDairesiMatch = {
  * Tam eşleşme yoksa kısaltılmış/parçalı eşleşmeye düşer; hiçbiri tutmazsa null döner.
  */
 export function resolveVergiDairesiKodu(raw: string): VergiDairesiMatch {
-  const trimmed = raw.trim();
+  // Fişlerde "B.MÜKELLEFLER V.D." diye kısaltılıyor.
+  const trimmed = raw.trim().replace(/^B[. ]+(?=M[ÜU]KELLEF)/i, "BÜYÜK ");
   if (!trimmed) {
     return { kod: null, matchedAd: null };
   }
@@ -85,14 +86,17 @@ export function resolveVergiDairesiKodu(raw: string): VergiDairesiMatch {
     return { kod: exactFull.kod, matchedAd: exactFull.ad };
   }
 
-  const exactShort = entries.find((entry) => entry.short === inputShort);
-  if (exactShort) {
-    return { kod: exactShort.kod, matchedAd: exactShort.ad };
-  }
-
-  const exactAscii = entries.find((entry) => entry.ascii === inputAscii);
-  if (exactAscii) {
-    return { kod: exactAscii.kod, matchedAd: exactAscii.ad };
+  // Aynı ad birden fazla ilde olabilir (ör. Gölbaşı); o zaman tahmin edilmez.
+  for (const exact of [
+    entries.filter((entry) => entry.short === inputShort),
+    entries.filter((entry) => entry.ascii === inputAscii),
+  ]) {
+    if (exact.length === 1) {
+      return { kod: exact[0].kod, matchedAd: exact[0].ad };
+    }
+    if (exact.length > 1) {
+      return { kod: null, matchedAd: null };
+    }
   }
 
   const partial = entries

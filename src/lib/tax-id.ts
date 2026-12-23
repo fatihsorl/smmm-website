@@ -39,6 +39,22 @@ export function isValidTaxId(value: string) {
   return !isMissingTaxId(value) && (isValidVkn(value) || isValidTckn(value));
 }
 
+/**
+ * Şahıs firmasında 10 haneli numara, son rakamı okunmamış bir TCKN olabilir;
+ * böyle bir numara tesadüfen VKN kontrolünden de geçebiliyor.
+ */
+export function mayBeCutTckn(
+  row: Pick<InvoiceRow, "tcknVkn" | "soyadiUnvan" | "adiUnvanDevami">,
+) {
+  const name = `${row.soyadiUnvan} ${row.adiUnvanDevami}`.toLocaleUpperCase("tr-TR");
+  const isCompany = /A\.? ?Ş|LTD|LİMİTED|LIMITED|ŞTİ|STI|ANONİM/.test(name);
+  return (
+    !isCompany &&
+    /^\d{10}$/.test(row.tcknVkn) &&
+    [..."0123456789"].some((digit) => isValidTckn(row.tcknVkn + digit))
+  );
+}
+
 // Fişte marka yerine yalnızca resmi unvan yazabilen zincirler.
 const BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\bA ?101\b|\bYENI MAGAZACILIK\b/, "A101"],
@@ -61,44 +77,119 @@ export function sellerKey(row: Pick<InvoiceRow, "soyadiUnvan" | "adiUnvanDevami"
   if (alias) {
     return alias[1];
   }
-  return name.replace(LEGAL_WORDS, " ").replace(/ /g, "");
+  // Model aynı kişiyi "Ali Yılmaz" / "Yılmaz Ali" diye farklı sırada yazabiliyor.
+  return name.replace(LEGAL_WORDS, " ").split(" ").filter(Boolean).sort().join("");
+}
+
+/** Aynı firmadan geldiği bilinen, önceki aktarımlarda onaylanmış bilgiler. */
+export type KnownSeller = { key: string; taxId: string; vergiDairesi: string };
+
+function addNote(row: InvoiceRow, note: string): InvoiceRow {
+  return row.notes.includes(note)
+    ? row
+    : { ...row, notes: [row.notes, note].filter(Boolean).join(" · ") };
+}
+
+function digitDistance(a: string, b: string) {
+  if (a.length !== b.length) {
+    return Infinity;
+  }
+  return [...a].filter((digit, index) => digit !== b[index]).length;
 }
 
 /**
- * VKN'si okunamayan satırları, aynı firmanın VKN'si okunan satırlarından tamamlar.
+ * Satırları birbirine ve önceki aktarımlara bakarak tamamlar:
+ * - VKN okunamadıysa aynı firmanın okunan VKN'sini yazar.
+ * - VKN'nin kontrol hanesi tutmuyorsa ve aynı firmanın doğrusu 1-2 rakam farklıysa düzeltir.
+ * - Vergi dairesi boşsa aynı VKN'nin vergi dairesini yazar.
  * Aynı ad altında farklı VKN'ler varsa (ör. bayiler) tahmin yapmaz, uyarı yazar.
  */
-export function fillMissingTaxIds(rows: InvoiceRow[]) {
-  const known = new Map<string, Set<string>>();
-  for (const row of rows) {
-    const key = sellerKey(row);
-    if (key && isValidTaxId(row.tcknVkn)) {
-      known.set(key, (known.get(key) ?? new Set()).add(row.tcknVkn));
+export function completeRows(rows: InvoiceRow[], remembered: KnownSeller[] = []) {
+  const taxIds = new Map<string, Set<string>>();
+  const offices = new Map<string, Set<string>>();
+  const learn = (map: Map<string, Set<string>>, key: string, value: string) => {
+    if (key && value) {
+      map.set(key, (map.get(key) ?? new Set()).add(value));
     }
+  };
+  for (const seller of [...sellersFromRows(rows), ...remembered]) {
+    learn(taxIds, seller.key, seller.taxId);
+    learn(offices, seller.taxId, seller.vergiDairesi);
   }
 
   let filled = 0;
-  const result = rows.map((row) => {
-    if (!isMissingTaxId(row.tcknVkn)) {
-      return row;
-    }
-    const candidates = [...(known.get(sellerKey(row)) ?? [])];
-    if (candidates.length === 0) {
-      return row;
-    }
+  const result = rows.map((original) => {
+    let row = original;
     const seller = row.soyadiUnvan || row.adiUnvanDevami;
-    const note =
-      candidates.length === 1
-        ? `VKN okunamadı, diğer ${seller} fişinden alındı - kontrol edin`
-        : `${seller} için farklı VKN'ler var (${candidates.join(", ")}), doğrusunu elle girin`;
-    const notes = row.notes.includes(note)
-      ? row.notes
-      : [row.notes, note].filter(Boolean).join(" · ");
-    if (candidates.length > 1) {
-      return { ...row, notes };
+
+    if (!isValidTaxId(row.tcknVkn)) {
+      const missing = isMissingTaxId(row.tcknVkn);
+      const candidates = [...(taxIds.get(sellerKey(row)) ?? [])].filter(
+        (id) => missing || digitDistance(id, row.tcknVkn) <= 2,
+      );
+      if (candidates.length === 1) {
+        const note = missing
+          ? `VKN okunamadı, diğer ${seller} fişinden alındı - kontrol edin`
+          : `VKN ${row.tcknVkn} yanlış okunmuş, diğer ${seller} fişinden düzeltildi - kontrol edin`;
+        row = addNote({ ...row, tcknVkn: candidates[0] }, note);
+        filled += 1;
+      } else if (candidates.length > 1) {
+        row = addNote(
+          row,
+          `${seller} için farklı VKN'ler var (${candidates.join(", ")}), doğrusunu elle girin`,
+        );
+      }
     }
-    filled += 1;
-    return { ...row, tcknVkn: candidates[0], notes };
+
+    if (!row.vergiDairesi.trim() && isValidTaxId(row.tcknVkn)) {
+      const known = [...(offices.get(row.tcknVkn) ?? [])];
+      if (known.length === 1) {
+        row = { ...row, vergiDairesi: known[0] };
+        filled += 1;
+      }
+    }
+    return row;
   });
   return { rows: result, filled };
+}
+
+/** Kontrol hanesi tutan satırlardan firma bilgisi çıkarır. */
+export function sellersFromRows(rows: InvoiceRow[]): KnownSeller[] {
+  return rows
+    .filter((row) => sellerKey(row) && isValidTaxId(row.tcknVkn) && !mayBeCutTckn(row))
+    .map((row) => ({
+      key: sellerKey(row),
+      taxId: row.tcknVkn,
+      vergiDairesi: /^\d{6}$/.test(row.vergiDairesi.trim()) ? row.vergiDairesi.trim() : "",
+    }));
+}
+
+const STORAGE_KEY = "okc-firmalar";
+const MAX_REMEMBERED = 2000;
+
+export function loadSellers(): KnownSeller[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return Array.isArray(parsed) ? (parsed as KnownSeller[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Excel'e aktarılan (yani kontrol edilmiş) firmaları bu tarayıcıda saklar. */
+export function rememberSellers(rows: InvoiceRow[]) {
+  const merged = new Map<string, KnownSeller>();
+  for (const seller of [...loadSellers(), ...sellersFromRows(rows)]) {
+    const id = `${seller.key}|${seller.taxId}`;
+    merged.delete(id);
+    merged.set(id, seller);
+  }
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([...merged.values()].slice(-MAX_REMEMBERED)),
+    );
+  } catch {
+    // Saklama kapalıysa panel yine çalışır, yalnızca hatırlamaz.
+  }
 }
