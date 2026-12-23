@@ -228,9 +228,12 @@ function syncAmounts(row: InvoiceRow): InvoiceRow {
 
 function rowWarnings(row: InvoiceRow) {
   const warnings: string[] = [];
-  if (row.notes) {
-    warnings.push(row.notes);
-  }
+  const officeKnown = /^\d{6}$/.test(row.vergiDairesi.trim());
+  warnings.push(
+    ...row.notes
+      .split(" · ")
+      .filter((note) => note && !(officeKnown && note.startsWith("Vergi dairesi kodu"))),
+  );
   if (!row.fisNo.trim()) {
     warnings.push("Fiş no boş");
   }
@@ -241,7 +244,7 @@ function rowWarnings(row: InvoiceRow) {
   } else if (mayBeCutTckn(row)) {
     warnings.push("Numara 10 haneli okundu, TCKN'nin son rakamı eksik olabilir");
   }
-  if (!/^\d{6}$/.test(row.vergiDairesi.trim())) {
+  if (!officeKnown && !row.notes.includes("Vergi dairesi kodu")) {
     warnings.push("Vergi dairesi kodu eksik/hatalı");
   }
   if (row.tutarKdvHaric === null) {
@@ -254,14 +257,36 @@ function rowWarnings(row: InvoiceRow) {
   ) {
     const expected =
       Math.round(row.tutarKdvHaric * (1 + row.kdvOrani / 100) * 100) / 100;
-    if (Math.abs(expected - row.kdvDahilToplam) > 0.05) {
-      warnings.push("KDV tutarı yuvarlama farkı içerebilir");
+    // Çok kalemli fişlerde birkaç kuruş yuvarlama farkı normaldir.
+    if (Math.abs(expected - row.kdvDahilToplam) > 0.25) {
+      warnings.push("KDV tutarı matrahla uyuşmuyor");
     }
   }
   if (row.confidence > 0 && row.confidence < 0.55) {
     warnings.push("Düşük okuma güveni");
   }
   return [...new Set(warnings)];
+}
+
+const DAY_MS = 86_400_000;
+
+/** Tarihi gelecekte olan ya da diğer fişlerden çok uzakta kalan satırlar. */
+function suspiciousDates(rows: InvoiceRow[]) {
+  const times = rows
+    .map((row) => Date.parse(row.belgeTarihi))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  const median = times[Math.floor(times.length / 2)];
+  const result = new Map<string, string>();
+  for (const row of rows) {
+    const time = Date.parse(row.belgeTarihi);
+    if (time > Date.now()) {
+      result.set(row.id, "Tarih gelecekte görünüyor");
+    } else if (times.length >= 5 && Math.abs(time - median) > 90 * DAY_MS) {
+      result.set(row.id, "Tarih diğer fişlerden çok uzak");
+    }
+  }
+  return result;
 }
 
 function scrollToInvoiceRow(id: string) {
@@ -317,12 +342,22 @@ export default function AdminApp() {
     );
   }, [rows]);
 
+  const warningsById = useMemo(() => {
+    const dates = suspiciousDates(rows);
+    return new Map(
+      rows.map((row) => {
+        const dateWarning = dates.get(row.id);
+        return [row.id, [...rowWarnings(row), ...(dateWarning ? [dateWarning] : [])]];
+      }),
+    );
+  }, [rows]);
+
   const warningRows = useMemo(
     () =>
       rows
-        .map((row, index) => ({ row, index, warnings: rowWarnings(row) }))
+        .map((row, index) => ({ row, index, warnings: warningsById.get(row.id) ?? [] }))
         .filter((item) => item.warnings.length > 0),
-    [rows],
+    [rows, warningsById],
   );
 
   async function handleLogin(event: React.FormEvent) {
@@ -1026,7 +1061,7 @@ export default function AdminApp() {
                   </thead>
                   <tbody>
                     {rows.map((row) => {
-                      const warnings = rowWarnings(row);
+                      const warnings = warningsById.get(row.id) ?? [];
                       return (
                       <tr
                         key={row.id}
@@ -1048,6 +1083,11 @@ export default function AdminApp() {
                           ) : (
                             <span className="inline-block h-7 w-7" />
                           )}
+                          {row.info ? (
+                            <p className="mt-1 max-w-[11rem] text-xs leading-snug text-slate-500">
+                              {row.info}
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-3 py-2">
                           <input

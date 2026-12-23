@@ -65,7 +65,7 @@ const LEGAL_WORDS =
   /\b(T ?A ?S|A ?S|ANONIM|LIMITED|LTD|STI|SIRKETI|TICARET|TIC|SANAYI|SAN|VE|MARKET\w*|MAGAZA\w*)\b/g;
 
 /** Aynı firmanın farklı yazımlarını ("MİGROS", "Migros Ticaret A.Ş.") tek anahtara indirir. */
-export function sellerKey(row: Pick<InvoiceRow, "soyadiUnvan" | "adiUnvanDevami">) {
+function sellerTokens(row: Pick<InvoiceRow, "soyadiUnvan" | "adiUnvanDevami">) {
   const name = `${row.soyadiUnvan} ${row.adiUnvanDevami}`
     .toLocaleUpperCase("tr-TR")
     .replace(/İ/g, "I")
@@ -75,19 +75,33 @@ export function sellerKey(row: Pick<InvoiceRow, "soyadiUnvan" | "adiUnvanDevami"
     .trim();
   const alias = BRAND_ALIASES.find(([pattern]) => pattern.test(name));
   if (alias) {
-    return alias[1];
+    return [alias[1]];
   }
   // Model aynı kişiyi "Ali Yılmaz" / "Yılmaz Ali" diye farklı sırada yazabiliyor.
-  return name.replace(LEGAL_WORDS, " ").split(" ").filter(Boolean).sort().join("");
+  return name.replace(LEGAL_WORDS, " ").split(" ").filter(Boolean).sort();
+}
+
+export function sellerKey(row: Pick<InvoiceRow, "soyadiUnvan" | "adiUnvanDevami">) {
+  return sellerTokens(row).join("");
+}
+
+// Pek çok firmanın adında geçen, iki firmayı aynı saymaya yetmeyen kelimeler.
+const COMMON_WORDS = new Set(["GIDA", "INSAAT", "INS", "UNLU", "MAM", "PAZARLAMA", "PAZ", "TEKSTIL", "YAPI", "URUNLERI", "ISLETMELERI", "RESTORAN", "AVM"]);
+
+function shareName(a: InvoiceRow, b: InvoiceRow) {
+  const other = new Set(sellerTokens(b));
+  return sellerTokens(a).some(
+    (token) => token.length > 2 && !COMMON_WORDS.has(token) && other.has(token),
+  );
 }
 
 /** Aynı firmadan geldiği bilinen, önceki aktarımlarda onaylanmış bilgiler. */
 export type KnownSeller = { key: string; taxId: string; vergiDairesi: string };
 
-function addNote(row: InvoiceRow, note: string): InvoiceRow {
-  return row.notes.includes(note)
+function addTo(row: InvoiceRow, field: "notes" | "info", text: string): InvoiceRow {
+  return row[field].includes(text)
     ? row
-    : { ...row, notes: [row.notes, note].filter(Boolean).join(" · ") };
+    : { ...row, [field]: [row[field], text].filter(Boolean).join(" · ") };
 }
 
 function digitDistance(a: string, b: string) {
@@ -97,16 +111,48 @@ function digitDistance(a: string, b: string) {
   return [...a].filter((digit, index) => digit !== b[index]).length;
 }
 
+/** Tek rakamı yanlış, eksik ya da fazla okunmuş numara mı? */
+function oneDigitOff(a: string, b: string) {
+  if (a.length === b.length) {
+    return digitDistance(a, b) === 1;
+  }
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return (
+    long.length - short.length === 1 &&
+    [...long].some((_, index) => long.slice(0, index) + long.slice(index + 1) === short)
+  );
+}
+
+/** Aynı VKN'li satırlarda unvanı en sık okunan yazımla birleştirir. */
+function unifyNames(rows: InvoiceRow[]) {
+  const names = new Map<string, Map<string, { count: number; row: InvoiceRow }>>();
+  for (const row of rows) {
+    if (isValidTaxId(row.tcknVkn) && row.soyadiUnvan) {
+      const byName = names.get(row.tcknVkn) ?? new Map();
+      const name = `${row.soyadiUnvan}|${row.adiUnvanDevami}`;
+      byName.set(name, { count: (byName.get(name)?.count ?? 0) + 1, row });
+      names.set(row.tcknVkn, byName);
+    }
+  }
+  return rows.map((row) => {
+    const best = [...(names.get(row.tcknVkn)?.values() ?? [])].sort((a, b) => b.count - a.count)[0];
+    return best && best.count > 1 && shareName(row, best.row)
+      ? { ...row, soyadiUnvan: best.row.soyadiUnvan, adiUnvanDevami: best.row.adiUnvanDevami }
+      : row;
+  });
+}
+
 /**
  * Satırları birbirine ve önceki aktarımlara bakarak tamamlar:
  * - VKN okunamadıysa aynı firmanın okunan VKN'sini yazar.
  * - VKN'nin kontrol hanesi tutmuyorsa ve aynı firmanın doğrusu 1-2 rakam farklıysa düzeltir.
+ * - Numara, bilinen bir numaradan yalnızca tek rakam farklıysa onu yazar.
+ * - Komşu fişin numarası karışmışsa düzeltir, emin olamazsa uyarır.
  * - Vergi dairesi boşsa aynı VKN'nin vergi dairesini yazar.
  * Aynı ad altında farklı VKN'ler varsa (ör. bayiler) tahmin yapmaz, uyarı yazar.
  */
 export function completeRows(rows: InvoiceRow[], remembered: KnownSeller[] = []) {
   const taxIds = new Map<string, Set<string>>();
-  const offices = new Map<string, Set<string>>();
   const learn = (map: Map<string, Set<string>>, key: string, value: string) => {
     if (key && value) {
       map.set(key, (map.get(key) ?? new Set()).add(value));
@@ -114,13 +160,45 @@ export function completeRows(rows: InvoiceRow[], remembered: KnownSeller[] = [])
   };
   for (const seller of [...sellersFromRows(rows), ...remembered]) {
     learn(taxIds, seller.key, seller.taxId);
-    learn(offices, seller.taxId, seller.vergiDairesi);
   }
+
+  // Yan yana fişlerde model bazen komşu fişin numarasını yazıyor: numara başka firmada
+  // daha çok, bu firmada ise başka bir numara daha çok geçiyorsa karışmış demektir.
+  const uses = new Map<string, number>();
+  for (const seller of sellersFromRows(rows)) {
+    const id = `${seller.key}|${seller.taxId}`;
+    uses.set(id, (uses.get(id) ?? 0) + 1);
+  }
+  const swappedFrom = (row: InvoiceRow) => {
+    const key = sellerKey(row);
+    const own = uses.get(`${key}|${row.tcknVkn}`) ?? 0;
+    const usedMoreElsewhere = [...uses].some(
+      ([id, count]) => id.endsWith(`|${row.tcknVkn}`) && !id.startsWith(`${key}|`) && count > own,
+    );
+    const better = [...(taxIds.get(key) ?? [])].filter(
+      (id) => id !== row.tcknVkn && (uses.get(`${key}|${id}`) ?? 0) >= own,
+    );
+    return own > 0 && usedMoreElsewhere && better.length === 1 ? better[0] : null;
+  };
 
   let filled = 0;
   const result = rows.map((original) => {
     let row = original;
     const seller = row.soyadiUnvan || row.adiUnvanDevami;
+
+    if (!isMissingTaxId(row.tcknVkn) && (!isValidTaxId(row.tcknVkn) || mayBeCutTckn(row))) {
+      const near = [...taxIds.values()].flatMap((ids) => [...ids]).filter(
+        (id, index, list) => list.indexOf(id) === index && oneDigitOff(id, row.tcknVkn),
+      );
+      if (near.length === 1) {
+        row = addTo(
+          { ...row, tcknVkn: near[0] },
+          "info",
+          `VKN ${row.tcknVkn} yanlış okunmuş, bilinen ${near[0]} numarasıyla düzeltildi`,
+        );
+        filled += 1;
+      }
+    }
 
     if (!isValidTaxId(row.tcknVkn)) {
       const missing = isMissingTaxId(row.tcknVkn);
@@ -129,28 +207,55 @@ export function completeRows(rows: InvoiceRow[], remembered: KnownSeller[] = [])
       );
       if (candidates.length === 1) {
         const note = missing
-          ? `VKN okunamadı, diğer ${seller} fişinden alındı - kontrol edin`
-          : `VKN ${row.tcknVkn} yanlış okunmuş, diğer ${seller} fişinden düzeltildi - kontrol edin`;
-        row = addNote({ ...row, tcknVkn: candidates[0] }, note);
+          ? `VKN okunamadı, diğer ${seller} fişinden alındı`
+          : `VKN ${row.tcknVkn} yanlış okunmuş, diğer ${seller} fişinden düzeltildi`;
+        row = addTo({ ...row, tcknVkn: candidates[0] }, "info", note);
         filled += 1;
       } else if (candidates.length > 1) {
-        row = addNote(
+        row = addTo(
           row,
+          "notes",
           `${seller} için farklı VKN'ler var (${candidates.join(", ")}), doğrusunu elle girin`,
         );
       }
     }
 
-    if (!row.vergiDairesi.trim() && isValidTaxId(row.tcknVkn)) {
-      const known = [...(offices.get(row.tcknVkn) ?? [])];
-      if (known.length === 1) {
-        row = { ...row, vergiDairesi: known[0] };
-        filled += 1;
-      }
+    const swapped = swappedFrom(row);
+    if (swapped) {
+      row = addTo(
+        { ...row, tcknVkn: swapped },
+        "info",
+        `VKN komşu fişle karışmış (${row.tcknVkn}), diğer ${seller} fişinden düzeltildi`,
+      );
+      filled += 1;
     }
+
     return row;
   });
-  return { rows: result, filled };
+
+  // Vergi daireleri numaralar düzeldikten sonra öğrenilir; karışan numara yanlış daire taşımasın.
+  const offices = new Map<string, Set<string>>();
+  for (const seller of [...sellersFromRows(result), ...remembered]) {
+    learn(offices, seller.taxId, seller.vergiDairesi);
+  }
+  const checked = result.map((original) => {
+    let row = original;
+    const known = [...(offices.get(row.tcknVkn) ?? [])];
+    if (!row.vergiDairesi.trim() && isValidTaxId(row.tcknVkn) && known.length === 1) {
+      row = { ...row, vergiDairesi: known[0] };
+      filled += 1;
+    }
+    const same = result.filter((other) => other !== original && other.tcknVkn === row.tcknVkn);
+    const mixed =
+      isValidTaxId(row.tcknVkn) &&
+      sellerKey(row) &&
+      same.length > 0 &&
+      !same.some((other) => shareName(row, other));
+    return mixed
+      ? addTo(row, "notes", `Aynı VKN başka firmada da var (${same[0].soyadiUnvan}), kontrol edin`)
+      : row;
+  });
+  return { rows: unifyNames(checked), filled };
 }
 
 /** Kontrol hanesi tutan satırlardan firma bilgisi çıkarır. */

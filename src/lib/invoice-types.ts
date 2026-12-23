@@ -32,7 +32,10 @@ export type InvoiceRow = {
   odemeTuru: string;
   aciklama: string;
   confidence: number;
+  /** Kontrol gerektiren uyarılar. */
   notes: string;
+  /** Bilgi amaçlı notlar; uyarı sayılmaz. */
+  info: string;
 };
 
 export type ExtractedDocument = {

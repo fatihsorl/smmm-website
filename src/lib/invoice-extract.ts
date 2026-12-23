@@ -18,7 +18,7 @@ Kurallar:
 - PDF ise TÜM sayfaları oku. Sayfa atlama. Her sayfadaki her belge ayrı satır olsun.
 - Sayfadaki fişleri tek tek say. Kaç ayrı fiş / fatura görüyorsan o kadar satır üret. Küçük, soluk, kesik veya köşedeki fişleri de yaz.
 - Aynı satıcı / benzer tutar olsa bile fiziksel olarak ayrı fiş ise ayrı satır üret. Birleştirme.
-- Tarihleri YYYY-MM-DD formatında ver.
+- Tarihleri YYYY-MM-DD formatında ver. Tarih çoğu fişte iki yerde yazar (başlıkta ve kart slibinde); ikisini karşılaştırıp gün ve ayı doğrula. Okuyamıyorsan boş bırak.
 - Tutarları nokta ondalıklı sayı olarak ver (ör. 1250.50). Binlik ayırıcı kullanma.
 - Satıcının VKN'si (10 hane) veya TCKN'si (11 hane) neredeyse her fişin başlığında, vergi dairesi adının yanında ya da hemen altındadır: "ALEMDAĞ VD:332 154 8497", "ÜMRANİYE V.D 27680337196", "SARIGAZİ VERGİ DAİRESİ MÜD. 4960549479".
 - Önce bu satırı vergiSatiri alanına gördüğün gibi harfi harfine yaz, sonra içindeki numarayı boşluksuz ve noktasız olarak tcknVkn alanına yaz. Her fiş için bu satırı ayrı ayrı ara. Rakamlar soluk olsa bile en olası okumayı yaz ve notes alanında belirt. 0 veya 1 ile doldurma.
@@ -26,6 +26,7 @@ Kurallar:
 - Şirket unvanlarını ikiye böl: adiUnvanDevami alanına sondaki ticari unvan ekini ("A.Ş.", "LTD. ŞTİ.", "ANONİM ŞİRKETİ", "LİMİTED ŞİRKETİ") VE onunla birlikte gelen genel iş kolu kelimelerini ("TİCARET", "SANAYİ", "PAZARLAMA", "İNŞAAT", "GIDA", "TEKSTİL" vb.) yaz. soyadiUnvan alanına markanın kendine özgü/asıl adını yaz.
   Örnek: "MİGROS TİCARET A.Ş." -> soyadiUnvan: "MİGROS", adiUnvanDevami: "TİCARET A.Ş.".
   Örnek: "BİM BİRLEŞİK MAĞAZALAR A.Ş." -> soyadiUnvan: "BİM BİRLEŞİK MAĞAZALAR", adiUnvanDevami: "A.Ş." ("BİRLEŞİK MAĞAZALAR" markanın kendi adının parçasıdır, genel iş kolu kelimesi değildir, bu yüzden ayrılmaz).
+  Şirketlerde kelime sırasını değiştirme: soyadiUnvan + adiUnvanDevami arka arkaya okununca fişteki unvanı aynen vermeli; markayı asla adiUnvanDevami alanına atma.
   Şahıs isimlerinde SOYADINI (genelde son kelime) soyadiUnvan alanına, ADINI (genelde ilk kelime/kelimeler) adiUnvanDevami alanına yaz.
   Örnek: "Asım Başaran" -> soyadiUnvan: "Başaran", adiUnvanDevami: "Asım".
   Örnek: "Ali Veli Yılmaz" -> soyadiUnvan: "Yılmaz", adiUnvanDevami: "Ali Veli".
@@ -33,6 +34,8 @@ Kurallar:
 - Bir belgede birden fazla KDV oranı varsa HER ORAN için ayrı satır üret (aynı fiş no / tarih / VKN).
 - Fişin altında "KDV Oranı / KDV Dahil Tutar / KDV" ya da "KDV / MATRAH / KDV TUTAR" tablosu varsa tutarları kalemleri toplayarak değil, doğrudan o tablodan al.
 - belgeToplami alanına fişte yazan genel toplamı (TOPLAM / TOP / ödenecek tutar) yaz; aynı fişin tüm satırlarında aynı olsun. Satırların kdvDahilToplam toplamı buna eşit olmalı; değilse tutarları yeniden oku.
+- belgeKdvToplami alanına fişte yazan toplam KDV'yi (TOPKDV / TOPLAM KDV) yaz; aynı fişin tüm satırlarında aynı olsun. Satırların kdvTutari toplamı buna eşit olmalı.
+- Yan yana duran fişlerin bilgilerini karıştırma: ad, vergi numarası, tarih ve tutar aynı fişten olmalı.
 - kdvOrani yalnızca 0, 1, 10 veya 20 olabilir.
 - tutarKdvHaric KDV hariç matrahtır. Belgede sadece KDV dahil toplam varsa: matrah = toplam / (1 + kdvOrani/100).
 - vergiDairesiKodu alanına belgede yazan vergi dairesi adını AYNEN yaz (ör. "Kadıköy Vergi Dairesi", "Üsküdar V.D."). Kod numarası uydurma, biz adını koddan eşleştireceğiz.
@@ -59,6 +62,7 @@ Yalnızca JSON döndür:
       "kdvTutari": 0,
       "kdvDahilToplam": 0,
       "belgeToplami": 0,
+      "belgeKdvToplami": 0,
       "plakaNo": "",
       "aciklama": "",
       "confidence": 0.0,
@@ -81,6 +85,7 @@ type ModelRow = {
   kdvTutari?: number | string;
   kdvDahilToplam?: number | string;
   belgeToplami?: number | string;
+  belgeKdvToplami?: number | string;
   plakaNo?: string;
   aciklama?: string;
   confidence?: number;
@@ -175,15 +180,40 @@ function round2(value: number) {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * İki farklı KDV oranı olan fişte, genel toplam ve toplam KDV biliniyorsa her oranın
+ * KDV dahil tutarı tek çözümlüdür. Çözüm mantıksızsa null döner.
+ */
+function grossForRate(rate: number, rates: number[], total: number, vat: number) {
+  const other = rates.find((item) => item !== rate);
+  if (rates.length !== 2 || other === undefined) {
+    return null;
+  }
+  const share = (value: number) => value / (100 + value);
+  const gross = round2((vat - share(other) * total) / (share(rate) - share(other)));
+  return gross > 0 && gross < total ? gross : null;
+}
+
 function toInvoiceRows(sourceFile: string, payload: ModelResponse): InvoiceRow[] {
   const sourceRows = payload.rows?.length ? payload.rows : [{}];
   const today = todayIso();
   const receiptOf = (row: ModelRow) =>
     [row.fisNo, row.belgeTarihi, row.belgeToplami].map((part) => String(part ?? "")).join("|");
   const receiptSums = new Map<string, number>();
+  const receiptVats = new Map<string, number>();
   for (const row of sourceRows) {
     const key = receiptOf(row);
     receiptSums.set(key, (receiptSums.get(key) ?? 0) + (parseNumber(row.kdvDahilToplam) ?? 0));
+    receiptVats.set(key, (receiptVats.get(key) ?? 0) + (parseNumber(row.kdvTutari) ?? 0));
+  }
+
+  const receiptRates = new Map<string, Set<number>>();
+  for (const row of sourceRows) {
+    const rate = normalizeVatRate(row.kdvOrani);
+    if (rate !== null) {
+      const key = receiptOf(row);
+      receiptRates.set(key, (receiptRates.get(key) ?? new Set()).add(rate));
+    }
   }
 
   return sourceRows.map((row) => {
@@ -204,17 +234,43 @@ function toInvoiceRows(sourceFile: string, payload: ModelResponse): InvoiceRow[]
 
     const belgeTarihi = normalizeDate(row.belgeTarihi) || today;
 
-    const vergiDairesiRaw = (row.vergiDairesiKodu ?? "").toString().trim();
-    const vergiDairesiMatch = resolveVergiDairesiKodu(vergiDairesiRaw);
+    const vergiDairesiFromLine = String(row.vergiSatiri ?? "").replace(/[\d:]+.*$/, "").trim();
+    const vergiDairesiRaw =
+      (row.vergiDairesiKodu ?? "").toString().trim() || vergiDairesiFromLine;
+    let vergiDairesiMatch = resolveVergiDairesiKodu(vergiDairesiRaw);
+    if (!vergiDairesiMatch.kod) {
+      vergiDairesiMatch = resolveVergiDairesiKodu(vergiDairesiFromLine);
+    }
     const notes: string[] = [];
-    if ((row.notes ?? "").toString().trim()) {
-      notes.push((row.notes ?? "").toString().trim());
+    if (!normalizeDate(row.belgeTarihi)) {
+      notes.push("Tarih okunamadı, bugünün tarihi yazıldı");
     }
     const receiptTotal = parseNumber(row.belgeToplami);
     const rowsTotal = receiptSums.get(receiptOf(row)) ?? 0;
-    if (receiptTotal && rowsTotal && Math.abs(receiptTotal - rowsTotal) > 0.05) {
+    const receiptVat = parseNumber(row.belgeKdvToplami);
+    const rowsVat = receiptVats.get(receiptOf(row)) ?? 0;
+    const totalOff = Boolean(
+      receiptTotal && rowsTotal && Math.abs(receiptTotal - rowsTotal) > 0.05,
+    );
+    const vatOff = Boolean(receiptVat && rowsVat && Math.abs(receiptVat - rowsVat) > 0.25);
+    const rates = [...(receiptRates.get(receiptOf(row)) ?? [])];
+    const solved =
+      (totalOff || vatOff) && receiptTotal && receiptVat && kdvOrani !== null
+        ? grossForRate(kdvOrani, rates, receiptTotal, receiptVat)
+        : null;
+    if (solved !== null && kdvOrani !== null) {
+      kdvDahilToplam = solved;
+      tutarKdvHaric = round2(solved / (1 + kdvOrani / 100));
+      kdvTutari = round2(solved - tutarKdvHaric);
+      notes.push("Tutar fişteki TOPLAM ve TOPKDV'den hesaplandı - kontrol edin");
+    } else if (totalOff && receiptTotal) {
       notes.push(
         `Tutar tutmuyor: satırlar ${rowsTotal.toFixed(2)}, fiş toplamı ${receiptTotal.toFixed(2)} - kontrol edin`,
+      );
+    }
+    if (solved === null && vatOff && receiptVat) {
+      notes.push(
+        `KDV tutmuyor: satırlar ${rowsVat.toFixed(2)}, fişteki toplam KDV ${receiptVat.toFixed(2)} - kontrol edin`,
       );
     }
     if (vergiDairesiRaw && !vergiDairesiMatch.kod) {
@@ -256,24 +312,57 @@ function toInvoiceRows(sourceFile: string, payload: ModelResponse): InvoiceRow[]
       aciklama: (row.aciklama ?? "").toString().trim() || "ÖKC Fişi",
       confidence: typeof row.confidence === "number" ? row.confidence : 0.5,
       notes: notes.join(" · "),
+      info: (row.notes ?? "").toString().trim(),
     };
   });
 }
 
-function parseJsonPayload(text: string): ModelResponse {
-  const trimmed = text.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const raw = (fenced ? fenced[1] : trimmed).trim();
-  try {
-    return JSON.parse(raw) as ModelResponse;
-  } catch {
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      return JSON.parse(raw.slice(start, end + 1)) as ModelResponse;
+/** Metindeki en dıştaki JSON nesnelerini sırayla ayırır. */
+function topLevelObjects(text: string) {
+  const objects: string[] = [];
+  let depth = 0;
+  let start = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      if (char === "\\") {
+        i += 1;
+      } else if (char === '"') {
+        inString = false;
+      }
+    } else if (char === '"') {
+      inString = depth > 0;
+    } else if (char === "{") {
+      if (depth === 0) {
+        start = i;
+      }
+      depth += 1;
+    } else if (char === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        objects.push(text.slice(start, i + 1));
+      }
     }
-    throw new Error("Model geçersiz JSON döndü.");
   }
+  return objects;
+}
+
+/**
+ * Modeller bazen {"rows": [...]} yerine düz dizi, art arda nesneler ya da sonda fazladan
+ * metin döndürüyor. Hepsini toplar; hiç satır yoksa sayfa kaybolmasın diye hata verir.
+ */
+function parseJsonPayload(text: string): ModelResponse {
+  const parsed = topLevelObjects(text).map(
+    (object) => JSON.parse(object) as ModelResponse & ModelRow,
+  );
+  const rows = parsed.flatMap((item) =>
+    Array.isArray(item.rows) ? item.rows : Object.keys(item).length > 2 ? [item] : [],
+  );
+  if (rows.length === 0) {
+    throw new Error("Model satır döndürmedi.");
+  }
+  return { documentType: parsed[0].documentType, rows };
 }
 
 function candidateText(raw: string) {
@@ -306,9 +395,24 @@ async function sleep(ms: number) {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const RECHECK_DEADLINE_MS = 30000;
+const RECHECK_DEADLINE_MS = 32000;
+const TOTAL_BUDGET_MS = 50000;
 
-/** VKN'si eksik ya da kontrol hanesi tutmayan fişler için aynı görüntüye yalnızca VKN'yi sorar. */
+// Ücretsiz planda her modelin kotası ayrı; biri yoğunken diğeri çoğu zaman yanıt veriyor.
+const PRIMARY_MODEL = "gemini-3.5-flash-lite";
+const SECOND_MODEL = "gemini-3.1-flash-lite";
+
+/** Küçük yazılı fişlerde rakamların okunması için görüntüyü en yüksek ayrıntıyla gönderir. */
+function imagePart(file: UploadedInvoice) {
+  return {
+    inlineData: { mimeType: file.mimeType, data: file.bytes.toString("base64") },
+    ...(file.mimeType.startsWith("image/")
+      ? { mediaResolution: { level: "MEDIA_RESOLUTION_ULTRA_HIGH" } }
+      : {}),
+  };
+}
+
+/** VKN'si eksik ya da şüpheli fişler için, okuyandan farklı bir modele yalnızca VKN'yi sorar. */
 async function recheckTaxIds(
   file: UploadedInvoice,
   rows: InvoiceRow[],
@@ -345,18 +449,13 @@ Yalnızca JSON döndür: {"rows":[{"sira":0,"vergiSatiri":"","tcknVkn":""}]}`;
             {
               parts: [
                 { text: prompt },
-                {
-                  inlineData: {
-                    mimeType: file.mimeType,
-                    data: file.bytes.toString("base64"),
-                  },
-                },
+                imagePart(file),
               ],
             },
           ],
           generationConfig: { responseMimeType: "application/json" },
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(18000),
       },
     );
     if (!response.ok) {
@@ -393,25 +492,26 @@ async function extractWithGemini(file: UploadedInvoice): Promise<InvoiceRow[]> {
   const staleModel = envModel && /1\.5|2\.0|2\.5/.test(envModel);
   const models = [
     staleModel ? undefined : envModel,
-    "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3.6-flash",
+    PRIMARY_MODEL,
+    SECOND_MODEL,
   ].filter(
     (model, index, list): model is string =>
       Boolean(model) && list.indexOf(model) === index,
   );
 
-  // İlk model yoğunluktan sık 503 döndüğü için bir kez daha denenir.
-  const attempts = [models[0], ...models].map((model) => ({
+  const attempts = [...models, ...models, "gemini-3.6-flash"].map((model) => ({
     model,
     generationConfig: { responseMimeType: "application/json" },
   }));
   const startedAt = Date.now();
 
   let lastError = "Gemini yanıt vermedi.";
-  let timedOut = false;
 
-  for (const attempt of attempts.slice(0, 4)) {
+  for (const attempt of attempts) {
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining < 6000) {
+      break;
+    }
     let response: Response;
     try {
       response = await fetch(
@@ -424,26 +524,17 @@ async function extractWithGemini(file: UploadedInvoice): Promise<InvoiceRow[]> {
               {
                 parts: [
                   { text: EXTRACT_PROMPT },
-                  {
-                    inlineData: {
-                      mimeType: file.mimeType,
-                      data: file.bytes.toString("base64"),
-                    },
-                  },
+                  imagePart(file),
                 ],
               },
             ],
             generationConfig: attempt.generationConfig,
           }),
-          signal: AbortSignal.timeout(28000),
+          signal: AbortSignal.timeout(Math.min(25000, remaining)),
         },
       );
     } catch {
       lastError = `Gemini (${attempt.model}) zaman aşımı veya bağlantı hatası.`;
-      if (timedOut) {
-        break;
-      }
-      timedOut = true;
       await sleep(700);
       continue;
     }
@@ -469,7 +560,12 @@ async function extractWithGemini(file: UploadedInvoice): Promise<InvoiceRow[]> {
       }
       const rows = toInvoiceRows(file.filename, parseJsonPayload(text));
       return Date.now() - startedAt < RECHECK_DEADLINE_MS
-        ? await recheckTaxIds(file, rows, attempt.model, key)
+        ? await recheckTaxIds(
+            file,
+            rows,
+            attempt.model === SECOND_MODEL ? PRIMARY_MODEL : SECOND_MODEL,
+            key,
+          )
         : rows;
     } catch (error) {
       lastError =
