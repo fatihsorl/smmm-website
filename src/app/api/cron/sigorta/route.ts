@@ -15,10 +15,10 @@ export const maxDuration = 60;
 const LAST_DAY = "2026-12-27";
 const TITLE = "Mesleki sorumluluk sigortamız var.";
 const ALT_TEXT =
-  "Lacivert zeminde altın çizgili şemsiye. Mesleki sorumluluk sigortamız var. Mali müşavirlik hizmetimiz, poliçe şart ve limitleri içinde sigorta güvencesindedir.";
+  "Lacivert zeminde altın çizgili şemsiye. Mesleki sorumluluk sigortamız var. Mükelleflerimizi korumak adına, mali müşavirlik hizmetimiz poliçe şart ve limitleri içinde sigorta güvencesindedir.";
 const CAPTION = `${TITLE}
 
-Mali müşavirlik hizmetimiz, poliçe şart ve limitleri içinde sigorta güvencesindedir.
+Mükelleflerimizi korumak adına, mali müşavirlik hizmetimiz poliçe şart ve limitleri içinde sigorta güvencesindedir.
 
 Genel bilgilendirme amaçlıdır.
 
