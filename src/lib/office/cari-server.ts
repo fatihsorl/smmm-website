@@ -1,8 +1,8 @@
 import { db } from "@/lib/masraf/server";
 import { getTransporter } from "@/lib/mail";
 import {
-  isDue, isEmail, reminderMail, statementOf, withFee,
-  type Account, type CariData, type CariSettings, type Entry, type Fee, type Reminder,
+  composeMail, DEFAULT_MAIL, isDue, isEmail, reminderMail, statementOf, withFee,
+  type Account, type CariData, type CariSettings, type Entry, type Fee, type MailText, type Reminder,
 } from "@/lib/office/cari";
 import type { OfficeClient } from "@/lib/office/types";
 import { isoDay } from "@/lib/tax-calendar";
@@ -13,7 +13,7 @@ export async function loadCari(): Promise<CariData> {
     sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts`,
     sql`select id, client_id, kind, date::text as date, amount, note, target from office_entries order by date, id`,
     sql`select client_id, day::text as day, amount, status, auto from office_reminders order by day desc`,
-    sql`select auto, payment_info from office_cari_settings`,
+    sql`select auto, payment_info, mail from office_cari_settings`,
   ]);
   return {
     accounts: accounts.map((row): Account => ({
@@ -26,14 +26,43 @@ export async function loadCari(): Promise<CariData> {
     reminders: reminders.map((row): Reminder => ({
       clientId: row.client_id, day: row.day, amount: Number(row.amount), status: row.status, auto: row.auto,
     })),
-    settings: { auto: settings?.auto ?? false, paymentInfo: settings?.payment_info ?? "" },
+    settings: {
+      ...DEFAULT_MAIL,
+      payment: true,
+      ...(settings?.mail as Partial<CariSettings> | undefined),
+      auto: settings?.auto ?? false,
+      paymentInfo: settings?.payment_info ?? "",
+    },
+    sender: sender() ?? "",
     mailReady: Boolean(getTransporter()),
   };
 }
 
-export const saveSettings = (settings: CariSettings) => db()`
-  insert into office_cari_settings (id, auto, payment_info) values (1, ${settings.auto}, ${settings.paymentInfo})
-  on conflict (id) do update set auto = excluded.auto, payment_info = excluded.payment_info`;
+export const saveSettings = ({ auto, paymentInfo, ...mail }: CariSettings) => db()`
+  insert into office_cari_settings (id, auto, payment_info, mail) values (1, ${auto}, ${paymentInfo}, ${JSON.stringify(mail)}::jsonb)
+  on conflict (id) do update set auto = excluded.auto, payment_info = excluded.payment_info, mail = excluded.mail`;
+
+const sender = () => process.env.SMTP_FROM ?? process.env.SMTP_USER;
+
+/** Ayarların nasıl görüneceğini denemek için örnek maili panelin kendi adresine yollar; mükellefe bir şey gitmez. */
+export async function sendTest(settings: CariSettings) {
+  const transporter = getTransporter();
+  if (!transporter) {
+    return "Sitenin e-posta hesabı tanımlı değil.";
+  }
+  const sample = { unpaid: ["Ekim 2026", "Kasım 2026"], lateAmount: 1_000_000 };
+  const mail = composeMail(reminderMail({ name: "Örnek Mükellef Ltd. Şti.", fullName: "" }, sample, settings), settings, settings.payment);
+  try {
+    await transporter.sendMail({ from: sender(), to: process.env.SMTP_USER, ...mail, subject: `Deneme: ${mail.subject}` });
+    return null;
+  } catch (error) {
+    console.error("[cari] deneme maili gönderilemedi:", (error as { code?: string }).code ?? "bilinmeyen");
+    return "Deneme maili gönderilemedi. Sitenin e-posta şifresi eski olabilir.";
+  }
+}
+
+/** Müşavirin göndermeden önce elle değiştirdiği mail. */
+export type ManualMail = MailText & { payment: boolean };
 
 /** Mükellef kartında ücret değişince cari hesaba bu aydan geçerli yeni ücret eklenir. */
 export async function followFee(clientId: string, fee: number | null) {
@@ -71,7 +100,7 @@ class MailDown extends Error {}
  * Gönderimden önce günün kaydı açılır; aynı anda iki istek gelse de mükellefe tek e-posta gider.
  * Hata metni döner, gönderildiyse null. Sorun mükellefte değil e-posta hesabındaysa MailDown fırlatır.
  */
-async function send(client: OfficeClient, data: CariData, today: string, auto: boolean): Promise<string | null> {
+async function send(client: OfficeClient, data: CariData, today: string, auto: boolean, manual?: ManualMail): Promise<string | null> {
   const account = data.accounts.find((item) => item.clientId === client.id);
   if (!account) {
     return "Bu mükellefin cari hesabı açılmamış.";
@@ -101,8 +130,8 @@ async function send(client: OfficeClient, data: CariData, today: string, auto: b
   const settle = (status: "gonderildi" | "hata") =>
     sql`update office_reminders set status = ${status} where client_id = ${client.id} and day = ${today}`;
   try {
-    const mail = reminderMail(client, statement, data.settings.paymentInfo);
-    await transporter.sendMail({ from: process.env.SMTP_FROM ?? process.env.SMTP_USER, to: client.email, ...mail });
+    const mail = composeMail(manual ?? reminderMail(client, statement, data.settings), data.settings, manual?.payment ?? data.settings.payment);
+    await transporter.sendMail({ from: sender(), to: client.email, ...mail });
   } catch (error) {
     const code = (error as { code?: string }).code ?? "bilinmeyen";
     console.error("[cari] e-posta gönderilemedi:", code);
@@ -117,14 +146,14 @@ async function send(client: OfficeClient, data: CariData, today: string, auto: b
 }
 
 /** Müşavirin panelden elle gönderdiği hatırlatma. */
-export async function remindNow(clientId: string) {
+export async function remindNow(clientId: string, manual?: ManualMail) {
   const [clients, data] = await Promise.all([readClients(), loadCari()]);
   const client = clients.get(clientId);
   if (!client) {
     return "Mükellef bulunamadı.";
   }
   try {
-    return await send(client, data, isoDay(new Date()), false);
+    return await send(client, data, isoDay(new Date()), false, manual);
   } catch (error) {
     if (error instanceof MailDown) {
       return error.message;

@@ -80,6 +80,7 @@ await sql.transaction([
     auto boolean not null default false,
     payment_info text not null default ''
   )`,
+  sql`alter table office_cari_settings add column if not exists mail jsonb not null default '{}'`,
   sql`create table if not exists office_vault (
     id int primary key check (id = 1),
     sealed text not null

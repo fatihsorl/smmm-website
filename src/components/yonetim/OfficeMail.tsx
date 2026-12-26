@@ -6,13 +6,14 @@ import { createPortal } from "react-dom";
 import { FiMail } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf } from "@/lib/masraf-store";
 import TableScroll from "@/components/panel/TableScroll";
-import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, SwitchField, TextAreaField } from "@/components/panel/ui";
-import { saveCariSettings, saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
+import { Alert, Button, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
+import MailFoot from "@/components/yonetim/MailFoot";
+import { saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
-import { isDue, isEmail, reminderMail, type CariSettings } from "@/lib/office/cari";
+import { isEmail, reminderMail, type CariSettings } from "@/lib/office/cari";
 import type { OfficeData } from "@/lib/office/types";
 
-/** Hatırlatma maillerinin tamamı burada: kime gideceği, adresler, otomatik gönderim ve ödeme bilgisi. */
+/** Hatırlatma maillerinin tamamı burada: kime gideceği, adresler ve gönderim. Metin, imza ve otomatik gönderim Ayarlar'dadır. */
 export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   data: OfficeData;
   onReload: () => Promise<void>;
@@ -39,7 +40,6 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   const list = all ? rows : late;
   const usable = list.filter(ready);
   const chosen = usable.filter((row) => picked.includes(row.client.id));
-  const due = rows.filter((row) => isDue(row.client, row.account, row.statement, cari.reminders, data.today));
 
   async function change(row: Row, action: () => Promise<unknown>, message: string) {
     try {
@@ -61,12 +61,11 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   const TD = "border-b border-slate-200 px-2";
   return (
     <>
-      <PageHeader title="Hatırlatma mailleri" description="Geciken borcu olan mükellefe buradan mail gönderin." />
+      <PageHeader title="Hatırlatma mailleri" description={`Geciken borcu olan mükellefe buradan mail gönderin. Otomatik mail ${cari.settings.auto ? "açık" : "kapalı"}, Ayarlar’dan değişir.`} />
       {cari.mailReady ? null : (
         <div className="mb-4"><Alert tone="warn">Sitenin e-posta hesabı henüz tanımlı değil. Tanımlanana kadar hiçbir mail gitmez.</Alert></div>
       )}
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 rounded-lg border border-slate-300 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 p-2">
             <div className="flex rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Liste">
@@ -116,7 +115,7 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
                           <input type="checkbox" aria-label={`${client.name}: otomatik mail gitsin`} checked={account.remind} onChange={(event) => toggleAuto(row, event.target.checked)} className="h-4 w-4 align-middle accent-[#21579f]" />
                         </td>
                         <td className="border-b border-slate-200 p-0">
-                          {statement.lateAmount ? <button type="button" aria-label={`${client.name}: maili gör`} onClick={() => setSending([row])} className="h-11 w-full text-center font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">Maili gör</button> : null}
+                          {statement.lateAmount ? <button type="button" aria-label={`${client.name}: maili aç`} onClick={() => setSending([row])} className="h-11 w-full text-center font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">Maili aç</button> : null}
                         </td>
                       </tr>
                     );
@@ -128,8 +127,6 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
             <EmptyState icon={FiMail} title="Geciken borç yok" description="E-posta adreslerini yazmak için Hepsi listesini açın." />
           )}
         </section>
-        <Settings key={JSON.stringify(cari.settings)} settings={cari.settings} due={due} onFail={onFail} onDone={() => { onNotice("Mail ayarları kaydedildi"); void load(); }} />
-      </div>
       {createPortal(
         <AnimatePresence>
           {sending ? (
@@ -179,40 +176,35 @@ function EmailCell({ value, label, onSave }: { value: string; label: string; onS
   );
 }
 
-function Settings({ settings, due, onDone, onFail }: Pick<FormProps, "onFail"> & { settings: CariSettings; due: Row[]; onDone: () => void }) {
-  const [auto, setAuto] = useState(settings.auto);
-  const [paymentInfo, setPaymentInfo] = useState(settings.paymentInfo);
-  const { busy, error, run } = useSubmit(onFail);
-  const changed = auto !== settings.auto || paymentInfo.trim() !== settings.paymentInfo;
-  return (
-    <form className="space-y-4 rounded-lg border border-slate-300 bg-white p-4" onSubmit={(event) => { event.preventDefault(); void run(() => saveCariSettings({ auto, paymentInfo: paymentInfo.trim() }), onDone); }}>
-      <SwitchField label="Otomatik mail" hint="Açıksa, 2 ay ve üzeri gecikene hafta içi sabah gider. Aynı kişiye en çok 30 günde bir." checked={auto} onChange={setAuto} />
-      {auto && !settings.auto ? (
-        <Alert tone="warn">
-          {due.length ? `Kaydedince ilk gönderimde mail gidecekler: ${due.map((row) => row.client.name).join(", ")}` : "Şu an otomatik mail gidecek mükellef yok."}
-        </Alert>
-      ) : null}
-      <TextAreaField label="Ödeme bilgisi" optional maxLength={500} placeholder="Banka, hesap sahibi ve IBAN" hint="Yazarsanız her mailin altına eklenir." value={paymentInfo} onChange={(event) => setPaymentInfo(event.target.value)} />
-      {error ? <Alert tone="err">{error}</Alert> : null}
-      <Button type="submit" busy={busy} disabled={!changed} className="w-full">Ayarları kaydet</Button>
-    </form>
-  );
-}
-
-/** Göndermeden önce mailin kendisi görünür. Biri gitmezse durur, tekrar basınca kalanlardan devam eder. */
+/** Mail göndermeden önce burada okunur ve değiştirilir. Biri gitmezse durur, tekrar basınca kalanlardan devam eder. */
 function SendForm({ rows, settings, blocked, onDone, onClose, onFail }: FormProps & { rows: Row[]; settings: CariSettings; blocked: string; onDone: () => void }) {
   const [sent, setSent] = useState<string[]>([]);
-  const { busy, error, run } = useSubmit(onFail);
+  const [mails, setMails] = useState(() =>
+    Object.fromEntries(rows.map((row) => [row.client.id, { ...reminderMail(row.client, row.statement, settings), payment: settings.payment }])));
+  const [shownId, setShownId] = useState(rows[0].client.id);
+  const { busy, error, setError, run } = useSubmit(onFail);
   const left = rows.filter((row) => !sent.includes(row.client.id));
-  const sample = left[0] ?? rows[0];
-  const mail = reminderMail(sample.client, sample.statement, settings.paymentInfo);
+  const shown = rows.find((row) => row.client.id === shownId) ?? rows[0];
+  const mail = mails[shown.client.id];
   const missing = rows.filter((row) => !isEmail(row.client.email));
+  const change = (patch: Partial<typeof mail>) => setMails((value) => ({ ...value, [shown.client.id]: { ...mail, ...patch } }));
+
+  function submit() {
+    const empty = left.find((row) => !mails[row.client.id].subject.trim() || !mails[row.client.id].body.trim());
+    if (empty) {
+      setShownId(empty.client.id);
+      setError(`${empty.client.name}: konu ve mail metni boş kalamaz.`);
+    } else {
+      void run(send, onDone);
+    }
+  }
 
   async function send() {
     for (const row of left) {
       try {
-        await sendReminder(row.client.id);
+        await sendReminder(row.client.id, mails[row.client.id]);
       } catch (cause) {
+        setShownId(row.client.id);
         throw rows.length === 1 ? cause : new Error(`${row.client.name}: ${messageOf(cause)}`, { cause });
       }
       setSent((value) => [...value, row.client.id]);
@@ -223,19 +215,28 @@ function SendForm({ rows, settings, blocked, onDone, onClose, onFail }: FormProp
     <Modal
       wide
       title={rows.length === 1 ? "Hatırlatma maili" : `${rows.length} kişiye mail gönderilsin mi?`}
-      description={missing.length ? "Göndermek için önce e-posta adresini yazın." : rows.length === 1 ? `Alıcı: ${sample.client.email}` : rows.map((row) => row.client.name).join(", ")}
+      description={missing.length ? "Göndermek için önce e-posta adresini yazın." : rows.length === 1 ? `Alıcı: ${shown.client.email}` : "Her mükellefe kendi maili gider. Değiştirmek istediğinizi seçin."}
       onClose={onClose}
     >
-      {rows.length > 1 ? <p className="mb-2 text-sm text-slate-600">Örnek olarak {sample.client.name} için gidecek mail:</p> : null}
-      <div className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed">
-        <p className="font-semibold">{mail.subject}</p>
-        <p className="mt-3 whitespace-pre-line break-words">{mail.text}</p>
-      </div>
-      {blocked ? <div className="mt-4"><Alert tone="warn">{blocked}</Alert></div> : null}
-      {error ? <div className="mt-4"><Alert tone="err">{sent.length ? `${sent.length} mail gönderildi, ${left.length} kaldı. ` : ""}{error}</Alert></div> : null}
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="neutral" disabled={busy} onClick={onClose}>{sent.length ? "Kapat" : "Vazgeç"}</Button>
-        <Button icon={FiMail} busy={busy} disabled={Boolean(blocked) || missing.length > 0} onClick={() => void run(send, onDone)}>{rows.length === 1 ? "Maili gönder" : `${left.length} maili gönder`}</Button>
+      {/* Form değildir: kutuda Enter'a basınca mail gitmesin, yalnızca düğmeyle gitsin. */}
+      <div className="space-y-4">
+        {rows.length > 1 ? (
+          <SelectField label="Mükellef" value={shown.client.id} hint={`Alıcı: ${shown.client.email}`} onChange={(event) => setShownId(event.target.value)}>
+            {rows.map((row) => <option key={row.client.id} value={row.client.id}>{row.client.name}{sent.includes(row.client.id) ? " (gönderildi)" : ""}</option>)}
+          </SelectField>
+        ) : null}
+        <fieldset disabled={busy || sent.includes(shown.client.id)} className="space-y-4">
+          <TextField label="Konu" maxLength={150} value={mail.subject} onChange={(event) => change({ subject: event.target.value })} />
+          <TextAreaField label="Mail metni" rows={12} maxLength={8000} value={mail.body} onChange={(event) => change({ body: event.target.value })} />
+          {settings.paymentInfo ? <SwitchField label="Ödeme bilgisi eklensin" checked={mail.payment} onChange={(payment) => change({ payment })} /> : null}
+        </fieldset>
+        <div className="rounded-xl bg-slate-50 p-4 empty:hidden"><MailFoot settings={settings} payment={mail.payment} /></div>
+        {blocked ? <Alert tone="warn">{blocked}</Alert> : null}
+        {error ? <Alert tone="err">{sent.length ? `${sent.length} mail gönderildi, ${left.length} kaldı. ` : ""}{error}</Alert> : null}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="neutral" disabled={busy} onClick={onClose}>{sent.length ? "Kapat" : "Vazgeç"}</Button>
+          <Button icon={FiMail} busy={busy} onClick={submit} disabled={Boolean(blocked) || missing.length > 0}>{rows.length === 1 ? "Maili gönder" : `${left.length} maili gönder`}</Button>
+        </div>
       </div>
     </Modal>
   );

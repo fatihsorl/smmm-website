@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db, fail, isUuid } from "@/lib/masraf/server";
+import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
 import { remindNow } from "@/lib/office/cari-server";
 import { withOwner } from "@/lib/office/server";
 
@@ -24,7 +24,12 @@ export async function POST(request: Request) {
     if (!isUuid(body?.clientId)) {
       return fail("Bilgiler eksik.", 400);
     }
-    const problem = await remindNow(body.clientId);
+    // Panelde görülen metin gider; elle değiştirilmişse o hali.
+    const mail = { subject: cleanText(body.subject, 150).replace(/\s+/g, " "), body: cleanText(body.body, 8000), payment: body.payment === true };
+    if (!mail.subject || !mail.body) {
+      return fail("Konu ve mail metni boş kalamaz. Sayfa eskiyse yenileyin.", 400);
+    }
+    const problem = await remindNow(body.clientId, mail);
     return problem ? fail(problem, 409) : NextResponse.json({ ok: true });
   });
 }

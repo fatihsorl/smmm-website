@@ -1,6 +1,6 @@
 /** Cari hesap kurallarını elle hesaplanmış örneklerle karşılaştırır: npx jiti scripts/cari-testi.ts */
 import assert from "node:assert/strict";
-import { isDue, reminderMail, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
+import { composeMail, DEFAULT_MAIL, isDue, reminderMail, settingsProblem, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
 
 const client = { name: "DENEME", fullName: "Deneme Ltd. Şti.", email: "a@example.test", endMonth: null as string | null };
 const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, past: {}, ledgers: {}, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
@@ -77,6 +77,16 @@ assert.equal(due([], "a@example.test, b@example.test"), false);
 assert.equal(due([], client.email, false), false);
 const one = run([entry("odeme", "2026-12-05", 100_001)]);
 assert.equal(isDue(client, account, one, [], "2026-12-26"), false, "iki aydan azsa gitmez");
-assert.match(reminderMail(client, run(), "").text, /Geciken tutar: 3\.000,00 TL/);
-assert.match(reminderMail(client, run([], { opening: 5_000 }), "").text, /- Önceki dönemden kalan borç\n- Eylül 2026/);
+const settings = { ...DEFAULT_MAIL, auto: false, paymentInfo: "TR00 ÖRNEK", payment: true };
+assert.match(reminderMail(client, run(), settings).body, /^Sayın Deneme Ltd\. Şti\.,[^]*Geciken tutar: 3\.000,00 TL/);
+assert.match(reminderMail(client, run([], { opening: 5_000 }), settings).body, /- Önceki dönemden kalan borç\n- Eylül 2026/);
+assert.equal(reminderMail({ name: "A {tutar} $& B", fullName: "" }, run(), { subject: "{ UNVAN }", body: "x" }).subject, "A {tutar} $& B", "addaki işaretler metni bozmaz");
+assert.equal(settingsProblem(settings), "");
+assert.match(settingsProblem({ subject: "a", body: "Borç {tutr}" }), /\{tutr\} tanınmıyor/);
+assert.match(settingsProblem({ subject: " ", body: "a" }), /boş kalamaz/);
+const mail = composeMail({ subject: "s", body: "Bir <b>\nİki" }, settings, true);
+assert.ok(mail.text.startsWith("Bir <b>\nİki\n\nÖdeme bilgisi:\nTR00 ÖRNEK\n\nSaygılarımızla,"), "sıra: metin, ödeme, imza");
+assert.ok(mail.html.includes("Bir &lt;b&gt;<br>İki") && mail.html.includes("<img"));
+const plain = composeMail({ subject: "s", body: "a" }, { ...settings, signature: "" }, false);
+assert.ok(plain.text === "a" && !plain.html.includes("TR00") && !plain.html.includes("<img"), "ödeme ve imza kapatılabilir");
 console.log("Cari hesap kuralları doğru.");

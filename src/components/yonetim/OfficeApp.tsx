@@ -179,7 +179,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
       ) : view === "notes" ? (
         <OfficeNotes onNotice={setNotice} onFail={fail} />
       ) : view === "settings" ? (
-        <OfficeSettings onNotice={setNotice} onFail={fail} />
+        <OfficeSettings data={data} onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (
         <OfficeArchive data={data} onOpenClient={onClient} onExpired={onExpired} />
       ) : view === "clients" ? (

@@ -1,5 +1,5 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
-import type { CariData, CariSettings, Entry } from "@/lib/office/cari";
+import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
 import type { ImportPreview, Note, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
@@ -55,7 +55,8 @@ export const saveEntry = (entry: Entry) => call("/cari/entries", "POST", entry);
 export const deleteEntry = (id: string) => call(`/cari/entries?id=${id}`, "DELETE");
 export const saveCariSettings = (settings: CariSettings) => call("/cari/settings", "PUT", settings);
 export const saveRemind = (clientId: string, remind: boolean) => call("/cari/remind", "PUT", { clientId, remind });
-export const sendReminder = (clientId: string) => call("/cari/remind", "POST", { clientId });
+export const sendTestMail = (settings: CariSettings) => call("/cari/settings", "POST", settings);
+export const sendReminder = (clientId: string, mail: MailText & { payment: boolean }) => call("/cari/remind", "POST", { clientId, ...mail });
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
   call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });

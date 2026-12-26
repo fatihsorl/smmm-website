@@ -31,10 +31,17 @@ export type Entry = { id: string; clientId: string; kind: "odeme" | "borc"; date
   target: string;
 };
 export type Reminder = { clientId: string; day: string; amount: number; status: "gonderiliyor" | "gonderildi" | "hata"; auto: boolean };
-export type CariSettings = { auto: boolean; paymentInfo: string };
+/** subject ve body, her mükellefin bilgisiyle doldurulan hazır metindir. */
+export type CariSettings = { auto: boolean; paymentInfo: string;
+  /** Ödeme bilgisi maillere eklensin mi? */
+  payment: boolean;
+  subject: string; body: string; signature: string;
+};
 export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings;
   /** Sitenin e-posta hesabı tanımlı mı? Değilse hiçbir mail gitmez. */
   mailReady: boolean;
+  /** Maillerin gittiği adres. */
+  sender: string;
 };
 
 type Debtor = { name: string; fullName: string; email: string; endMonth: string | null };
@@ -159,23 +166,78 @@ export function isDue(client: Debtor, account: Account, statement: Statement, re
   return account.remind && isLate(statement) && isEmail(client.email) && !recent;
 }
 
-export function reminderMail(client: Debtor, statement: Statement, paymentInfo: string) {
+export const DEFAULT_MAIL = {
+  subject: "Muhasebe ücreti hatırlatması",
+  body: [
+    "Sayın {unvan},",
+    "",
+    "Kayıtlarımıza göre aşağıdaki muhasebe ücretleriniz henüz ödenmemiş görünüyor:",
+    "",
+    "{borçlar}",
+    "",
+    "Geciken tutar: {tutar}",
+    "",
+    "Ödemeyi yaptıysanız bu mesajı dikkate almayın, dekontu bu e-postayı yanıtlayarak iletebilirsiniz.",
+  ].join("\n"),
+  signature: [
+    "Saygılarımızla,",
+    "Şükrü Soral",
+    "Serbest Muhasebeci Mali Müşavir",
+    "Soral Danışmanlık",
+    "Telefon: 0533 031 82 28",
+    "info@soraldanismanlik.com",
+    "www.soraldanismanlik.com",
+  ].join("\n"),
+};
+
+export type MailText = { subject: string; body: string };
+
+const PLACES = /\{([^{}]*)\}/g;
+const placeOf = (name: string) => name.trim().toLocaleLowerCase("tr");
+const KNOWN = ["unvan", "borçlar", "tutar"];
+
+/** Kaydedilemeyecek ayarın nedeni; sorun yoksa boş. Yanlış yazılan {…} mükellefe olduğu gibi gitmesin. */
+export function settingsProblem({ subject, body }: MailText) {
+  if (!subject.trim() || !body.trim()) {
+    return "Konu ve mail metni boş kalamaz.";
+  }
+  const wrong = [...`${subject}\n${body}`.matchAll(PLACES)].find(([, name]) => !KNOWN.includes(placeOf(name)));
+  return wrong ? `${wrong[0]} tanınmıyor. Yalnızca {unvan}, {borçlar} ve {tutar} kullanılabilir.` : "";
+}
+
+/** Hazır metni mükellefin borcuyla doldurur. */
+export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "unpaid" | "lateAmount">, settings: MailText): MailText {
+  const values: Record<string, string> = {
+    unvan: client.fullName || client.name,
+    "borçlar": statement.unpaid.map((label) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}`).join("\n"),
+    tutar: formatAmount(statement.lateAmount),
+  };
+  const fill = (text: string) => text.replace(PLACES, (whole, name: string) => values[placeOf(name)] ?? whole);
+  return { subject: fill(settings.subject).replace(/\s+/g, " ").trim(), body: fill(settings.body).trim() };
+}
+
+const LOGO = "https://www.soraldanismanlik.com/favicon/yonetim-192.png";
+const toHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "<br>");
+
+/** Gönderilecek mail: metin, istenirse ödeme bilgisi, en altta logolu imza. */
+export function composeMail({ subject, body }: MailText, settings: CariSettings, payment: boolean) {
+  const paymentInfo = payment ? settings.paymentInfo.trim() : "";
+  const signature = settings.signature.trim();
   return {
-    subject: "Muhasebe ücreti hatırlatması",
-    text: [
-      `Sayın ${client.fullName || client.name},`,
-      "",
-      "Kayıtlarımıza göre aşağıdaki muhasebe ücretleriniz henüz ödenmemiş görünüyor:",
-      "",
-      ...statement.unpaid.map((label) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}`),
-      "",
-      `Geciken tutar: ${formatAmount(statement.lateAmount)}`,
-      ...(paymentInfo ? ["", "Ödeme bilgisi:", paymentInfo] : []),
-      "",
-      "Ödemeyi yaptıysanız bu mesajı dikkate almayın, dekontu bu e-postayı yanıtlayarak iletebilirsiniz.",
-      "",
-      "Saygılarımızla,",
-      "Soral Danışmanlık",
-    ].join("\n"),
+    subject,
+    text: [body, paymentInfo && `Ödeme bilgisi:\n${paymentInfo}`, signature].filter(Boolean).join("\n\n"),
+    html: [
+      '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1e293b">',
+      `<p style="margin:0 0 20px">${toHtml(body)}</p>`,
+      paymentInfo && `<p style="margin:0 0 20px"><strong>Ödeme bilgisi</strong><br>${toHtml(paymentInfo)}</p>`,
+      signature && [
+        '<table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #cbd5e1"><tr>',
+        `<td style="padding:16px 16px 0 0;vertical-align:top"><img src="${LOGO}" width="56" height="56" alt="Soral Danışmanlık" style="display:block;border:0"></td>`,
+        `<td style="padding:16px 0 0;vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b">${toHtml(signature)}</td>`,
+        "</tr></table>",
+      ].join(""),
+      "</div>",
+    ].filter(Boolean).join(""),
   };
 }
