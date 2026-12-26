@@ -1,6 +1,6 @@
 import { db } from "@/lib/masraf/server";
 import { markKey, officialDates, unknownKeys, type Marks } from "@/lib/office/rules";
-import { defaultBook, receiptKey, type OfficeClient, type OfficeData, type Person, type Receipts } from "@/lib/office/types";
+import { defaultBook, readInvoiceType, receiptKey, type OfficeClient, type OfficeData, type Person, type Receipts } from "@/lib/office/types";
 import { fetchTaxCalendar, isoDay } from "@/lib/tax-calendar";
 
 async function readCalendar(year: number) {
@@ -41,7 +41,7 @@ export async function loadOfficeData(): Promise<OfficeData> {
       .map((row) => {
         const data = row.data as Omit<OfficeClient, "id">;
         // Eski kayıtlarda bu alanlar yok.
-        return { ...data, ledgerFee: data.ledgerFee ?? null, bookType: data.bookType ?? defaultBook(data.type), invoiceType: data.invoiceType ?? "", id: row.id as string };
+        return { ...data, ledgerFee: data.ledgerFee ?? null, bookType: data.bookType ?? defaultBook(data.type), invoiceType: readInvoiceType(data.invoiceType), id: row.id as string };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "tr")),
     marks,

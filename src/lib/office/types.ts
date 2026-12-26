@@ -2,9 +2,12 @@ import type { ClientType, Marks, Taxpayer } from "@/lib/office/rules";
 
 /** Boş değer, bilginin henüz yazılmadığını gösterir. */
 export const BOOK_LABELS = { bilanco: "Bilanço", isletme: "İşletme" } as const;
-export const INVOICE_LABELS = { efatura: "e-Fatura", earsiv: "e-Arşiv", ikisi: "e-Fatura ve e-Arşiv" } as const;
+/** e-Fatura kullanan e-Arşiv de kullanmak zorundadır; tek başına e-Fatura olmaz. */
+export const INVOICE_LABELS = { ikisi: "e-Fatura ve e-Arşiv", earsiv: "Sadece e-Arşiv" } as const;
 export type BookType = keyof typeof BOOK_LABELS | "";
 export type InvoiceType = keyof typeof INVOICE_LABELS | "";
+/** İlk gün seçilebilen tek başına e-Fatura, ikisi birden sayılır. */
+export const readInvoiceType = (value: unknown) => (value === "efatura" ? "ikisi" : (value ?? "")) as InvoiceType;
 /** Şirketler her zaman bilanço esasına göre defter tutar; şahısta ikisi de olabilir. */
 export const defaultBook = (type: ClientType): BookType => (type === "ŞAHIS" ? "" : "bilanco");
 

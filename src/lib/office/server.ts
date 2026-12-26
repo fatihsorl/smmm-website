@@ -4,7 +4,7 @@ import type { NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/request-origin";
 import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
 import { CLIENT_TYPES, isMonth, type Duties } from "@/lib/office/rules";
-import { BOOK_LABELS, INVOICE_LABELS, type BookType, type InvoiceType, EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
+import { BOOK_LABELS, INVOICE_LABELS, type BookType, EMPTY_SECRETS, readInvoiceType, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
 
 const COOKIE = "soral_office_session";
 /** Şifre içeren bölüm olduğu için oturum bir gün sürer. */
@@ -172,7 +172,8 @@ export function readClient(body: Record<string, unknown> | null): OfficeClient |
   if (!isFee(fee) || !isFee(ledgerFee)) {
     return "Ücret geçersiz.";
   }
-  const { bookType = "", invoiceType = "" } = body;
+  const { bookType = "" } = body;
+  const invoiceType = readInvoiceType(body.invoiceType);
   if ((bookType !== "" && !Object.hasOwn(BOOK_LABELS, String(bookType))) || (invoiceType !== "" && !Object.hasOwn(INVOICE_LABELS, String(invoiceType)))) {
     return "Defter türü ya da fatura seçimi geçersiz.";
   }
@@ -185,7 +186,7 @@ export function readClient(body: Record<string, unknown> | null): OfficeClient |
     name,
     fullName: cleanText(body.fullName),
     bookType: bookType as BookType,
-    invoiceType: invoiceType as InvoiceType,
+    invoiceType,
     taxNo: cleanText(body.taxNo, 20),
     tckn: cleanText(body.tckn, 20),
     tradeNo: cleanText(body.tradeNo, 40),
