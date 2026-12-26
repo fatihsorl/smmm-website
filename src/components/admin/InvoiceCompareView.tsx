@@ -203,7 +203,7 @@ export default function InvoiceCompareView() {
 
   return (
     <div>
-      <div className="mb-6 mt-6">
+      <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Fatura karşılaştır</h1>
         <p className="mt-1 text-sm text-slate-500">
           İki Excel dosyasını yükleyin, yapay zeka aralarındaki farkları bulsun ve indirilebilir bir

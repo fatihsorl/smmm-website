@@ -10,9 +10,11 @@ const intlMiddleware = createMiddleware({
 
 export default function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (/^\/(tr|en|es)\/admin\/?$/.test(pathname)) {
+  // Paneller çevrilmiyor; /tr/admin ve /tr/masraf gibi adresler de aynı sayfayı açar.
+  const panel = /^\/(?:tr|en|es)(\/(?:admin|masraf))\/?$/.exec(pathname);
+  if (panel) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin";
+    url.pathname = panel[1];
     return NextResponse.rewrite(url);
   }
 

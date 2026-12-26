@@ -107,6 +107,11 @@ const money = new Intl.NumberFormat("tr-TR", {
 
 export const formatAmount = (amount: number) => `${money.format(amount / 100)} TL`;
 
+export const todayIso = () => new Date().toLocaleDateString("sv-SE");
+
+export const messageOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : "İşlem yapılamadı, tekrar deneyin.";
+
 export const formatDate = (iso: string) => iso.split("-").reverse().join(".");
 
 export function totalsOf(entries: Entry[]) {

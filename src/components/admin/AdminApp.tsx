@@ -16,7 +16,10 @@ import {
   rememberSellers,
 } from "@/lib/tax-id";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
+import { FiLock, FiRepeat, FiUpload } from "react-icons/fi";
 import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
+import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
+import { Alert, Button, PageHeader, PasswordField, Spinner, StatTile } from "@/components/panel/ui";
 
 type SessionState = {
   authenticated: boolean;
@@ -26,13 +29,9 @@ type SessionState = {
 
 type AdminView = "upload" | "compare";
 
-const NAV_ITEMS: Array<{
-  key: AdminView;
-  label: string;
-  icon: (props: { className?: string }) => React.ReactElement;
-}> = [
-  { key: "upload", label: "Fatura Yükle", icon: UploadIcon },
-  { key: "compare", label: "Excel Karşılaştır", icon: CompareIcon },
+const NAV_ITEMS = [
+  { key: "upload" as const, label: "Fatura Yükle", icon: FiUpload },
+  { key: "compare" as const, label: "Excel Karşılaştır", icon: FiRepeat },
 ];
 
 type LocalFile = {
@@ -45,81 +44,6 @@ const money = new Intl.NumberFormat("tr-TR", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-
-function Spinner({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      className={`animate-spin ${className}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-90"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
-      />
-    </svg>
-  );
-}
-
-function UploadIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 15V4" />
-      <path d="M7.5 8.5 12 4l4.5 4.5" />
-      <path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" />
-    </svg>
-  );
-}
-
-function CompareIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 3v14" />
-      <path d="M4.5 13.5 8 17l3.5-3.5" />
-      <path d="M16 21V7" />
-      <path d="M19.5 10.5 16 7l-3.5 3.5" />
-    </svg>
-  );
-}
-
-function LogoutIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-      <path d="M16 17l5-5-5-5" />
-      <path d="M21 12H9" />
-    </svg>
-  );
-}
-
-function BrandMark({ light = false }: { light?: boolean }) {
-  return (
-    <div className="flex items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" className="h-10 w-auto" />
-      <div>
-        <p
-          className={`text-sm font-semibold tracking-wide ${light ? "text-white" : "text-[#21579f]"}`}
-        >
-          Soral Danışmanlık
-        </p>
-        <p className={`text-xs ${light ? "text-white/70" : "text-slate-500"}`}>
-          ÖKC fiş paneli
-        </p>
-      </div>
-    </div>
-  );
-}
 
 async function readApiJson<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -268,7 +192,6 @@ export default function AdminApp() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [session, setSession] = useState<SessionState | null>(null);
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [files, setFiles] = useState<LocalFile[]>([]);
@@ -328,8 +251,7 @@ export default function AdminApp() {
     [rows, warningsById],
   );
 
-  async function handleLogin(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleLogin() {
     setAuthBusy(true);
     setAuthError("");
     try {
@@ -586,128 +508,48 @@ export default function AdminApp() {
     "w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none transition focus:border-[#21579f] focus:ring-2 focus:ring-[#21579f]/20";
 
   if (!session) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0f2a4d] text-white">
-        <Spinner className="h-8 w-8" />
-        <p className="text-sm text-white/80">Panel hazırlanıyor...</p>
-      </div>
-    );
+    return <PanelLoading />;
   }
 
   if (!session.authenticated) {
     return (
-      <div className="flex min-h-screen">
-        <aside className="relative hidden h-screen w-1/2 overflow-hidden bg-[#0f2a4d] px-12 py-10 text-white lg:flex lg:flex-col">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#21579f]/40 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 left-10 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
-          <div className="relative shrink-0">
-            <BrandMark light />
-          </div>
-          <div className="relative flex max-w-md flex-1 flex-col justify-center">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-200">
-              Mali müşavir paneli
-            </p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight">
-              Fişleri saniyeler içinde Excel’e aktarın
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-white/75">
-              ÖKC fişi ve fatura fotoğraflarını yükleyin, GİB işletme defteri
-              şablonunu indirin.
-            </p>
-            <ol className="mt-10 space-y-4 text-sm text-white/85">
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">
-                  1
-                </span>
-                Fiş fotoğraflarını yükleyin
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">
-                  2
-                </span>
-                Faturaları oku butonuna basın ve bekleyin
-              </li>
-              <li className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs">
-                  3
-                </span>
-                Listeyi kontrol edip Excel indir butonuna basın
-              </li>
-            </ol>
-          </div>
-        </aside>
-
-        <main className="flex min-h-screen flex-1 items-center justify-center px-4 py-12">
-          <form
-            onSubmit={handleLogin}
-            className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 shadow-[0_20px_60px_rgba(15,42,77,0.08)]"
-          >
-            <div className="lg:hidden">
-              <BrandMark />
-            </div>
-            <h2 className="mt-6 text-2xl font-semibold text-slate-900 lg:mt-0">
-              Giriş yapın
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Fatura okuma paneline devam etmek için şifrenizi yazın.
-            </p>
-            {!session.configured ? (
-              <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                Sunucuda ADMIN_PASSWORD tanımlı değil.
-              </p>
-            ) : null}
-            <label
-              className="mt-7 block text-sm font-medium text-slate-700"
-              htmlFor="admin-password"
-            >
-              Şifre
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                id="admin-password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 outline-none transition focus:border-[#21579f] focus:ring-4 focus:ring-[#21579f]/15"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-[#21579f]"
-              >
-                {showPassword ? "Gizle" : "Göster"}
-              </button>
-            </div>
-            {authError ? (
-              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {authError}
-              </p>
-            ) : null}
-            <button
-              type="submit"
-              disabled={authBusy || !session.configured}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#21579f] px-4 py-3 font-medium text-white shadow-lg shadow-[#21579f]/25 transition hover:bg-[#1a4785] disabled:opacity-60"
-            >
-              {authBusy ? (
-                <>
-                  <Spinner />
-                  Giriş yapılıyor
-                </>
-              ) : (
-                "Panele gir"
-              )}
-            </button>
-          </form>
-        </main>
-      </div>
+      <LoginScreen
+        subtitle="ÖKC fiş paneli"
+        eyebrow="Mali müşavir paneli"
+        title="Fişleri saniyeler içinde Excel’e aktarın"
+        description="ÖKC fişi ve fatura fotoğraflarını yükleyin, GİB işletme defteri şablonunu indirin."
+        steps={[
+          "Fiş fotoğraflarını yükleyin",
+          "Faturaları oku butonuna basın ve bekleyin",
+          "Listeyi kontrol edip Excel indir butonuna basın",
+        ]}
+        formDescription="Fatura okuma paneline devam etmek için şifrenizi yazın."
+        error={session.configured ? authError : "Sunucuda ADMIN_PASSWORD tanımlı değil."}
+        busy={authBusy}
+        disabled={!session.configured}
+        onSubmit={() => void handleLogin()}
+      >
+        <PasswordField
+          label="Şifre"
+          icon={FiLock}
+          placeholder="Şifrenizi yazın"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+      </LoginScreen>
     );
   }
 
   return (
-    <div className="relative min-h-screen lg:flex">
+    <PanelShell
+      subtitle="ÖKC fiş paneli"
+      items={NAV_ITEMS}
+      active={activeView}
+      onSelect={setActiveView}
+      onLogout={() => void handleLogout()}
+    >
       {(extracting || exporting) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2a4d]/55 backdrop-blur-sm">
           <div className="mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
@@ -745,86 +587,10 @@ export default function AdminApp() {
         </div>
       )}
 
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#0f2a4d] lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="px-6 py-6">
-          <BrandMark light />
-        </div>
-        <nav className="flex-1 space-y-1 px-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeView === item.key;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setActiveView(item.key)}
-                className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
-                  active
-                    ? "bg-white text-[#0f2a4d] shadow-lg shadow-black/10"
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="px-4 py-6">
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            className="flex w-full items-center gap-3 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
-          >
-            <LogoutIcon className="h-5 w-5" />
-            Çıkış
-          </button>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur lg:hidden">
-          <div className="flex w-full items-center justify-between gap-3 px-4 py-3">
-            <BrandMark />
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-            >
-              Çıkış
-            </button>
-          </div>
-          <nav className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setActiveView(item.key)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  activeView === item.key
-                    ? "bg-[#21579f] text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        </header>
-
-        <main className="min-w-0 px-4 py-8 lg:px-10">
         {activeView === "compare" ? <InvoiceCompareView /> : null}
         {activeView === "upload" ? (
           <>
-        <div className="mb-6 mt-6">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            ÖKC / fatura aktarımı
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Fotoğrafları yükleyin, GİB Excel’ini indirin.
-          </p>
-        </div>
+        <PageHeader title="ÖKC / fatura aktarımı" description="Fotoğrafları yükleyin, GİB Excel’ini indirin." />
 
         {!session.visionReady ? (
           <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -855,13 +621,7 @@ export default function AdminApp() {
                 En fazla 20 dosya.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="rounded-xl bg-[#21579f] px-4 py-2.5 text-sm font-medium text-white shadow-md shadow-[#21579f]/20 hover:bg-[#1a4785]"
-            >
-              Dosya seç
-            </button>
+            <Button onClick={() => inputRef.current?.click()}>Dosya seç</Button>
             <input
               ref={inputRef}
               type="file"
@@ -918,15 +678,9 @@ export default function AdminApp() {
           )}
 
           <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => void handleExtract()}
-              disabled={extracting || files.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#21579f] px-5 py-2.5 font-medium text-white shadow-md shadow-[#21579f]/20 hover:bg-[#1a4785] disabled:opacity-50"
-            >
-              {extracting ? <Spinner /> : null}
+            <Button onClick={() => void handleExtract()} busy={extracting} disabled={files.length === 0}>
               {extracting ? "Okunuyor" : "Faturaları oku"}
-            </button>
+            </Button>
             {failedFiles.length > 0 ? (
               <button
                 type="button"
@@ -937,30 +691,16 @@ export default function AdminApp() {
                 Eksik {failedFiles.length} sayfayı tekrar dene
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={exporting || rows.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#21579f] px-5 py-2.5 font-medium text-[#21579f] hover:bg-[#21579f]/5 disabled:opacity-50"
-            >
-              {exporting ? <Spinner className="h-5 w-5" /> : null}
+            <Button variant="outline" onClick={() => void handleExport()} busy={exporting} disabled={rows.length === 0}>
               {exporting ? "Hazırlanıyor" : "Excel indir"}
-            </button>
+            </Button>
           </div>
         </section>
 
         {status ? (
-          <p
-            className={`mt-4 rounded-2xl px-4 py-3 text-sm ${
-              statusTone === "ok"
-                ? "bg-emerald-50 text-emerald-800"
-                : statusTone === "err"
-                  ? "bg-red-50 text-red-700"
-                  : "bg-sky-50 text-sky-900"
-            }`}
-          >
-            {status}
-          </p>
+          <div className="mt-4">
+            <Alert tone={statusTone}>{status}</Alert>
+          </div>
         ) : null}
 
         {rows.length > 0 ? (
@@ -972,15 +712,7 @@ export default function AdminApp() {
                 ["KDV", money.format(totals.vat)],
                 ["Genel toplam", money.format(totals.gross)],
               ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-                >
-                  <p className="text-xs text-slate-500">{label}</p>
-                  <p className="mt-1 text-lg font-semibold text-slate-900">
-                    {value}
-                  </p>
-                </div>
+                <StatTile key={label} label={label} value={value} />
               ))}
             </div>
 
@@ -1216,8 +948,6 @@ export default function AdminApp() {
         ) : null}
           </>
         ) : null}
-        </main>
-      </div>
-    </div>
+    </PanelShell>
   );
 }
