@@ -195,17 +195,12 @@ section[id] {
   }
 
   /* Ana sayfa: kenardan kenara bölümler */
-  .home-gutter {
-    padding-left: clamp(20px, 4.5vw, 72px);
-    padding-right: clamp(20px, 4.5vw, 72px);
-  }
-
+  /* Üst bar, ana sayfa bölümleri ve footer aynı hizada: içerik en fazla 1240px */
+  .home-gutter,
   .home-container {
-    max-width: 1240px;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 20px;
-    padding-right: 20px;
+    --gutter: clamp(20px, 4.5vw, 72px);
+    padding-left: max(var(--gutter), calc((100% - 1240px) / 2));
+    padding-right: max(var(--gutter), calc((100% - 1240px) / 2));
   }
 
   .home-section {
