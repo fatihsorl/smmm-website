@@ -104,7 +104,6 @@ export default function OfficeArchive({ data, onOpenClient, onExpired }: {
                 }`}
               >
                 <span className="block font-semibold">{monthLabel(item.month)}</span>
-                <span className="block text-sm opacity-75">{monthLabel(addMonths(item.month, -1))} dönemi</span>
                 <span className="mt-1 block text-sm tabular-nums opacity-90">
                   {item.done}/{item.total} onaylı
                   {item.missing ? `, ${item.missing} eksik` : item.month === current ? ", sürüyor" : ""}

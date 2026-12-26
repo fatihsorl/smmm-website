@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { fail } from "@/lib/masraf/server";
 import { loadOfficeData } from "@/lib/office/data";
-import { addMonths, isMonth, KIND_LABELS, KINDS, monthLabel, obligationsOf } from "@/lib/office/rules";
+import { isMonth, KIND_LABELS, KINDS, monthLabel, obligationsOf } from "@/lib/office/rules";
 import { withOwner } from "@/lib/office/server";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     const data = await loadOfficeData();
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet(monthLabel(month), { views: [{ state: "frozen", xSplit: 1, ySplit: 2 }] });
-    sheet.addRow([`${monthLabel(month)} beyannameleri (${monthLabel(addMonths(month, -1))} dönemi)`]).font = { bold: true, size: 14 };
+    sheet.addRow([`${monthLabel(month)} beyannameleri`]).font = { bold: true, size: 14 };
     const head = sheet.addRow(["Mükellef", ...KINDS.map((kind) => KIND_LABELS[kind])]);
     head.eachCell((cell) => {
       cell.font = { bold: true, color: { argb: "FFFFFFFF" } };

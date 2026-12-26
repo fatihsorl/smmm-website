@@ -112,15 +112,6 @@ function periodOf(kind: Kind, quarterly: boolean, month: string) {
     : { year: prevYear, quarter: 0, month: prev };
 }
 
-export function periodLabel(kind: Kind, taxpayer: Taxpayer, month: string) {
-  const quarterly = kind === "muhtasar" && dutiesAt(taxpayer, month)?.muhtasar === "uc";
-  const period = periodOf(kind, quarterly, month);
-  if (period.month) {
-    return `${MONTHS[period.month - 1]} ${period.year}`;
-  }
-  return period.quarter ? `${quarterMonths(period.quarter)} ${period.year}` : `${period.year} yılı`;
-}
-
 const DAYS: Record<Exclude<Kind, "defter">, number> = {
   kdv: 28, kdv2: 25, muhtasar: 26, sgk: 26, gecici: 17, gelir: 31, kurumlar: 30,
 };

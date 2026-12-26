@@ -308,7 +308,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
           </div>
         )}
       </section>
-      <p className="mt-4 text-sm text-slate-600">Kesilen makbuz, mükellefin kartında o dönemin muhtasarının altında da yazar.</p>
+      <p className="mt-4 text-sm text-slate-600">Kesilen makbuz, mükellefin kartında muhtasarın altında da yazar.</p>
 
       {createPortal(
         <AnimatePresence>

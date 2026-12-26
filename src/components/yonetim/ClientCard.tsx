@@ -9,7 +9,7 @@ import { Button, buttonClass, Card, IconButton } from "@/components/panel/ui";
 import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import type { CellTarget } from "@/components/yonetim/OfficeBoard";
 import {
-  addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths, periodLabel,
+  addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths,
 } from "@/lib/office/rules";
 import { receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
 
@@ -123,7 +123,6 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold">{monthLabel(month)}</h2>
-          <p className="text-sm text-slate-500">{monthLabel(addMonths(month, -1))} dönemi verilir</p>
         </div>
         <div className="flex">
           <IconButton icon={FiChevronLeft} label="Önceki ay" onClick={() => onMonth(-1)} />
@@ -144,12 +143,10 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
             <li key={item.kind} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="font-medium">{KIND_LABELS[item.kind]}</p>
-                <p className="text-sm text-slate-500">
-                  {item.extra ? "Bu ay için elle açıldı" : `${periodLabel(item.kind, client, month)} dönemi`}
-                </p>
+                {item.extra ? <p className="text-sm text-slate-500">Bu ay için elle açıldı</p> : null}
                 {span ? (
                   <p className={`text-sm ${slips.length ? "font-medium text-[#21579f]" : "text-slate-500"}`}>
-                    {slips.length ? `Kesilen makbuz: ${slips.join(", ")}` : "Bu dönemde makbuz kesilmemiş"}
+                    {slips.length ? `Kesilen makbuz: ${slips.join(", ")}` : "Makbuz kesilmemiş"}
                   </p>
                 ) : null}
                 <p className={`text-sm ${late ? "font-medium text-red-700" : "text-slate-500"}`}>

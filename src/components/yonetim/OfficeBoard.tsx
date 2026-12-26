@@ -78,7 +78,6 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
                 <span>
                   {MONTHS[number - 1]}
                   {number === 1 ? <span className="font-medium opacity-70"> {year}</span> : null}
-                  <span className="block text-xs font-normal opacity-70">{MONTHS[(number + 10) % 12]} dönemi</span>
                 </span>
                 {value === current ? <span className={`h-2 w-2 rounded-full ${selected ? "bg-amber-300" : "bg-amber-500"}`} title="Bu ay" /> : null}
               </span>
@@ -306,7 +305,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
     <>
       <PageHeader
         title={`${monthLabel(month)} beyannameleri`}
-        description={`${monthLabel(addMonths(month, -1))} dönemi işaretleniyor. Onaylanan beyannamenin kutusuna dokunun.`}
+        description="Onaylanan beyannamenin kutusuna dokunun."
         actions={<Button variant="outline" icon={FiUserPlus} onClick={onAdd}>Mükellef ekle</Button>}
       />
 
