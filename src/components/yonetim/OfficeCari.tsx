@@ -1,32 +1,24 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiCalendar, FiChevronLeft, FiChevronRight, FiCreditCard, FiEdit2, FiMail, FiSearch, FiSettings, FiTrash2, FiX } from "react-icons/fi";
+import { FiCalendar, FiChevronLeft, FiChevronRight, FiCreditCard, FiEdit2, FiSearch, FiTrash2, FiX } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf, parseAmount } from "@/lib/masraf-store";
-import {
-  Alert, AnimatedNumber, BalanceCard, Button, Card, EmptyState, IconButton, Modal, PageHeader, SelectField, Spinner,
-  StatTile, SwitchField, TextAreaField, TextField,
-} from "@/components/panel/ui";
-import {
-  deleteEntry, loadCari, matches, saveAccount, saveCariSettings, saveCell, saveEntry, saveLedgerFees, sendReminder, startAccounts,
-} from "@/components/yonetim/store";
-import {
-  feeAt, isDue, isEmail, isLate, reminderMail, statementOf, type Account, type CariData, type CariSettings, type Entry, type Statement,
-} from "@/lib/office/cari";
+import { Alert, Button, Card, EmptyState, IconButton, Modal, PageHeader, SelectField, Spinner, StatTile, TextField } from "@/components/panel/ui";
+import { deleteEntry, matches, saveAccount, saveCell, saveEntry, saveLedgerFees, startAccounts } from "@/components/yonetim/store";
+import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
+import { feeAt, isLate, type Account, type Entry } from "@/lib/office/cari";
 import { addMonths, dutiesAt, monthLabel, MONTHS } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 
-type Row = { client: OfficeClient; account: Account; statement: Statement };
 type Dialog =
   | { type: "start" }
-  | { type: "settings" }
   | { type: "ledger" }
-  | { type: "remind"; id: string }
   | { type: "delete"; entry: Entry };
 
-type Panel = { id: string; pay: boolean };
+const TABS = [["odeme", "Ödeme al"], ["borc", "Ek borç"], ["dokum", "Döküm"], ["ayar", "Ayarlar"]] as const;
+type Panel = { id: string; tab: (typeof TABS)[number][0] };
 
 const plain = (amount: number) =>
   (amount / 100).toLocaleString("tr-TR", { minimumFractionDigits: amount % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -52,41 +44,17 @@ function MonthSelect({ label, hint, value, today, onChange }: {
   );
 }
 
-export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onFail }: {
+export default function OfficeCari({ data, onReload, onNotice, onFail }: {
   data: OfficeData;
   onReload: () => Promise<void>;
-  onOpenClient: (id: string) => void;
   onNotice: (message: string) => void;
   onFail: (cause: unknown) => void;
 }) {
-  const [cari, setCari] = useState<CariData | null>(null);
-  const [error, setError] = useState("");
+  const { cari, setCari, error, setError, load, rows } = useCari(data, onFail);
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [year, setYear] = useState(data.today.slice(0, 4));
-
-  const load = useCallback(async () => {
-    try {
-      setCari(await loadCari());
-      setError("");
-    } catch (cause) {
-      onFail(cause);
-      setError(messageOf(cause));
-    }
-  }, [onFail]);
-  useEffect(() => void load(), [load]);
-
-  const rows = useMemo<Row[]>(() => {
-    const accounts = new Map(cari?.accounts.map((account) => [account.clientId, account]));
-    return data.clients
-      .flatMap((client) => {
-        const account = accounts.get(client.id);
-        return account ? [{ client, account, statement: statementOf(client, account, cari?.entries ?? [], data.today) }] : [];
-      })
-      // Sıra ada göredir; tutar yazınca satır yerinden oynamaz.
-      .sort((a, b) => a.client.name.localeCompare(b.client.name, "tr"));
-  }, [cari, data.clients, data.today]);
 
   if (!cari) {
     return error ? (
@@ -98,13 +66,10 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
 
   const waiting = data.clients.filter((client) => !client.endMonth && !rows.some((row) => row.client.id === client.id));
   const debt = rows.reduce((total, row) => total + Math.max(0, row.statement.balance), 0);
-  const charged = rows.reduce((total, row) => total + row.statement.charged, 0);
   const collected = cari.entries
     .filter((entry) => entry.kind === "odeme" && entry.date.startsWith(data.today.slice(0, 7)))
     .reduce((total, entry) => total + entry.amount, 0);
   const late = rows.filter((row) => isLate(row.statement));
-  const due = rows.filter((row) => isDue(row.client, row.account, row.statement, cari.reminders, data.today));
-  const failed = rows.filter((row) => cari.reminders.find((item) => item.clientId === row.client.id)?.status === "hata");
   const visible = rows.filter((row) => matches(row.client, query));
   const close = () => setDialog(null);
   const current = data.today.slice(0, 7);
@@ -114,7 +79,6 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
     onNotice(message);
     void load();
   };
-  const selected = dialog?.type === "remind" ? rows.find((row) => row.client.id === dialog.id) : undefined;
   const open = panel ? data.clients.find((client) => client.id === panel.id) : undefined;
 
   /** Hücre önce ekranda değişir, kaydedilemezse gerçek hali yeniden okunur. */
@@ -150,41 +114,25 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
   );
   const sum = (key: string) => plain(visible.reduce((total, row) => total + (row.statement.cells[key]?.amount ?? 0), 0));
   const TD = "border-b border-r border-slate-200 p-0";
-  const TH = "sticky top-0 z-10 border-b border-r border-slate-300 bg-slate-100 px-1 py-2 text-center font-medium";
-  const TF = "sticky bottom-0 border-r border-slate-300 bg-slate-100 px-1 py-2 text-right text-xs font-semibold tabular-nums";
+  const TH = "sticky top-0 z-10 border-b border-r border-slate-300 bg-slate-100 px-0.5 py-2 text-center font-medium";
+  const TF = "sticky bottom-0 border-r border-slate-300 bg-slate-100 px-0.5 py-2 text-right text-[11px] font-semibold tabular-nums @5xl:text-xs";
 
   return (
-    <div className={open ? "transition-[padding] duration-300 lg:pr-[360px]" : "transition-[padding] duration-300"}>
+    <div className={open ? "transition-[padding] duration-300 min-[1366px]:pr-[360px]" : "transition-[padding] duration-300"}>
       <PageHeader
         title="Cari Hesap"
         description="Tutarı doğrudan tabloya yazın. Boş aya tıklayıp Enter'a basınca aylık ücret yazılır."
-        actions={
-          <>
-            <Button variant="outline" icon={FiEdit2} onClick={() => setDialog({ type: "ledger" })}>e-Defter ücretleri</Button>
-            <Button variant="outline" icon={FiSettings} onClick={() => setDialog({ type: "settings" })}>Hatırlatma ayarları</Button>
-          </>
-        }
+        actions={<Button variant="outline" icon={FiEdit2} onClick={() => setDialog({ type: "ledger" })}>e-Defter ücretleri</Button>}
       />
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
-      {failed.length ? (
-        <div className="mb-4"><Alert tone="err">Hatırlatma gönderilemedi: {failed.map((row) => row.client.name).join(", ")}</Alert></div>
-      ) : null}
-
       {rows.length ? (
         <>
-          <div className="mb-5 grid gap-3 lg:grid-cols-[2fr_1fr]">
-            <BalanceCard
-              label="Toplam alacağınız"
-              value={<AnimatedNumber value={debt} format={formatAmount} />}
-              ratio={charged ? 1 - debt / charged : 0}
-              caption={cari.settings.auto ? "Otomatik hatırlatma açık" : "Otomatik hatırlatma kapalı"}
-            />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-              <StatTile label="2 ay ve üzeri geciken" value={`${late.length} mükellef`} />
-              <StatTile label="Bu ay alınan ödeme" value={formatAmount(collected)} />
-            </div>
+          <div className="mb-4 grid gap-3 sm:grid-cols-3">
+            <StatTile label="Toplam alacağınız" value={formatAmount(debt)} />
+            <StatTile label="Bu ay alınan ödeme" value={formatAmount(collected)} />
+            <StatTile label="2 ay ve üzeri geciken" value={`${late.length} mükellef`} />
           </div>
-          <section className="isolate rounded-lg border border-slate-300 bg-white">
+          <section className="@container isolate rounded-lg border border-slate-300 bg-white">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-300 p-2">
               <label className="group relative min-w-48 flex-1">
                 <span className="sr-only">Mükellef ara</span>
@@ -203,15 +151,15 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
               </div>
             </div>
             <div className="max-h-[75vh] overflow-auto rounded-b-[7px]">
-              <table className="w-full min-w-[1230px] table-fixed border-separate border-spacing-0 text-[13px]">
+              <table className="w-full min-w-[850px] table-fixed border-separate border-spacing-0 text-xs @5xl:text-[13px]">
                 <thead>
                   <tr>
-                    <th scope="col" className={`${TH} left-0 z-20 w-36 text-left`}>Mükellef</th>
-                    <th scope="col" className={`${TH} w-20`}>Açılış bakiyesi</th>
-                    {months.map((month, index) => <th key={month} scope="col" className={`${TH} ${month === current ? "!bg-[#0f2a4d] text-white" : ""}`}>{MONTHS[index]}</th>)}
-                    <th scope="col" className={`${TH} w-[72px]`}>e-Defter {year}</th>
-                    <th scope="col" className={`${TH} w-24 text-right ${open ? "" : "lg:right-[120px] lg:z-20 lg:border-l"}`}>Kalan borç</th>
-                    <th scope="col" className={`${TH} w-[120px] ${open ? "" : "lg:right-0 lg:z-20"}`}><span className="sr-only">İşlemler</span></th>
+                    <th scope="col" className={`${TH} left-0 z-20 w-[100px] px-2 text-left @5xl:w-36`}>Mükellef</th>
+                    <th scope="col" className={`${TH} w-[54px] @5xl:w-20`}>Açılış bakiyesi</th>
+                    {months.map((month, index) => <th key={month} scope="col" className={`${TH} ${month === current ? "!bg-[#0f2a4d] text-white" : ""}`}><abbr title={MONTHS[index]} className="no-underline @5xl:hidden">{MONTHS[index].slice(0, 3)}</abbr><span className="hidden @5xl:inline">{MONTHS[index]}</span></th>)}
+                    <th scope="col" className={`${TH} w-[50px] @5xl:w-[72px]`}>e-Defter {year}</th>
+                    <th scope="col" className={`${TH} w-[56px] @5xl:w-20`}>Kalan borç</th>
+                    <th scope="col" className={`${TH} w-[50px] border-r-0 @5xl:w-[76px]`}><span className="sr-only">İşlemler</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -222,7 +170,7 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
                     return (
                       <tr key={client.id}>
                         <th scope="row" className={`${TD} sticky left-0 z-10 text-left ${ground}`}>
-                          <button type="button" title={statusOf(row)} onClick={() => setPanel({ id: client.id, pay: false })} className="block min-h-9 w-full break-words px-2 py-1 text-left font-medium hover:text-[#21579f] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">{client.name}</button>
+                          <button type="button" title={statusOf(row)} onClick={() => setPanel({ id: client.id, tab: "ayar" })} className="block min-h-9 w-full break-words px-2 py-1 text-left font-medium hover:text-[#21579f] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">{client.name}</button>
                         </th>
                         <td className={TD}>{cell(row, "acilis", "açılış bakiyesi", 0)}</td>
                         {months.map((month) => (
@@ -231,14 +179,11 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
                           </td>
                         ))}
                         <td className={TD}>{cell(row, year, `${year} e-Defter ücreti`, client.ledgerFee ?? 0)}</td>
-                        <td className={`${TD} px-2 text-right font-semibold tabular-nums ${open ? "" : "lg:sticky lg:right-[120px] lg:z-10 lg:border-l"} ${ground} ${isLate(statement) ? "text-red-700" : statement.balance <= 0 ? "text-emerald-700" : ""}`} title={statement.balance < 0 ? "Fazla ödeme" : undefined}>
+                        <td className={`${TD} px-1 text-right font-semibold tabular-nums ${ground} ${isLate(statement) ? "text-red-700" : statement.balance <= 0 ? "text-emerald-700" : ""}`} title={statement.balance < 0 ? "Fazla ödeme" : undefined}>
                           {plain(Math.abs(statement.balance))}{statement.balance < 0 ? <span className="block text-[11px] font-normal leading-tight">fazla ödeme</span> : null}
                         </td>
-                        <td className={`${TD} ${open ? "" : "lg:sticky lg:right-0 lg:z-10"} ${ground}`}>
-                          <span className="flex items-center justify-between pl-1">
-                            <button type="button" aria-label={`${client.name}: ödeme al`} onClick={() => setPanel({ id: client.id, pay: true })} className="h-8 rounded-md px-2 font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f]">Ödeme al</button>
-                            <button type="button" title="Ayarlar" aria-label={`${client.name}: ayarlar`} onClick={() => setPanel({ id: client.id, pay: false })} className="flex h-8 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-[#21579f]/10 hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f]"><FiSettings className="h-4 w-4" aria-hidden /></button>
-                          </span>
+                        <td className={`${TD} border-r-0 text-center ${ground}`}>
+                          <button type="button" aria-label={`${client.name}: ödeme al`} onClick={() => setPanel({ id: client.id, tab: "odeme" })} className="h-9 w-full font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]"><span className="@5xl:hidden">Ödeme</span><span className="hidden @5xl:inline">Ödeme al</span></button>
                         </td>
                       </tr>
                     );
@@ -248,8 +193,8 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
                   <tr>
                     <th scope="row" className={`${TF} left-0 z-20 !text-left`}>Toplam</th>
                     {["acilis", ...months, year].map((key) => <td key={key} className={TF}>{sum(key)}</td>)}
-                    <td className={`${TF} ${open ? "" : "lg:right-[120px] lg:z-20 lg:border-l"}`}>{plain(visible.reduce((total, row) => total + Math.max(0, row.statement.balance), 0))}</td>
-                    <td className={`${TF} ${open ? "" : "lg:right-0 lg:z-20"}`} />
+                    <td className={`${TF}`}>{plain(visible.reduce((total, row) => total + Math.max(0, row.statement.balance), 0))}</td>
+                    <td className={`${TF} border-r-0`} />
                   </tr>
                 </tfoot>
               </table>
@@ -277,7 +222,7 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
           <ul className="mt-3 flex flex-wrap gap-2">
             {waiting.map((client) => (
               <li key={client.id}>
-                <button type="button" onClick={() => setPanel({ id: client.id, pay: false })} className="min-h-10 rounded-lg bg-slate-100 px-3 text-sm transition hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
+                <button type="button" onClick={() => setPanel({ id: client.id, tab: "ayar" })} className="min-h-10 rounded-lg bg-slate-100 px-3 text-sm transition hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
                   {client.name}{client.fee ? "" : ", ücret yazılmamış"}
                 </button>
               </li>
@@ -293,27 +238,20 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
               key="panel"
               client={open}
               row={rows.find((row) => row.client.id === open.id)}
-              pay={panel}
-              cari={cari}
+              panel={panel}
+              onPanel={setPanel}
               today={data.today}
               onClose={() => setPanel(null)}
               onFail={onFail}
               onDialog={setDialog}
-              onOpenClient={() => { setPanel(null); onOpenClient(open.id); }}
               onDone={(message) => { onNotice(`${open.name}: ${message}`); void load(); void onReload(); }}
             />
           ) : null}
           {dialog?.type === "start" ? (
             <StartForm key="start" clients={waiting} today={data.today} onClose={close} onFail={onFail} onDone={(count) => done(`${count} mükellefin takibi başladı`)} />
           ) : null}
-          {dialog?.type === "settings" ? (
-            <SettingsForm key="settings" settings={cari.settings} due={due} onClose={close} onFail={onFail} onDone={() => done("Hatırlatma ayarları kaydedildi")} />
-          ) : null}
           {dialog?.type === "ledger" ? (
             <LedgerFeesForm key="ledger" clients={data.clients} today={data.today} onClose={close} onFail={onFail} onDone={() => { done("e-Defter ücretleri kaydedildi"); void onReload(); }} />
-          ) : null}
-          {dialog?.type === "remind" && selected ? (
-            <RemindForm key="remind" row={selected} settings={cari.settings} onClose={close} onFail={(cause) => { onFail(cause); void load(); }} onDone={() => done(`${selected.client.name}: hatırlatma gönderildi`)} />
           ) : null}
           {dialog?.type === "delete" ? (
             <Confirm
@@ -332,27 +270,6 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
     </div>
   );
 }
-
-/** Pencerelerin ortak kaydetme akışı: bekletir, hatayı pencerede gösterir. */
-function useSubmit(onFail: (cause: unknown) => void) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function run(action: () => Promise<unknown>, onDone: () => void) {
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-      onDone();
-    } catch (cause) {
-      onFail(cause);
-      setError(messageOf(cause));
-    }
-    setBusy(false);
-  }
-  return { busy, error, setError, run };
-}
-
-type FormProps = { onClose: () => void; onFail: (cause: unknown) => void };
 
 /** Excel hücresi gibi: yazıp çıkınca kaydeder, Enter sağdaki hücreye geçer, silinirse borç kalkar. */
 function CariCell({ value, now, suggest, label, onSave }: {
@@ -444,18 +361,18 @@ function CariCell({ value, now, suggest, label, onSave }: {
           setInvalid(false);
         }
       }}
-      className={`block h-9 w-full px-1 text-right tabular-nums outline-none transition-colors focus:bg-white focus:text-[#102033] focus:ring-2 focus:ring-inset focus:ring-[#21579f] ${invalid ? "bg-red-200 ring-2 ring-inset ring-red-600" : tone}`}
+      className={`block h-9 w-full px-0.5 text-right text-xs tracking-tight @5xl:px-1 @5xl:text-[13px] @5xl:tracking-normal tabular-nums outline-none transition-colors focus:bg-white focus:text-[#102033] focus:ring-2 focus:ring-inset focus:ring-[#21579f] ${invalid ? "bg-red-200 ring-2 ring-inset ring-red-600" : tone}`}
     />
   );
 }
 
-/** Sağda açık duran bölüm: ayarlar, ödeme ve hesap dökümü. Kaydedince kapanmaz, tablo kullanılmaya devam eder. */
-function SidePanel({ client, row, pay, cari, today, onClose, onFail, onDialog, onOpenClient, onDone }: FormProps & {
-  client: OfficeClient; row: Row | undefined; pay: Panel; cari: CariData; today: string;
-  onDialog: (dialog: Dialog) => void; onOpenClient: () => void; onDone: (message: string) => void;
+/** Sağda açık duran bölüm; her iş kendi sekmesinde. Kaydedince kapanmaz, tablo kullanılmaya devam eder. */
+function SidePanel({ client, row, panel, today, onPanel, onClose, onFail, onDialog, onDone }: FormProps & {
+  client: OfficeClient; row: Row | undefined; panel: Panel; today: string;
+  onPanel: (panel: Panel) => void; onDialog: (dialog: Dialog) => void; onDone: (message: string) => void;
 }) {
   const statement = row?.statement;
-  const last = cari.reminders.find((item) => item.clientId === client.id);
+  const tab = row ? panel.tab : "ayar";
   return (
     <motion.aside
       aria-label={`${client.name} hesabı`}
@@ -465,69 +382,57 @@ function SidePanel({ client, row, pay, cari, today, onClose, onFail, onDialog, o
       transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
       className="fixed inset-y-0 right-0 z-30 w-full overflow-y-auto overscroll-contain border-l border-slate-300 bg-white text-[#102033] shadow-2xl [scrollbar-width:thin] sm:w-[384px]"
     >
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
-        <div className="min-w-0">
-          <h2 className="break-words text-lg font-semibold">{client.name}</h2>
-          <p className="text-sm text-slate-600">{row ? statusOf(row) : "Takip henüz başlamadı"}</p>
+      <div className="sticky top-0 z-10 border-b border-slate-200 bg-white px-5 pt-4">
+        <div className="flex items-start justify-between gap-3 pb-3">
+          <div className="min-w-0">
+            <h2 className="break-words text-lg font-semibold">{client.name}</h2>
+            {statement ? (
+              <p className="text-sm text-slate-600">
+                <span className="font-semibold tabular-nums text-[#102033]">{formatAmount(Math.abs(statement.balance))}</span> {statement.balance < 0 ? "fazla ödeme" : "kalan borç"}
+              </p>
+            ) : <p className="text-sm text-slate-600">Takip henüz başlamadı</p>}
+          </div>
+          <IconButton icon={FiX} label="Paneli kapat" onClick={onClose} />
         </div>
-        <IconButton icon={FiX} label="Paneli kapat" onClick={onClose} />
-      </div>
-      <div className="divide-y divide-slate-200 px-5">
-        {statement ? (
-          <section className="py-4">
-            <p className="text-2xl font-semibold tabular-nums">{formatAmount(Math.abs(statement.balance))}</p>
-            <p className="text-sm text-slate-600">
-              {statement.balance < 0 ? "fazla ödeme" : "kalan borç"}
-              {statement.lateAmount ? `, ${formatAmount(statement.lateAmount)} gecikti` : ""}
-            </p>
-          </section>
+        {row ? (
+          <div className="flex" role="tablist" aria-label="Hesap bölümleri">
+            {TABS.map(([key, text]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onPanel({ id: client.id, tab: key })} className={`min-h-10 flex-1 whitespace-nowrap border-b-2 px-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f] ${tab === key ? "border-[#21579f] text-[#21579f]" : "border-transparent text-slate-600 hover:text-[#21579f]"}`}>{text}</button>
+            ))}
+          </div>
         ) : null}
-        <section className="py-5">
-          <h3 className="mb-3 font-semibold">Ayarlar</h3>
+      </div>
+      <div className="px-5 py-5">
+        {tab === "ayar" || !row || !statement ? (
           <AccountForm
-            key={JSON.stringify([client.id, client.ledgerFee, row?.account.startMonth, row?.account.opening, row?.account.fees, row?.account.remind])}
+            key={JSON.stringify([client.id, client.ledgerFee, row?.account.startMonth, row?.account.opening, row?.account.fees])}
             client={client}
             account={row?.account ?? null}
             today={today}
             onFail={onFail}
             onDone={() => onDone("ayarlar kaydedildi")}
           />
-        </section>
-        {row && statement ? (
+        ) : tab !== "dokum" ? (
+          <EntryForm key={`${client.id}|${tab}`} row={row} kind={tab} panel={panel} today={today} onFail={onFail} onDone={onDone} />
+        ) : statement.lines.length ? (
           <>
-            <section className="py-5">
-              <EntryForm key={client.id} row={row} pay={pay} today={today} onFail={onFail} onDone={onDone} />
-            </section>
-            <section className="py-5">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-semibold">Hesap dökümü</h3>
-                {statement.lateAmount ? <Button variant="neutral" icon={FiMail} onClick={() => onDialog({ type: "remind", id: client.id })}>Hatırlat</Button> : null}
-              </div>
-              <p className="mt-1 text-sm text-slate-600">
-                {last ? `Son hatırlatma ${formatDate(last.day)}${last.status === "hata" ? ", gönderilemedi" : ""}. ` : ""}
-                {isEmail(client.email) ? client.email : (
-                  <button type="button" onClick={onOpenClient} className="font-medium text-[#21579f] underline underline-offset-2">E-posta adresi yok, kartını açın</button>
-                )}
-              </p>
-              {statement.lines.length ? (
-                <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-200">
-                  {[...statement.lines].reverse().map((line) => (
-                    <li key={line.key} className="flex min-h-12 items-center gap-2 py-1.5 text-sm">
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words font-medium">{line.label}</span>
-                        <span className="block text-xs text-slate-500">{formatDate(line.date)}, {line.balance < 0 ? "fazla ödeme" : "kalan borç"} {formatAmount(Math.abs(line.balance))}</span>
-                      </span>
-                      <span className={`shrink-0 font-semibold tabular-nums ${line.credit ? "text-emerald-700" : ""}`}>
-                        {line.credit ? `${formatAmount(line.credit)} alındı` : formatAmount(line.debit)}
-                      </span>
-                      {line.entry ? <IconButton icon={FiTrash2} tone="danger" label={`${line.label} kaydını sil`} onClick={() => onDialog({ type: "delete", entry: line.entry as Entry })} /> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="mt-3 text-sm text-slate-600">Henüz borç ya da ödeme yok.</p>}
-            </section>
+            <p className="mb-2 text-sm text-slate-600">{statusOf(row)}</p>
+            <ul className="divide-y divide-slate-100 border-t border-slate-200">
+              {[...statement.lines].reverse().map((line) => (
+                <li key={line.key} className="flex min-h-12 items-center gap-2 py-1.5 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-medium">{line.label}</span>
+                    <span className="block text-xs text-slate-500">{formatDate(line.date)}, {line.balance < 0 ? "fazla ödeme" : "kalan borç"} {formatAmount(Math.abs(line.balance))}</span>
+                  </span>
+                  <span className={`shrink-0 font-semibold tabular-nums ${line.credit ? "text-emerald-700" : ""}`}>
+                    {line.credit ? `${formatAmount(line.credit)} alındı` : formatAmount(line.debit)}
+                  </span>
+                  {line.entry ? <IconButton icon={FiTrash2} tone="danger" label={`${line.label} kaydını sil`} onClick={() => onDialog({ type: "delete", entry: line.entry as Entry })} /> : null}
+                </li>
+              ))}
+            </ul>
           </>
-        ) : null}
+        ) : <p className="text-sm text-slate-600">Henüz borç ya da ödeme yok.</p>}
       </div>
     </motion.aside>
   );
@@ -566,7 +471,6 @@ function AccountForm({ client, account, today, onDone, onFail }: Pick<FormProps,
   const [fee, setFee] = useState(toText(lastFee?.amount ?? client.fee ?? 0));
   const [ledgerFee, setLedgerFee] = useState(toText(client.ledgerFee ?? 0));
   const [feeFrom, setFeeFrom] = useState(current);
-  const [remind, setRemind] = useState(account?.remind ?? true);
   const { busy, error, setError, run } = useSubmit(onFail);
   const changed = Boolean(lastFee) && parseAmount(fee) !== lastFee?.amount;
 
@@ -580,7 +484,7 @@ function AccountForm({ client, account, today, onDone, onFail }: Pick<FormProps,
     }
     // Ücret aynıysa başlangıç ayı da aynı kalır, geçmiş ücretler değişmez.
     const from = !lastFee ? startMonth : changed ? feeFrom : lastFee.from;
-    void run(() => saveAccount({ clientId: client.id, startMonth, opening: debt, fee: amount, feeFrom: from, remind, ledgerFee: ledger }), onDone);
+    void run(() => saveAccount({ clientId: client.id, startMonth, opening: debt, fee: amount, feeFrom: from, remind: account?.remind ?? true, ledgerFee: ledger }), onDone);
   }
 
   return (
@@ -589,18 +493,16 @@ function AccountForm({ client, account, today, onDone, onFail }: Pick<FormProps,
       <TextField label="Aylık ücret" placeholder="0,00" suffix="TL" inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} />
       {changed ? <MonthSelect label="Yeni ücretin ilk ayı" value={feeFrom} today={today} onChange={setFeeFrom} /> : null}
       <TextField label="Yıllık e-Defter ücreti" optional placeholder="0,00" suffix="TL" inputMode="decimal" value={ledgerFee} onChange={(event) => setLedgerFee(event.target.value)} />
-      <MonthSelect label="Ücretin kendiliğinden yazıldığı ilk ay" value={startMonth} today={today} onChange={setStartMonth} />
-      <SwitchField label="Otomatik hatırlatma gitsin" hint="Genel hatırlatma ayarı da açıksa geçerlidir." checked={remind} onChange={setRemind} />
+      <MonthSelect label="Takibin başladığı ay" hint="Aylık ücret bu aydan itibaren kendiliğinden borç yazılır." value={startMonth} today={today} onChange={setStartMonth} />
       {error ? <Alert tone="err">{error}</Alert> : null}
       <Button type="submit" busy={busy} className="w-full">{account ? "Ayarları kaydet" : "Takibi başlat"}</Button>
     </form>
   );
 }
 
-function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"> & {
-  row: Row; pay: Panel; today: string; onDone: (message: string) => void;
+function EntryForm({ row, kind, panel, today, onDone, onFail }: Pick<FormProps, "onFail"> & {
+  row: Row; kind: Entry["kind"]; panel: Panel; today: string; onDone: (message: string) => void;
 }) {
-  const [kind, setKind] = useState<Entry["kind"]>("odeme");
   const payment = kind === "odeme";
   // Kimlik kayıttan sonra yenilenir; bağlantı kopup yeniden denenirse kayıt ikilenmez.
   const [id, setId] = useState(() => crypto.randomUUID());
@@ -618,13 +520,10 @@ function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (pay.pay) {
-      setKind("odeme");
-      const input = form.current?.querySelector<HTMLInputElement>("input:not([type=radio])");
-      input?.focus({ preventScroll: true });
-      form.current?.scrollIntoView({ block: "center" });
+    if (panel.tab === "odeme") {
+      form.current?.querySelector<HTMLInputElement>("input:not([type=radio])")?.focus({ preventScroll: true });
     }
-  }, [pay]);
+  }, [panel]);
 
   return (
     <form
@@ -646,11 +545,6 @@ function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"
         });
       }}
     >
-      <div className="flex rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Kayıt türü">
-        {([["odeme", "Ödeme al"], ["borc", "Ek borç yaz"]] as const).map(([value, text]) => (
-          <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)} className={`min-h-9 flex-1 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f] ${kind === value ? "bg-[#21579f] text-white" : "text-slate-600 hover:text-[#21579f]"}`}>{text}</button>
-        ))}
-      </div>
       {payment ? (
         <fieldset>
           <legend className="mb-1.5 text-sm font-medium">Ödeme ne için?</legend>
@@ -735,46 +629,6 @@ function AmountInput({ label, value, onChange }: { label: string; value: string;
       onChange={(event) => onChange(event.target.value)}
       className="w-32 border-l border-slate-200 bg-white px-3 text-right text-base tabular-nums outline-none focus:ring-2 focus:ring-inset focus:ring-[#21579f] sm:text-sm"
     />
-  );
-}
-
-function RemindForm({ row, settings, onDone, onClose, onFail }: FormProps & { row: Row; settings: CariSettings; onDone: () => void }) {
-  const { busy, error, run } = useSubmit(onFail);
-  const mail = reminderMail(row.client, row.statement, settings.paymentInfo);
-  const ready = isEmail(row.client.email);
-  return (
-    <Modal wide title="Hatırlatma gönder" description={ready ? `Alıcı: ${row.client.email}` : "Mükellefin kartında geçerli bir e-posta yok."} onClose={onClose}>
-      <div className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed">
-        <p className="font-semibold">{mail.subject}</p>
-        <p className="mt-3 whitespace-pre-line break-words">{mail.text}</p>
-      </div>
-      {error ? <div className="mt-4"><Alert tone="err">{error}</Alert></div> : null}
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="neutral" onClick={onClose}>Vazgeç</Button>
-        <Button icon={FiMail} busy={busy} disabled={!ready} onClick={() => void run(() => sendReminder(row.client.id), onDone)}>E-postayı gönder</Button>
-      </div>
-    </Modal>
-  );
-}
-
-function SettingsForm({ settings, due, onDone, onClose, onFail }: FormProps & { settings: CariSettings; due: Row[]; onDone: () => void }) {
-  const [auto, setAuto] = useState(settings.auto);
-  const [paymentInfo, setPaymentInfo] = useState(settings.paymentInfo);
-  const { busy, error, run } = useSubmit(onFail);
-  return (
-    <Modal title="Hatırlatma ayarları" description="İki aylık ücreti geciken mükellefe hafta içi sabah e-posta gider, en çok 30 günde bir." onClose={onClose}>
-      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void run(() => saveCariSettings({ auto, paymentInfo: paymentInfo.trim() }), onDone); }}>
-        <SwitchField label="Otomatik hatırlatma" checked={auto} onChange={setAuto} />
-        {auto && !settings.auto ? (
-          <Alert tone="warn">
-            {due.length ? `Kaydedince ilk gönderimde e-posta gidecekler: ${due.map((row) => row.client.name).join(", ")}` : "Şu an hatırlatma gidecek mükellef yok."}
-          </Alert>
-        ) : null}
-        <TextAreaField label="Ödeme bilgisi" optional maxLength={500} placeholder="Banka, hesap sahibi ve IBAN" hint="Yazarsanız hatırlatma e-postasına eklenir." value={paymentInfo} onChange={(event) => setPaymentInfo(event.target.value)} />
-        {error ? <Alert tone="err">{error}</Alert> : null}
-        <Button type="submit" busy={busy} className="h-12 w-full text-base">Ayarları kaydet</Button>
-      </form>
-    </Modal>
   );
 }
 

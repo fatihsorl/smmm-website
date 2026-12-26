@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
-import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiUsers } from "react-icons/fi";
+import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { PasswordField } from "@/components/panel/ui";
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { key: "clients" as const, label: "Mükellefler", icon: FiUsers },
   { key: "receipts" as const, label: "E-SMM", icon: FiFileText },
   { key: "cari" as const, label: "Cari Hesap", icon: FiCreditCard },
+  { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail },
   { key: "vault" as const, label: "Şifreler", icon: FiKey },
   { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
 ];
@@ -124,6 +125,7 @@ export default function YonetimApp() {
       active={view}
       // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
       pageKey="office"
+      rail
       onSelect={(next) => {
         setClientId(null);
         setView(next);

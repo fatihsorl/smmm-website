@@ -32,7 +32,10 @@ export type Entry = { id: string; clientId: string; kind: "odeme" | "borc"; date
 };
 export type Reminder = { clientId: string; day: string; amount: number; status: "gonderiliyor" | "gonderildi" | "hata"; auto: boolean };
 export type CariSettings = { auto: boolean; paymentInfo: string };
-export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings };
+export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings;
+  /** Sitenin e-posta hesabı tanımlı mı? Değilse hiçbir mail gitmez. */
+  mailReady: boolean;
+};
 
 type Debtor = { name: string; fullName: string; email: string; endMonth: string | null };
 type Charge = { key: string; date: string; label: string; amount: number; month: string | null; opening: boolean };
@@ -164,7 +167,7 @@ export function reminderMail(client: Debtor, statement: Statement, paymentInfo: 
       "",
       "Kayıtlarımıza göre aşağıdaki muhasebe ücretleriniz henüz ödenmemiş görünüyor:",
       "",
-      ...statement.unpaid.map((label) => `- ${label}`),
+      ...statement.unpaid.map((label) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}`),
       "",
       `Geciken tutar: ${formatAmount(statement.lateAmount)}`,
       ...(paymentInfo ? ["", "Ödeme bilgisi:", paymentInfo] : []),

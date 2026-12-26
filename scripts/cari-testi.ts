@@ -78,4 +78,5 @@ assert.equal(due([], client.email, false), false);
 const one = run([entry("odeme", "2026-12-05", 100_001)]);
 assert.equal(isDue(client, account, one, [], "2026-12-26"), false, "iki aydan azsa gitmez");
 assert.match(reminderMail(client, run(), "").text, /Geciken tutar: 3\.000,00 TL/);
+assert.match(reminderMail(client, run([], { opening: 5_000 }), "").text, /- Önceki dönemden kalan borç\n- Eylül 2026/);
 console.log("Cari hesap kuralları doğru.");

@@ -27,6 +27,7 @@ export async function loadCari(): Promise<CariData> {
       clientId: row.client_id, day: row.day, amount: Number(row.amount), status: row.status, auto: row.auto,
     })),
     settings: { auto: settings?.auto ?? false, paymentInfo: settings?.payment_info ?? "" },
+    mailReady: Boolean(getTransporter()),
   };
 }
 

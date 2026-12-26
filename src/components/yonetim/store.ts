@@ -40,6 +40,7 @@ export const saveLedgerFees = (fees: Record<string, number | null>) => call("/cl
 export const saveEntry = (entry: Entry) => call("/cari/entries", "POST", entry);
 export const deleteEntry = (id: string) => call(`/cari/entries?id=${id}`, "DELETE");
 export const saveCariSettings = (settings: CariSettings) => call("/cari/settings", "PUT", settings);
+export const saveRemind = (clientId: string, remind: boolean) => call("/cari/remind", "PUT", { clientId, remind });
 export const sendReminder = (clientId: string) => call("/cari/remind", "POST", { clientId });
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>

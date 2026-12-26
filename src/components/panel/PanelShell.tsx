@@ -6,12 +6,15 @@ import { FiLogOut } from "react-icons/fi";
 import ReceiptScene from "@/components/panel/ReceiptScene";
 import { Alert, Button, Spinner } from "@/components/panel/ui";
 
-function BrandMark({ subtitle, light = false }: { subtitle: string; light?: boolean }) {
+/** Dar menüde yazılar yalnızca menü açılınca görünür. */
+const RAIL_TEXT = "whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 group-has-[:focus-visible]/rail:opacity-100";
+
+function BrandMark({ subtitle, light = false, rail = false }: { subtitle: string; light?: boolean; rail?: boolean }) {
   return (
     <div className="flex items-center gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" className="h-10 w-auto" />
-      <div>
+      <img src="/logo.png" alt="" className="h-10 w-auto shrink-0" />
+      <div className={rail ? RAIL_TEXT : undefined}>
         <p className={`text-sm font-semibold tracking-wide ${light ? "text-white" : "text-[#21579f]"}`}>
           Soral Danışmanlık
         </p>
@@ -112,6 +115,7 @@ export function PanelShell<Key extends string>({
   items,
   active,
   pageKey = active,
+  rail = false,
   onSelect,
   onLogout,
   children,
@@ -121,24 +125,33 @@ export function PanelShell<Key extends string>({
   active: Key;
   /** Değişince sayfa yumuşakça yenilenir; verilmezse menü seçimi kullanılır. */
   pageKey?: string;
+  /** Menü yalnızca simge olarak durur, üzerine gelince açılır; tablolara yer kalır. */
+  rail?: boolean;
   onSelect: (key: Key) => void;
   onLogout: () => void;
   children: React.ReactNode;
 }) {
   return (
     <div className="relative min-h-screen lg:flex print:block">
-      <aside className="hidden w-64 shrink-0 flex-col bg-[#0f2a4d] lg:sticky lg:top-0 lg:flex lg:h-screen print:hidden">
-        <div className="px-6 py-6">
-          <BrandMark subtitle={subtitle} light />
+      {rail ? <div className="hidden w-[72px] shrink-0 lg:block print:hidden" aria-hidden /> : null}
+      <aside
+        className={`hidden shrink-0 flex-col bg-[#0f2a4d] lg:flex lg:h-screen print:hidden ${
+          rail
+            ? "group/rail fixed inset-y-0 left-0 z-40 w-[72px] overflow-hidden transition-[width] duration-200 hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64"
+            : "w-64 lg:sticky lg:top-0"
+        }`}
+      >
+        <div className={rail ? "px-4 py-6" : "px-6 py-6"}>
+          <BrandMark subtitle={subtitle} light rail={rail} />
         </div>
-        <nav className="flex-1 space-y-1 px-4">
+        <nav className={`flex-1 space-y-1 ${rail ? "px-3" : "px-4"}`}>
           {items.map((item) => (
             <button
               key={item.key}
               type="button"
               aria-current={active === item.key ? "page" : undefined}
               onClick={() => onSelect(item.key)}
-              className={`relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors duration-200 ${
+              className={`relative flex w-full items-center gap-3 rounded-xl py-3 ${rail ? "px-3.5" : "px-4"} text-left text-sm font-medium transition-colors duration-200 ${
                 active === item.key
                   ? "text-[#0f2a4d]"
                   : "text-white/70 hover:bg-white/10 hover:text-white"
@@ -152,18 +165,18 @@ export function PanelShell<Key extends string>({
                 />
               ) : null}
               <item.icon className="relative h-5 w-5 shrink-0" aria-hidden />
-              <span className="relative">{item.label}</span>
+              <span className={`relative ${rail ? RAIL_TEXT : ""}`}>{item.label}</span>
             </button>
           ))}
         </nav>
-        <div className="px-4 py-6">
+        <div className={rail ? "px-3 py-6" : "px-4 py-6"}>
           <button
             type="button"
             onClick={onLogout}
-            className="flex w-full items-center gap-3 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
+            className={`flex w-full items-center gap-3 rounded-xl border border-white/15 py-2.5 ${rail ? "px-[13px]" : "px-4"} text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white`}
           >
-            <FiLogOut className="h-5 w-5" aria-hidden />
-            Çıkış
+            <FiLogOut className="h-5 w-5 shrink-0" aria-hidden />
+            <span className={rail ? RAIL_TEXT : undefined}>Çıkış</span>
           </button>
         </div>
       </aside>
@@ -204,7 +217,7 @@ export function PanelShell<Key extends string>({
             ))}
           </nav>
         </header>
-        <main className="min-w-0 px-4 py-6 lg:px-10 lg:py-10 print:p-0">
+        <main className={`min-w-0 px-4 py-6 print:p-0 ${rail ? "lg:px-6" : "lg:px-10 lg:py-10"}`}>
           <motion.div
             key={pageKey}
             initial={{ opacity: 0, y: 14 }}

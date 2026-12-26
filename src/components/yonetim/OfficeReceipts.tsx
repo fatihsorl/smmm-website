@@ -222,7 +222,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
             <IconButton icon={FiChevronRight} label="Sonraki yıl" onClick={() => setMonth(addMonths(month, 12))} />
           </div>
         </div>
-        <div ref={strip} className="flex gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] sm:p-4 xl:grid xl:grid-cols-12">
+        <div ref={strip} className="flex gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] sm:p-4 lg:grid lg:grid-cols-12">
           {months.map((value, index) => (
             <button
               key={value}
@@ -230,7 +230,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
               aria-pressed={value === month}
               data-selected={value === month}
               onClick={() => setMonth(value)}
-              className={`w-24 shrink-0 rounded-xl px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 xl:w-auto ${
+              className={`w-24 shrink-0 rounded-xl px-2.5 py-2 text-left lg:px-2 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 lg:w-auto ${
                 value === month ? "bg-[#0f2a4d] text-white" : "bg-slate-50 hover:bg-[#21579f]/10"
               }`}
             >
@@ -272,7 +272,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
           </ul>
         ) : (
           <div className="max-h-[75vh] overflow-auto rounded-[7px]">
-            <table className="w-full min-w-[930px] table-fixed border-separate border-spacing-0 text-[13px]">
+            <table className="w-full min-w-[850px] table-fixed border-separate border-spacing-0 text-[13px]">
               <thead>
                 <tr className="text-left">
                   <th scope="col" className="sticky left-0 top-0 z-20 w-32 border-b border-r border-slate-300 bg-slate-100 px-2 py-2 font-medium">Unvan</th>

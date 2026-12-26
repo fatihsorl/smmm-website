@@ -10,6 +10,7 @@ import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/
 import OfficeCari from "@/components/yonetim/OfficeCari";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
 import OfficeClients from "@/components/yonetim/OfficeClients";
+import OfficeMail from "@/components/yonetim/OfficeMail";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
 import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
@@ -25,7 +26,7 @@ type Dialog =
   | { type: "password" }
   | ({ type: "cell" } & CellTarget);
 
-export type OfficeView = "board" | "clients" | "receipts" | "cari" | "vault" | "archive";
+export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -149,7 +150,9 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
       ) : view === "receipts" ? (
         <OfficeReceipts data={data} onData={setData} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
       ) : view === "cari" ? (
-        <OfficeCari data={data} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
+        <OfficeCari data={data} onReload={reload} onNotice={setNotice} onFail={fail} />
+      ) : view === "mail" ? (
+        <OfficeMail data={data} onReload={reload} onNotice={setNotice} onFail={fail} />
       ) : view === "vault" ? (
         <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (

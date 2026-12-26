@@ -90,15 +90,15 @@ export default function OfficeArchive({ data, onOpenClient, onExpired }: {
         actions={<Button variant="outline" icon={FiDownload} busy={busy} onClick={() => void download(active.month)}>Bu ayı Excel’e indir</Button>}
       />
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
-      <div className="grid items-start gap-5 xl:grid-cols-[17rem_minmax(0,1fr)]">
-        <ul className="flex gap-2 overflow-x-auto pb-1 xl:max-h-[75vh] xl:flex-col xl:overflow-y-auto">
+      <div className="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <ul className="flex gap-2 overflow-x-auto pb-1 lg:max-h-[75vh] lg:flex-col lg:overflow-y-auto">
           {months.map((item) => (
             <li key={item.month} className="shrink-0">
               <button
                 type="button"
                 aria-pressed={item.month === active.month}
                 onClick={() => setSelected(item.month)}
-                className={`w-52 rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 xl:w-full ${
+                className={`w-52 rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 lg:w-full ${
                   item.month === active.month ? "border-[#0f2a4d] bg-[#0f2a4d] text-white" : "border-slate-200 bg-white hover:border-[#21579f]"
                 }`}
               >

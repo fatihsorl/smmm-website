@@ -49,7 +49,7 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
           <IconButton icon={FiChevronRight} label="Sonraki 12 ay" onClick={() => onSelect(addMonths(month, 12))} />
         </div>
       </div>
-      <div ref={strip} className="flex snap-x gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] xl:grid xl:grid-cols-12">
+      <div ref={strip} className="flex snap-x gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] lg:grid lg:grid-cols-12">
         {months.map((value) => {
           const [year, number] = splitMonth(value);
           const all = data.clients.flatMap((client) => obligationsOf(client, value, data.marks, data.official));
@@ -63,7 +63,7 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
               data-selected={selected}
               aria-current={selected ? "date" : undefined}
               onClick={() => onSelect(value)}
-              className={`relative flex min-h-32 w-28 shrink-0 snap-center flex-col rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 xl:w-auto ${
+              className={`relative flex min-h-32 w-28 shrink-0 snap-center flex-col rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 lg:px-1.5 xl:px-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 lg:w-auto ${
                 selected ? "text-white" : "bg-slate-50 text-slate-800 hover:bg-[#21579f]/10"
               }`}
             >
