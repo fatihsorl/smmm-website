@@ -68,8 +68,8 @@ export default function TopicHero() {
       id="hero"
       className="bg-[linear-gradient(var(--color-soft),#ffffff_11rem)] pt-20"
     >
-      <div className="home-gutter flex flex-col gap-3 pb-6 pt-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:pb-7">
-        <h1 className="text-[1.75rem] font-bold leading-[1.1] tracking-tight text-ink text-balance lg:text-[clamp(2rem,2.9vw,2.75rem)]">
+      <div className="home-gutter flex flex-col gap-2 pb-6 pt-8 lg:flex-row lg:items-baseline lg:justify-between lg:gap-10 lg:pb-7 lg:pt-12">
+        <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink text-balance lg:text-[2rem]">
           {t("title")}
         </h1>
         <p className="max-w-[30rem] text-base text-slate-600 lg:text-[1.0625rem]">
@@ -77,7 +77,7 @@ export default function TopicHero() {
         </p>
       </div>
 
-      <div className="xl:px-[max(clamp(20px,4.5vw,72px),calc((100%-1240px)/2))]">
+      <div className="xl:px-[max(clamp(20px,4.5vw,72px),calc((100%-var(--page-width))/2))]">
         <ul className="@container flex flex-col gap-1 lg:h-[clamp(430px,61svh,640px)] lg:flex-row xl:overflow-hidden xl:rounded-lg">
           {topics.map((topic, index) => {
             const isActive = index === active;

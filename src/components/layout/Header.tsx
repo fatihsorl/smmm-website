@@ -219,7 +219,7 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
     <header className="pointer-events-none fixed left-0 right-0 top-0 z-[100]">
       <div className="w-full">
         <div
-          className={`pointer-events-auto relative z-[101] mx-3 mt-3 flex h-16 items-center justify-between rounded-full bg-white pl-4 pr-2.5 transition-shadow duration-300 lg:mx-[max(clamp(20px,4.5vw,72px),calc((100%-1240px)/2))] lg:pl-6 lg:pr-3 ${
+          className={`pointer-events-auto relative z-[101] mx-3 mt-3 flex h-16 items-center justify-between rounded-full bg-white pl-4 pr-2.5 transition-shadow duration-300 lg:mx-[max(clamp(20px,4.5vw,72px),calc((100%-var(--page-width))/2))] lg:pl-6 lg:pr-3 ${
             isScrolled
               ? "shadow-[0_8px_30px_#16191d29]"
               : "shadow-[0_4px_20px_#16191d17]"

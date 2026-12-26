@@ -4,6 +4,8 @@
   --color-primary: #21579f;
   /* Logodaki mavi: düğmeler ve vurgular */
   --color-deep: #205090;
+  /* Büyük ekranda içeriğin en fazla genişliği */
+  --page-width: 1560px;
   /* Logodaki siyah: yazılar; açık gri: bölüm zeminleri */
   --color-ink: #16191d;
   --color-soft: #eef1f2;
@@ -82,7 +84,7 @@ section[id] {
 
 @layer utilities {
   .container {
-    max-width: 1280px;
+    max-width: calc(var(--page-width) + 40px);
     margin-left: auto;
     margin-right: auto;
     padding-left: 1rem;
@@ -195,12 +197,12 @@ section[id] {
   }
 
   /* Ana sayfa: kenardan kenara bölümler */
-  /* Üst bar, ana sayfa bölümleri ve footer aynı hizada: içerik en fazla 1240px */
+  /* Üst bar, ana sayfa bölümleri ve footer aynı hizada: içerik en fazla --page-width */
   .home-gutter,
   .home-container {
     --gutter: clamp(20px, 4.5vw, 72px);
-    padding-left: max(var(--gutter), calc((100% - 1240px) / 2));
-    padding-right: max(var(--gutter), calc((100% - 1240px) / 2));
+    padding-left: max(var(--gutter), calc((100% - var(--page-width)) / 2));
+    padding-right: max(var(--gutter), calc((100% - var(--page-width)) / 2));
   }
 
   .home-section {

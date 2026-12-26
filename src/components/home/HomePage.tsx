@@ -32,19 +32,23 @@ export default function HomePage({ taxDates, latestPosts }: HomePageProps) {
     <>
       <TopicHero />
 
-      <div className="overflow-hidden bg-white py-4 md:py-5">
-        <div className="logo-marquee-track flex w-max items-center gap-1">
-          {[...heroReferenceLogos, ...heroReferenceLogos].map((logo, index) => (
-            <ReferenceLogoItem
-              key={`${logo.src}-${index}`}
-              logo={logo}
-              width={140}
-              height={60}
-              eager
-              wrapperClassName="flex h-12 w-32 shrink-0 items-center justify-center md:h-14 md:w-36"
-              imageClassName="max-h-full w-auto max-w-[6.5rem] object-contain"
-            />
-          ))}
+      <div className="home-gutter bg-white py-4 md:py-5">
+        <div className="overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_5%,#000_95%,transparent)]">
+          <div className="logo-marquee-track flex w-max items-center gap-1">
+            {[...heroReferenceLogos, ...heroReferenceLogos].map(
+              (logo, index) => (
+                <ReferenceLogoItem
+                  key={`${logo.src}-${index}`}
+                  logo={logo}
+                  width={140}
+                  height={60}
+                  eager
+                  wrapperClassName="flex h-12 w-32 shrink-0 items-center justify-center md:h-14 md:w-36"
+                  imageClassName="max-h-full w-auto max-w-[6.5rem] object-contain"
+                />
+              ),
+            )}
+          </div>
         </div>
       </div>
 
