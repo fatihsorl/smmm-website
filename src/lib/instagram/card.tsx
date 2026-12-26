@@ -18,15 +18,41 @@ export const CARD_SIZES: Record<CardFormat, { width: number; height: number }> =
   story: { width: 1080, height: 1920 },
 };
 
-const COLORS = {
-  navyDeep: "#0a1630",
-  navy: "#12285a",
-  primary: "#21579f",
-  accent: "#5b9bf0",
-  white: "#ffffff",
-  text: "#102033",
-  muted: "#5b6b82",
-};
+/** Profilde sırayla dönen iki tema (bkz. queue.ts, themeForIndex). */
+export type CardTheme = "blue" | "white";
+
+const THEMES = {
+  blue: {
+    background: "#0a1630",
+    gradient: "linear-gradient(160deg, #0a1630 0%, #12285a 55%, #21579f 100%)",
+    title: "#ffffff",
+    text: "rgba(255,255,255,0.92)",
+    subtle: "rgba(255,255,255,0.7)",
+    footer: "rgba(255,255,255,0.78)",
+    accent: "#5b9bf0",
+    outerRing: "rgba(255,255,255,0.08)",
+    innerRing: "rgba(91,155,240,0.18)",
+    badgeText: "#ffffff",
+    badgeBackground: "rgba(91,155,240,0.18)",
+    badgeBorder: "#5b9bf0",
+    logoBorder: "#ffffff",
+  },
+  white: {
+    background: "#ffffff",
+    gradient: "linear-gradient(160deg, #ffffff 0%, #ffffff 50%, #e3ecf5 100%)",
+    title: "#0f2747",
+    text: "#3a4658",
+    subtle: "#66738a",
+    footer: "#66738a",
+    accent: "#21579f",
+    outerRing: "rgba(33,87,159,0.10)",
+    innerRing: "rgba(33,87,159,0.18)",
+    badgeText: "#21579f",
+    badgeBackground: "#edf3fa",
+    badgeBorder: "#21579f",
+    logoBorder: "#d5dfea",
+  },
+} satisfies Record<CardTheme, Record<string, string>>;
 
 const ROOT = process.cwd();
 
@@ -62,6 +88,13 @@ export function sourceLabel(source?: string) {
   return null;
 }
 
+/** Yarıda kesilmiş metni son tam cümlede bitirir. */
+export function wholeSentences(text: string) {
+  const trimmed = text.trim();
+  if (/[.!?…]$/.test(trimmed)) return trimmed;
+  return trimmed.match(/^[\s\S]*[.!?…](?=\s)/)?.[0] ?? trimmed;
+}
+
 /** Başlık uzunluğuna göre yazı boyutu: kısa başlık büyük, uzun başlık küçük. */
 function titleSize(title: string, format: CardFormat) {
   const base = format === "story" ? 84 : 76;
@@ -71,7 +104,8 @@ function titleSize(title: string, format: CardFormat) {
   return base;
 }
 
-function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
+function Card({ post, format, theme }: { post: BlogPostMeta; format: CardFormat; theme: CardTheme }) {
+  const colors = THEMES[theme];
   const { logo } = assets();
   const isStory = format === "story";
   const source = sourceLabel(post.source);
@@ -85,9 +119,9 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
         display: "flex",
         flexDirection: "column",
         fontFamily: "Inter",
-        color: COLORS.white,
-        backgroundColor: COLORS.navyDeep,
-        backgroundImage: `linear-gradient(160deg, ${COLORS.navyDeep} 0%, ${COLORS.navy} 55%, ${COLORS.primary} 100%)`,
+        color: colors.title,
+        backgroundColor: colors.background,
+        backgroundImage: colors.gradient,
         padding: isStory ? "150px 80px 140px" : "72px 80px",
         position: "relative",
       }}
@@ -101,7 +135,7 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
           width: 640,
           height: 640,
           borderRadius: 9999,
-          border: "2px solid rgba(255,255,255,0.08)",
+          border: `2px solid ${colors.outerRing}`,
           display: "flex",
         }}
       />
@@ -113,7 +147,7 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
           width: 440,
           height: 440,
           borderRadius: 9999,
-          border: "2px solid rgba(91,155,240,0.18)",
+          border: `2px solid ${colors.innerRing}`,
           display: "flex",
         }}
       />
@@ -127,7 +161,8 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
               width: 92,
               height: 92,
               borderRadius: 22,
-              backgroundColor: COLORS.white,
+              backgroundColor: "#ffffff",
+              border: `2px solid ${colors.logoBorder}`,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -139,7 +174,7 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
             <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -0.5 }}>
               Soral Danışmanlık
             </div>
-            <div style={{ fontSize: 24, fontWeight: 500, color: "rgba(255,255,255,0.7)" }}>
+            <div style={{ fontSize: 24, fontWeight: 500, color: colors.subtle }}>
               Mali Müşavirlik
             </div>
           </div>
@@ -149,8 +184,9 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
             display: "flex",
             padding: "12px 24px",
             borderRadius: 9999,
-            backgroundColor: "rgba(91,155,240,0.18)",
-            border: `2px solid ${COLORS.accent}`,
+            color: colors.badgeText,
+            backgroundColor: colors.badgeBackground,
+            border: `2px solid ${colors.badgeBorder}`,
             fontSize: 24,
             fontWeight: 700,
             letterSpacing: 2,
@@ -171,7 +207,7 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
           gap: isStory ? 52 : 40,
         }}
       >
-        <div style={{ display: "flex", width: 120, height: 10, borderRadius: 9999, backgroundColor: COLORS.accent }} />
+        <div style={{ display: "flex", width: 120, height: 10, borderRadius: 9999, backgroundColor: colors.accent }} />
         <div
           style={{
             display: "flex",
@@ -200,12 +236,12 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
             fontSize: isStory ? 40 : 36,
             fontWeight: 500,
             lineHeight: 1.45,
-            color: "rgba(255,255,255,0.92)",
+            color: colors.text,
           }}
         >
-          {post.hook ?? post.description}
+          {wholeSentences(post.hook ?? post.description)}
         </div>
-        <div style={{ display: "flex", fontSize: isStory ? 32 : 29, fontWeight: 700, color: COLORS.accent }}>
+        <div style={{ display: "flex", fontSize: isStory ? 32 : 29, fontWeight: 700, color: colors.accent }}>
           Ayrıntılar blog yazısında →
         </div>
       </div>
@@ -218,11 +254,11 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
           alignItems: "flex-end",
           fontSize: 25,
           fontWeight: 500,
-          color: "rgba(255,255,255,0.78)",
+          color: colors.footer,
         }}
       >
         <div style={{ display: "flex" }}>{source ? `Kaynak: ${source}` : "Genel bilgilendirme"}</div>
-        <div style={{ display: "flex", fontWeight: 700, color: COLORS.white }}>
+        <div style={{ display: "flex", fontWeight: 700, color: colors.title }}>
           soraldanismanlik.com/blog
         </div>
       </div>
@@ -230,9 +266,9 @@ function Card({ post, format }: { post: BlogPostMeta; format: CardFormat }) {
   );
 }
 
-export async function renderCardJpeg(post: BlogPostMeta, format: CardFormat) {
+export async function renderCardJpeg(post: BlogPostMeta, format: CardFormat, theme: CardTheme = "blue") {
   const { width, height } = CARD_SIZES[format];
-  const png = await new ImageResponse(<Card post={post} format={format} />, {
+  const png = await new ImageResponse(<Card post={post} format={format} theme={theme} />, {
     width,
     height,
     fonts: assets().fonts,

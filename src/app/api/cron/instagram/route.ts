@@ -2,14 +2,23 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { readBlogMarkdown } from "@/lib/autoblog/github";
 import { getAllPosts, parsePost, type BlogPostMeta } from "@/lib/blog";
 import {
+  countFeedPosts,
   findInstagramChannel,
   listSharedPosts,
   publishNow,
   uploadJpeg,
   type BufferChannel,
 } from "@/lib/instagram/buffer";
-import { renderCardJpeg } from "@/lib/instagram/card";
-import { buildCaption, isShared, MAX_AGE_DAYS, pickNextPost, sharedToday } from "@/lib/instagram/queue";
+import { renderCardJpeg, type CardTheme } from "@/lib/instagram/card";
+import {
+  buildCaption,
+  isShared,
+  MAX_AGE_DAYS,
+  pickNextPost,
+  sharedToday,
+  THEME_START,
+  themeForIndex,
+} from "@/lib/instagram/queue";
 
 /**
  * Blog yazılarını Buffer üzerinden Instagram'da gönderi olarak paylaşır.
@@ -35,11 +44,21 @@ function recentShares(channel: BufferChannel) {
   return listSharedPosts(channel, new Date(Date.now() - (MAX_AGE_DAYS + 2) * 86_400_000));
 }
 
-async function sharePost(channel: BufferChannel, post: BlogPostMeta) {
-  const bytes = new Uint8Array(await renderCardJpeg(post, "post"));
+/** Sıradaki gönderinin renk sırası. Sayılamazsa paylaşım yine de yapılır. */
+async function nextThemeIndex(channel: BufferChannel) {
+  try {
+    return await countFeedPosts(channel, THEME_START);
+  } catch (error) {
+    console.error("[instagram] renk sırası okunamadı:", messageOf(error));
+    return 0;
+  }
+}
+
+async function sharePost(channel: BufferChannel, post: BlogPostMeta, theme: CardTheme) {
+  const bytes = new Uint8Array(await renderCardJpeg(post, "post", theme));
   const assetId = await uploadJpeg(channel, bytes.buffer, "post.jpg");
   const postId = await publishNow(channel, "post", buildCaption(post), assetId, post.title);
-  return { slug: post.slug, postId };
+  return { slug: post.slug, theme, postId };
 }
 
 /** Az önce commit'lenen yazılar; deploy beklenmeden GitHub'dan okunur. */
@@ -47,6 +66,7 @@ async function shareFresh(slugs: string[]) {
   try {
     const channel = await findInstagramChannel();
     const shared = await recentShares(channel);
+    let index = await nextThemeIndex(channel);
     for (const slug of slugs) {
       try {
         const { meta } = parsePost(slug, await readBlogMarkdown(slug));
@@ -54,7 +74,9 @@ async function shareFresh(slugs: string[]) {
           console.log("[instagram] atlandı:", slug);
           continue;
         }
-        console.log("[instagram] paylaşıldı:", JSON.stringify(await sharePost(channel, meta)));
+        const result = await sharePost(channel, meta, themeForIndex(index));
+        index += 1;
+        console.log("[instagram] paylaşıldı:", JSON.stringify(result));
       } catch (error) {
         console.error("[instagram]", slug, messageOf(error));
       }
@@ -92,6 +114,7 @@ export async function GET(request: NextRequest) {
         channel: channel.name,
         sharedToday: sharedToday(posts, shared),
         slug: post?.slug ?? null,
+        theme: themeForIndex(await nextThemeIndex(channel)),
         caption: post ? buildCaption(post) : null,
       });
     }
@@ -101,7 +124,8 @@ export async function GET(request: NextRequest) {
     if (!post) {
       return NextResponse.json({ shared: false, reason: "Paylaşılacak yeni yazı yok" });
     }
-    return NextResponse.json({ shared: true, ...(await sharePost(channel, post)) });
+    const theme = themeForIndex(await nextThemeIndex(channel));
+    return NextResponse.json({ shared: true, ...(await sharePost(channel, post, theme)) });
   } catch (error) {
     const message = messageOf(error);
     console.error("[instagram]", message);

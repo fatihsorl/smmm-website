@@ -133,6 +133,44 @@ export async function listSharedPosts(channel: BufferChannel, since: Date): Prom
   return shared;
 }
 
+/** `since` tarihinden beri paylaşılan gönderi sayısı; reels, hikâye ve hatalılar sayılmaz. */
+export async function countFeedPosts(channel: BufferChannel, since: Date): Promise<number> {
+  let count = 0;
+  let after: string | null = null;
+
+  do {
+    const data: {
+      posts: {
+        pageInfo: { endCursor: string | null; hasNextPage: boolean };
+        edges: { node: { status: PostDelivery["status"]; metadata: { type?: string } | null } }[] | null;
+      };
+    } = await graphql(
+      `query FeedPosts($after: String, $input: PostsInput!) {
+        posts(after: $after, first: 100, input: $input) {
+          pageInfo { endCursor hasNextPage }
+          edges { node { status metadata { ... on InstagramPostMetadata { type } } } }
+        }
+      }`,
+      {
+        after,
+        input: {
+          organizationId: channel.organizationId,
+          filter: { channelIds: [channel.id], createdAt: { start: since.toISOString() } },
+        },
+      },
+    );
+    count += (data.posts.edges ?? []).filter(
+      ({ node }) =>
+        (node.status === "sent" || node.status === "sending") &&
+        node.metadata?.type !== "story" &&
+        node.metadata?.type !== "reel",
+    ).length;
+    after = data.posts.pageInfo.hasNextPage ? data.posts.pageInfo.endCursor : null;
+  } while (after);
+
+  return count;
+}
+
 export interface PostDelivery {
   id: string;
   text: string;

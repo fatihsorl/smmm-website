@@ -2,9 +2,21 @@ import type { BlogPostMeta } from "@/lib/blog";
 import { formatPostDate } from "@/lib/blog";
 import { localeUrl } from "@/lib/seo";
 import type { SharedPost } from "./buffer";
+import type { CardTheme } from "./card";
 
 /** Bundan eski yazılar Instagram'a gönderilmez. */
 export const MAX_AGE_DAYS = 14;
+
+/** Renk sırası bu andan sonraki gönderilerle başlar; öncekilerin hepsi mavi. */
+export const THEME_START = new Date("2026-12-27T00:00:00Z");
+
+/** Profilde bir satır üç gönderi; iki satır beyaz, iki satır mavi. */
+const POSTS_PER_THEME = 6;
+
+/** THEME_START sonrasındaki `index`. (0'dan başlar) gönderinin rengi. */
+export function themeForIndex(index: number): CardTheme {
+  return Math.floor(index / POSTS_PER_THEME) % 2 === 0 ? "white" : "blue";
+}
 
 export function postUrl(slug: string) {
   return localeUrl("tr", `/blog/${slug}`);
