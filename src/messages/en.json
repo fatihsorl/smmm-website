@@ -134,7 +134,7 @@
     },
     "certified": {
       "title": "Certified and Licensed",
-      "description": "All our services are provided with CPA license. We offer legal compliance guarantee."
+      "description": "All our services are provided under an SMMM (CPA) licence and in line with professional regulations."
     },
     "cta": {
       "title": "Reliable Financial Consulting",
@@ -183,7 +183,6 @@
     "formDescription": "When you fill out the form, your message will be sent to info@soraldanismanlik.com.",
     "mapTitle": "Our Office Location",
     "openInMaps": "Open in Google Maps",
-    "loadMap": "Show Interactive Map",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
     "form": {
       "nameLabel": "Full Name *",
@@ -210,8 +209,7 @@
     "menu": "Menu",
     "contact": "Contact",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
-    "copyright": "All rights reserved.",
-    "siteCredit": "This site was built by Fatih Soral."
+    "copyright": "All rights reserved."
   },
   "expertise": {
     "title": "Our Areas of Expertise",
@@ -296,5 +294,48 @@
       "experience": "With our experience serving businesses in the software and technology sector, we offer reliable and scalable financial solutions aligned with the sector's rapidly changing needs.",
       "goal": "Our goal is to simplify financial processes for technology-focused businesses, support growth decisions with accurate data, and be a trusted long-term financial partner."
     }
+  },
+  "about": {
+    "title": "About us",
+    "p1": "For 28+ years, Soral Consulting has handled the financial affairs of businesses, from company formation and monthly returns to payroll and financial reporting.",
+    "p2": "We work in the maritime, manufacturing and software sectors. We follow changes in legislation and explain the ones that affect businesses in plain language.",
+    "role": "Certified Public Accountant (SMMM)"
+  },
+  "home": {
+    "title": "What can we help you with?",
+    "subtitle": "For 28+ years we have handled the bookkeeping and tax affairs of businesses.",
+    "topics": {
+      "company": {
+        "title": "I want to set up a company",
+        "text": "We can guide you through the process or handle every step on your behalf.",
+        "link": "About company formation"
+      },
+      "accounting": {
+        "title": "I need someone to do my accounting",
+        "text": "We take care of your statutory books and tax returns from start to finish.",
+        "link": "About accounting services"
+      },
+      "payroll": {
+        "title": "I need payroll for my employees",
+        "text": "We prepare staff payroll every month, in line with the regulations.",
+        "link": "About payroll services"
+      },
+      "tax": {
+        "title": "I need advice on tax",
+        "text": "We follow changes in legislation and explain the ones that affect you.",
+        "link": "About tax advisory"
+      },
+      "incentives": {
+        "title": "Which incentives can I use?",
+        "text": "We look for incentives that fit your business and follow up the application.",
+        "link": "About incentive tracking"
+      }
+    },
+    "sectorsTitle": "Sectors we work in",
+    "contactTitle": "Get in touch",
+    "contactForm": "Contact form",
+    "whatsapp": "Write on WhatsApp",
+    "serviceLink": "Learn more",
+    "callUs": "Call us"
   }
 }

@@ -45,7 +45,7 @@ export const expertiseSectors: ExpertiseSector[] = [
     slug: "uretim",
     translationKey: "production",
     image:
-      "https://images.unsplash.com/photo-1565793298595-6a879b1d9492?auto=format&fit=crop&w=1800&q=80",
+      "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=1800&q=80",
     logoIds: productionLogoIds,
     logos: getReferenceLogos(productionLogoIds),
   },

@@ -134,7 +134,7 @@
     },
     "certified": {
       "title": "Sertifikalı ve Lisanslı",
-      "description": "Tüm hizmetlerimiz SMMM lisansı ile verilmektedir. Yasal uyumluluk garantisi sunuyoruz."
+      "description": "Tüm hizmetlerimiz SMMM ruhsatı ile, meslek mevzuatına uygun olarak verilmektedir."
     },
     "cta": {
       "title": "Güvenilir Mali Danışmanlık",
@@ -183,7 +183,6 @@
     "formDescription": "Formu doldurduğunuzda mesajınız info@soraldanismanlik.com adresine iletilir.",
     "mapTitle": "Ofis Konumumuz",
     "openInMaps": "Google Maps'te Aç",
-    "loadMap": "İnteraktif Haritayı Göster",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
     "form": {
       "nameLabel": "Ad Soyad *",
@@ -210,8 +209,7 @@
     "menu": "Menü",
     "contact": "İletişim",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
-    "copyright": "Tüm hakları saklıdır.",
-    "siteCredit": "Bu site Fatih Soral tarafından hazırlanmıştır."
+    "copyright": "Tüm hakları saklıdır."
   },
   "expertise": {
     "title": "Uzmanlık Alanlarımız",
@@ -296,5 +294,48 @@
       "experience": "Yazılım ve teknoloji sektöründe faaliyet gösteren işletmelere sunduğumuz hizmetlerden edindiğimiz deneyimle, sektörün hızlı değişen ihtiyaçlarına uygun, güvenilir ve ölçeklenebilir mali çözümler sunuyoruz.",
       "goal": "Amacımız, teknoloji odaklı işletmelerin finansal süreçlerini sadeleştirmek, doğru verilerle büyüme kararları almasını desteklemek ve uzun vadeli güvenilir bir mali çözüm ortağı olmaktır."
     }
+  },
+  "about": {
+    "title": "Hakkımızda",
+    "p1": "Soral Danışmanlık olarak 28+ yıldır şirket kuruluşundan aylık beyannamelere, bordrodan finansal raporlamaya kadar işletmelerin mali işlerini yürütüyoruz.",
+    "p2": "Denizcilik, üretim ve yazılım sektörlerinde çalışıyoruz. Mevzuattaki değişiklikleri takip ediyor, işletmeleri ilgilendirenleri blogumuzda sade bir dille anlatıyoruz.",
+    "role": "Serbest Muhasebeci Mali Müşavir"
+  },
+  "home": {
+    "title": "Size hangi konuda yardımcı olalım?",
+    "subtitle": "28+ yıldır işletmelerin muhasebe ve vergi işlerini yürütüyoruz.",
+    "topics": {
+      "company": {
+        "title": "Şirket kurmak istiyorum",
+        "text": "İsterseniz yol gösteriyoruz, isterseniz bütün işlemleri sizin yerinize yapıyoruz.",
+        "link": "Şirket açılışı hakkında bilgi alın"
+      },
+      "accounting": {
+        "title": "Muhasebemi tutacak birini arıyorum",
+        "text": "Yasal defterlerinizi ve beyannamelerinizi baştan sona biz yürütüyoruz.",
+        "link": "Muhasebe hizmetleri hakkında bilgi alın"
+      },
+      "payroll": {
+        "title": "Çalışanlarımın bordrosu hazırlansın",
+        "text": "Personel bordrolarını her ay düzenli ve mevzuata uygun hazırlıyoruz.",
+        "link": "Bordrolama hakkında bilgi alın"
+      },
+      "tax": {
+        "title": "Vergi konusunda danışmak istiyorum",
+        "text": "Mevzuattaki değişiklikleri takip ediyor, sizi ilgilendirenleri anlatıyoruz.",
+        "link": "Vergi danışmanlığı hakkında bilgi alın"
+      },
+      "incentives": {
+        "title": "Hangi teşviklerden yararlanabilirim?",
+        "text": "İşletmenize uyan teşvikleri araştırıyor, başvurusunu takip ediyoruz.",
+        "link": "Teşvik takibi hakkında bilgi alın"
+      }
+    },
+    "sectorsTitle": "Çalıştığımız sektörler",
+    "contactTitle": "Bize ulaşın",
+    "contactForm": "İletişim formu",
+    "whatsapp": "WhatsApp'tan yazın",
+    "serviceLink": "Detaylı bilgi alın",
+    "callUs": "Bizi arayın"
   }
 }

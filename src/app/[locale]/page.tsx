@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { LatestPosts, TaxDates } from "@/components/home/CurrentInfo";
 import HomePage from "@/components/home/HomePage";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -21,6 +22,19 @@ export async function generateMetadata({
   });
 }
 
-export default function Page() {
-  return <HomePage />;
+/** Vergi takvimi güncel kalsın diye sayfa saatte bir yenilenir. */
+export const revalidate = 3600;
+
+export default async function Page({ params }: HomePageProps) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+
+  const isTurkish = locale === "tr";
+
+  return (
+    <HomePage
+      taxDates={isTurkish ? <TaxDates /> : null}
+      latestPosts={isTurkish ? <LatestPosts /> : null}
+    />
+  );
 }

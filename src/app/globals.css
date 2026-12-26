@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary: #21579f;
+  /* Logodaki mavi: düğmeler ve vurgular */
+  --color-deep: #205090;
+  /* Logodaki siyah: yazılar; açık gri: bölüm zeminleri */
+  --color-ink: #16191d;
+  --color-soft: #eef1f2;
+  /* Fotoğraf üstündeki yazıların okunması için karartma */
+  --color-shade: #10171e;
+}
+
 :root {
   --background: #f6f9ff;
   --foreground: #102033;
@@ -21,7 +32,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-site, "Inter"), sans-serif;
   /* iOS Safari scroll optimizasyonu */
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: none;
@@ -48,12 +59,12 @@ html {
 
 /* Scroll offset için - header yüksekliği kadar margin */
 section[id] {
-  scroll-margin-top: 120px;
+  scroll-margin-top: 80px;
 }
 
 @media (min-width: 768px) {
   section[id] {
-    scroll-margin-top: 160px;
+    scroll-margin-top: 80px;
   }
 }
 
@@ -168,6 +179,62 @@ section[id] {
       padding-top: 8rem;
       padding-bottom: 8rem;
     }
+  }
+
+  /* Ana sayfa bölümleri: .section'dan daha dar boşluk */
+  .section-compact {
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .section-compact {
+      padding-top: 5rem;
+      padding-bottom: 5rem;
+    }
+  }
+
+  /* Ana sayfa: kenardan kenara bölümler */
+  .home-gutter {
+    padding-left: clamp(20px, 4.5vw, 72px);
+    padding-right: clamp(20px, 4.5vw, 72px);
+  }
+
+  .home-container {
+    max-width: 1240px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .home-section {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  @media (min-width: 1024px) {
+    .home-section {
+      padding-top: 6rem;
+      padding-bottom: 6rem;
+    }
+  }
+
+  /* Bölümler arasında sert çizgi yerine yumuşak renk geçişi */
+  .home-fade-in {
+    background: linear-gradient(#ffffff 25%, var(--color-soft));
+  }
+
+  .home-fade-through {
+    background: linear-gradient(var(--color-soft), #ffffff 35%, #ffffff 65%, var(--color-soft));
+  }
+
+  .home-title {
+    font-size: clamp(1.6rem, 2.3vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
   }
 
   .glass-effect {

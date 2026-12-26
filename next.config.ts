@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   outputFileTracingIncludes: {
     "/api/admin/export": ["./src/data/templates/**/*"],
+    "/[locale]": ["./content/blog/**/*"],
     "/[locale]/blog/**": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],
     "/api/cron/sigorta": ["./src/assets/instagram/sigorta.jpg"],

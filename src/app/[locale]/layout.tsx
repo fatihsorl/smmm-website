@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import "../globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -11,9 +11,9 @@ import { notFound } from "next/navigation";
 import { SITE_URL } from "@/lib/site";
 import { hasPublishedPosts } from "@/lib/blog";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
+const archivo = Archivo({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-site",
 });
 
 export async function generateMetadata({
@@ -62,7 +62,7 @@ export default async function LocaleLayout({
   const messages = await getMessages({ locale });
 
   return (
-    <html lang={locale} className={inter.variable}>
+    <html lang={locale} className={archivo.variable}>
       <head>
         <link
           rel="apple-touch-icon"

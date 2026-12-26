@@ -134,7 +134,7 @@
     },
     "certified": {
       "title": "Certificado y Licenciado",
-      "description": "Todos nuestros servicios se proporcionan con licencia CPA. Ofrecemos garantía de cumplimiento legal."
+      "description": "Todos nuestros servicios se prestan con licencia SMMM (CPA) y conforme a la normativa profesional."
     },
     "cta": {
       "title": "Consultoría Financiera Confiable",
@@ -183,7 +183,6 @@
     "formDescription": "Al completar el formulario, su mensaje se enviará a info@soraldanismanlik.com.",
     "mapTitle": "Ubicación de la Oficina",
     "openInMaps": "Abrir en Google Maps",
-    "loadMap": "Mostrar Mapa Interactivo",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
     "form": {
       "nameLabel": "Nombre completo *",
@@ -210,8 +209,7 @@
     "menu": "Menú",
     "contact": "Contacto",
     "address": "Bağlarbaşı Mah. Bağdat Cad. Ercan İş Merkezi No:350/45 Maltepe/İstanbul",
-    "copyright": "Todos los derechos reservados.",
-    "siteCredit": "Este sitio fue desarrollado por Fatih Soral."
+    "copyright": "Todos los derechos reservados."
   },
   "expertise": {
     "title": "Nuestras Áreas de Especialización",
@@ -296,5 +294,48 @@
       "experience": "Con nuestra experiencia en empresas del sector de software y tecnología, ofrecemos soluciones financieras fiables y escalables adaptadas a las necesidades cambiantes del sector.",
       "goal": "Nuestro objetivo es simplificar los procesos financieros de las empresas tecnológicas, apoyar decisiones de crecimiento con datos precisos y ser un socio financiero de confianza a largo plazo."
     }
+  },
+  "about": {
+    "title": "Sobre nosotros",
+    "p1": "Desde hace 28+ años, Soral Consulting lleva los asuntos financieros de empresas, desde la constitución y las declaraciones mensuales hasta las nóminas y los informes financieros.",
+    "p2": "Trabajamos en los sectores marítimo, industrial y de software. Seguimos los cambios en la legislación y explicamos con sencillez los que afectan a las empresas.",
+    "role": "Contador público certificado (SMMM)"
+  },
+  "home": {
+    "title": "¿En qué podemos ayudarle?",
+    "subtitle": "Desde hace 28+ años llevamos la contabilidad y los impuestos de empresas.",
+    "topics": {
+      "company": {
+        "title": "Quiero crear una empresa",
+        "text": "Podemos orientarle o encargarnos de todos los trámites en su nombre.",
+        "link": "Sobre la constitución de empresas"
+      },
+      "accounting": {
+        "title": "Busco quien lleve mi contabilidad",
+        "text": "Nos ocupamos de sus libros legales y declaraciones de principio a fin.",
+        "link": "Sobre los servicios contables"
+      },
+      "payroll": {
+        "title": "Necesito las nóminas de mis empleados",
+        "text": "Preparamos las nóminas cada mes conforme a la normativa.",
+        "link": "Sobre las nóminas"
+      },
+      "tax": {
+        "title": "Necesito asesoría fiscal",
+        "text": "Seguimos los cambios en la legislación y le explicamos los que le afectan.",
+        "link": "Sobre la asesoría fiscal"
+      },
+      "incentives": {
+        "title": "¿Qué incentivos puedo aprovechar?",
+        "text": "Buscamos incentivos adecuados para su empresa y seguimos la solicitud.",
+        "link": "Sobre los incentivos"
+      }
+    },
+    "sectorsTitle": "Sectores en los que trabajamos",
+    "contactTitle": "Contáctenos",
+    "contactForm": "Formulario de contacto",
+    "whatsapp": "Escribir por WhatsApp",
+    "serviceLink": "Más información",
+    "callUs": "Llámenos"
   }
 }

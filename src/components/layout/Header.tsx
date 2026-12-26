@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { services } from "@/data/services";
 import { expertiseSectors } from "@/data/expertise";
+import Collapse from "@/components/Collapse";
+import { OFFICE_PHONE, WHATSAPP_URL } from "@/data/contact";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 type OpenDropdown = "services" | "expertise" | null;
@@ -40,7 +42,7 @@ function DesktopDropdownMenu({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.96 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute left-0 top-[calc(100%+0.75rem)] z-[110] min-w-[280px] origin-top overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xl"
+          className="absolute left-0 top-[calc(100%+1.5rem)] z-[110] min-w-[280px] origin-top overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xl"
         >
           <div className="divide-y divide-slate-200">{children}</div>
         </motion.div>
@@ -77,29 +79,27 @@ function DesktopDropdownItem({
   );
 }
 
-function MobileAccordion({
+/** Menü açılınca satırlar sırayla aşağıdan yukarı gelir. */
+function MobileMenuRow({
   isOpen,
+  order,
   children,
 }: {
   isOpen: boolean;
+  order: number;
   children: React.ReactNode;
 }) {
   return (
-    <AnimatePresence initial={false}>
-      {isOpen ? (
-        <motion.div
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="overflow-hidden"
-        >
-          <ul className="divide-y divide-slate-200 border-b border-slate-200 pl-1">
-            {children}
-          </ul>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <div
+      className={`transition-[opacity,translate] ease-[cubic-bezier(.2,.8,.2,1)] ${
+        isOpen
+          ? "translate-y-0 opacity-100 duration-700"
+          : "translate-y-7 opacity-0 duration-300"
+      }`}
+      style={{ transitionDelay: isOpen ? `${160 + order * 60}ms` : "0ms" }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -111,6 +111,7 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
   const t = useTranslations("navigation");
   const tExpertise = useTranslations("expertise");
   const tServiceCatalog = useTranslations("serviceCatalog");
+  const tHome = useTranslations("home");
   const locale = useLocale();
 
   useEffect(() => {
@@ -125,10 +126,31 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = isMenuOpen ? "hidden" : "";
+    if (!isMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+    // Pencere büyütülünce mobil menü gizlenir, sayfa kilitli kalmasın
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const handleResize = () => {
+      if (desktop.matches) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    desktop.addEventListener("change", handleResize);
 
     return () => {
       document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleKeyDown);
+      desktop.removeEventListener("change", handleResize);
     };
   }, [isMenuOpen]);
 
@@ -168,16 +190,39 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
   };
 
   const navTriggerClass =
-    "inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.65)] transition-colors hover:text-sky-100";
+    "inline-flex items-center gap-1.5 text-base font-medium text-ink underline-offset-[6px] hover:underline";
+
+  const burgerLine =
+    "absolute left-[13px] top-[21px] h-0.5 w-[18px] rounded-full transition-[translate,rotate,background-color] duration-[450ms] ease-[cubic-bezier(.7,0,.2,1)]";
+  const menuLinkClass =
+    "flex w-full items-center justify-between gap-4 py-3 text-left text-[clamp(1.7rem,8.4vw,3rem)] font-medium leading-[1.15] tracking-tight";
+  const mobileSections = [
+    {
+      key: "services" as const,
+      label: t("services"),
+      links: services.map((service) => ({
+        href: `/${locale}/hizmetler/${service.slug}`,
+        label: tServiceCatalog(`items.${service.slug}.title`),
+      })),
+    },
+    {
+      key: "expertise" as const,
+      label: t("expertise"),
+      links: expertiseSectors.map((sector) => ({
+        href: `/${locale}/uzmanlik/${sector.slug}`,
+        label: tExpertise(`${sector.translationKey}.navTitle`),
+      })),
+    },
+  ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 w-full z-[100] px-0 md:top-4 md:px-6">
-      <div className="mx-auto w-full md:max-w-[1280px]">
+    <header className="pointer-events-none fixed left-0 right-0 top-0 z-[100]">
+      <div className="w-full">
         <div
-          className={`relative z-[101] flex items-center justify-between px-8 py-6 transition-all duration-300 md:rounded-2xl md:px-5 md:py-4 ${
-            isScrolled || isMenuOpen
-              ? "bg-slate-950/30 shadow-2xl shadow-black/10 backdrop-blur-xl"
-              : "bg-transparent md:bg-slate-950/12 md:backdrop-blur-sm"
+          className={`pointer-events-auto relative z-[101] mx-3 mt-3 flex h-16 items-center justify-between rounded-full bg-white pl-4 pr-2.5 transition-shadow duration-300 lg:mx-[clamp(20px,4.5vw,72px)] lg:pl-6 lg:pr-3 ${
+            isScrolled
+              ? "shadow-[0_8px_30px_#16191d29]"
+              : "shadow-[0_4px_20px_#16191d17]"
           }`}
         >
           <Link
@@ -193,9 +238,9 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
                 behavior: window.innerWidth >= 768 ? "smooth" : "instant",
               });
             }}
-            className="flex items-center gap-3 select-none"
+            className="flex items-center gap-2 select-none lg:gap-3"
           >
-            <span className="w-10 h-10 md:w-11 md:h-11 rounded-xl overflow-hidden bg-white ring-1 ring-white/20 shadow-[0_18px_35px_-22px_rgba(255,255,255,0.7)]">
+            <span className="h-10 w-10 shrink-0 overflow-hidden lg:h-11 lg:w-11">
               <Image
                 src="/logo.png"
                 alt="Soral Danışmanlık SMMM Logo"
@@ -205,13 +250,13 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
                 className="w-full h-full object-cover"
               />
             </span>
-            <span className="text-base font-bold tracking-tight text-white">
+            <span className="whitespace-nowrap text-[0.9rem] font-bold tracking-tight text-ink min-[360px]:text-lg">
               Soral Danışmanlık
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-5">
+          <nav className="hidden lg:flex items-center gap-7">
             <div className="relative" data-nav-dropdown>
               <button
                 type="button"
@@ -288,204 +333,129 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
           </nav>
 
           {/* Mobile: Language Switcher + Menu Button */}
-          <div className="md:hidden flex items-center gap-3">
+          <div className="flex items-center gap-2 lg:hidden">
             <LanguageSwitcher />
             <button
-              className="rounded-full border border-white/20 bg-white/10 p-2 text-white shadow-sm focus:outline-none"
+              type="button"
+              className={`relative h-11 w-11 cursor-pointer rounded-full transition-colors duration-300 ${
+                isMenuOpen ? "bg-deep" : "bg-soft"
+              }`}
               onClick={toggleMenu}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-menu"
               aria-label={isMenuOpen ? "Menüyü kapat" : "Menüyü aç"}
             >
-              {isMenuOpen ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 6h16M4 12h16M4 18h16"
-                  />
-                </svg>
-              )}
+              <span
+                aria-hidden
+                className={`${burgerLine} ${
+                  isMenuOpen
+                    ? "translate-y-0 rotate-45 bg-white"
+                    : "-translate-y-[3.5px] bg-ink"
+                }`}
+              />
+              <span
+                aria-hidden
+                className={`${burgerLine} ${
+                  isMenuOpen
+                    ? "translate-y-0 -rotate-45 bg-white"
+                    : "translate-y-[3.5px] bg-ink"
+                }`}
+              />
             </button>
           </div>
         </div>
 
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              key="mobile-menu"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
-              className="fixed inset-0 z-[90] overflow-y-auto bg-white md:hidden"
-            >
-              <nav className="flex min-h-full flex-col gap-4 px-8 pb-10 pt-28">
-                <motion.div
-                  initial={{ opacity: 0, x: -24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.12, duration: 0.28 }}
+        {/* Menü, düğmenin bulunduğu noktadan daire şeklinde açılır */}
+        <div
+          id="mobile-menu"
+          inert={!isMenuOpen}
+          className={`pointer-events-auto fixed inset-0 z-[90] flex flex-col justify-between gap-10 overflow-y-auto overscroll-contain bg-soft px-7 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-28 text-ink transition-[clip-path,visibility] duration-[600ms] ease-[cubic-bezier(.7,0,.2,1)] lg:hidden ${
+            isMenuOpen
+              ? "visible [clip-path:circle(150vmax_at_calc(100%-44px)_44px)]"
+              : "invisible [clip-path:circle(0px_at_calc(100%-44px)_44px)]"
+          }`}
+        >
+          <nav>
+            {mobileSections.map((section, index) => (
+              <MobileMenuRow
+                key={section.key}
+                isOpen={isMenuOpen}
+                order={index}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleMobileSection(section.key)}
+                  className={`cursor-pointer ${menuLinkClass}`}
+                  aria-expanded={mobileSection === section.key}
+                  aria-controls={`mobile-${section.key}`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleMobileSection("services")}
-                    className="flex w-full items-center justify-between border-b border-slate-200 pb-3 text-xl text-slate-950 transition-colors hover:text-primary"
-                    aria-expanded={mobileSection === "services"}
-                  >
-                    {t("services")}
-                    <ChevronIcon
-                      className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                        mobileSection === "services" ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <MobileAccordion isOpen={mobileSection === "services"}>
-                    {services.map((service, index) => (
-                      <motion.li
-                        key={service.slug}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{
-                          delay: index * 0.03,
-                          duration: 0.2,
-                          ease: "easeOut",
-                        }}
-                      >
+                  {section.label}
+                  <ChevronIcon
+                    className={`h-6 w-6 shrink-0 text-deep transition-transform duration-500 ${
+                      mobileSection === section.key ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                <Collapse
+                  id={`mobile-${section.key}`}
+                  open={mobileSection === section.key}
+                >
+                  <ul className="pb-4">
+                    {section.links.map((link) => (
+                      <li key={link.href}>
                         <Link
-                          href={`/${locale}/hizmetler/${service.slug}`}
+                          href={link.href}
                           onClick={closeMenu}
-                          className="block py-3 text-base text-slate-600 transition-colors hover:text-primary"
+                          className="block py-2.5 text-lg text-slate-700 transition-colors hover:text-deep"
                         >
-                          {tServiceCatalog(`items.${service.slug}.title`)}
+                          {link.label}
                         </Link>
-                      </motion.li>
+                      </li>
                     ))}
-                  </MobileAccordion>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, x: -24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.18, duration: 0.28 }}
+                  </ul>
+                </Collapse>
+              </MobileMenuRow>
+            ))}
+            {showBlog ? (
+              <MobileMenuRow isOpen={isMenuOpen} order={2}>
+                <Link
+                  href="/tr/blog"
+                  onClick={closeMenu}
+                  className={menuLinkClass}
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleMobileSection("expertise")}
-                    className="flex w-full items-center justify-between border-b border-slate-200 pb-3 text-xl text-slate-950 transition-colors hover:text-primary"
-                    aria-expanded={mobileSection === "expertise"}
-                  >
-                    {t("expertise")}
-                    <ChevronIcon
-                      className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                        mobileSection === "expertise" ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  <MobileAccordion isOpen={mobileSection === "expertise"}>
-                    {expertiseSectors.map((sector, index) => (
-                      <motion.li
-                        key={sector.slug}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{
-                          delay: index * 0.04,
-                          duration: 0.2,
-                          ease: "easeOut",
-                        }}
-                      >
-                        <Link
-                          href={`/${locale}/uzmanlik/${sector.slug}`}
-                          onClick={closeMenu}
-                          className="block py-3 text-base text-slate-600 transition-colors hover:text-primary"
-                        >
-                          {tExpertise(`${sector.translationKey}.navTitle`)}
-                        </Link>
-                      </motion.li>
-                    ))}
-                  </MobileAccordion>
-                </motion.div>
-
-                {showBlog ? (
-                  <motion.div
-                    initial={{ opacity: 0, x: -24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.21, duration: 0.28 }}
-                  >
-                    <Link
-                      href="/tr/blog"
-                      onClick={closeMenu}
-                      className="flex w-full items-center justify-between border-b border-slate-200 pb-3 text-xl text-slate-950 transition-colors hover:text-primary"
-                    >
-                      {t("blog")}
-                      <svg
-                        aria-hidden="true"
-                        className="h-5 w-5 shrink-0 text-slate-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2.2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M9 5l7 7-7 7"
-                        />
-                      </svg>
-                    </Link>
-                  </motion.div>
-                ) : null}
-
-                <motion.div
-                  initial={{ opacity: 0, x: -24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.24, duration: 0.28 }}
-                >
-                  <Link
-                    href={`/${locale}/iletisim`}
-                    onClick={closeMenu}
-                    className="flex w-full items-center justify-between border-b border-slate-200 pb-3 text-xl text-slate-950 transition-colors hover:text-primary"
-                  >
-                    {t("contact")}
-                    <svg
-                      aria-hidden="true"
-                      className="h-5 w-5 shrink-0 text-slate-400"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </Link>
-                </motion.div>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  {t("blog")}
+                </Link>
+              </MobileMenuRow>
+            ) : null}
+            <MobileMenuRow isOpen={isMenuOpen} order={3}>
+              <Link
+                href={`/${locale}/iletisim`}
+                onClick={closeMenu}
+                className={menuLinkClass}
+              >
+                {t("contact")}
+              </Link>
+            </MobileMenuRow>
+          </nav>
+          <MobileMenuRow isOpen={isMenuOpen} order={5}>
+            <div className="-mx-3 grid grid-cols-2 gap-2.5 text-center text-[0.95rem] font-bold text-white">
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center rounded-full bg-[#0f7a43] px-2 py-4 leading-tight"
+              >
+                {tHome("whatsapp")}
+              </a>
+              <a
+                href={`tel:+${OFFICE_PHONE}`}
+                className="flex items-center justify-center rounded-full bg-deep px-2 py-4 leading-tight"
+              >
+                {tHome("callUs")}
+              </a>
+            </div>
+          </MobileMenuRow>
+        </div>
       </div>
     </header>
   );

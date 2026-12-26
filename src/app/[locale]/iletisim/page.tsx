@@ -193,7 +193,6 @@ export default async function ContactPage({ params }: ContactPageProps) {
         locale={locale}
         title={tContact("mapTitle")}
         openInMapsLabel={tContact("openInMaps")}
-        loadMapLabel={tContact("loadMap")}
       />
     </article>
   );

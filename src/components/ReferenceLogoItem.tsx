@@ -7,6 +7,8 @@ type ReferenceLogoItemProps = {
   height?: number;
   wrapperClassName?: string;
   imageClassName?: string;
+  /** Akan şeritte logolar ekrana boş girmesin diye hemen yüklenir. */
+  eager?: boolean;
 };
 
 export default function ReferenceLogoItem({
@@ -15,6 +17,7 @@ export default function ReferenceLogoItem({
   height = 64,
   wrapperClassName = "",
   imageClassName = "max-h-full w-auto max-w-full object-contain",
+  eager = false,
 }: ReferenceLogoItemProps) {
   const image = (
     <Image
@@ -23,6 +26,7 @@ export default function ReferenceLogoItem({
       width={width}
       height={height}
       className={imageClassName}
+      loading={eager ? "eager" : "lazy"}
     />
   );
 

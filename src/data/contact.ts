@@ -12,19 +12,6 @@ export const OFFICE_PHONE = "905330318228";
 
 export const WHATSAPP_URL = `https://wa.me/${OFFICE_PHONE}`;
 
-export function getOfficeStaticMapUrl() {
-  const { lat, lng } = OFFICE_COORDINATES;
-
-  const params = new URLSearchParams({
-    center: `${lat},${lng}`,
-    zoom: "17",
-    size: "1280x640",
-    markers: `${lat},${lng},red`,
-  });
-
-  return `https://staticmap.openstreetmap.de/staticmap.php?${params.toString()}`;
-}
-
 export function getOfficeMapEmbedUrl(locale = "tr") {
   const { lat, lng } = OFFICE_COORDINATES;
 
