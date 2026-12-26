@@ -7,7 +7,7 @@ import { FiMail } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf } from "@/lib/masraf-store";
 import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
-import MailFoot from "@/components/yonetim/MailFoot";
+import MailPreview from "@/components/yonetim/MailPreview";
 import { saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
 import { isEmail, reminderMail, type CariSettings } from "@/lib/office/cari";
@@ -230,7 +230,7 @@ function SendForm({ rows, settings, blocked, onDone, onClose, onFail }: FormProp
           <TextAreaField label="Mail metni" rows={12} maxLength={8000} value={mail.body} onChange={(event) => change({ body: event.target.value })} />
           {settings.paymentInfo ? <SwitchField label="Ödeme bilgisi eklensin" checked={mail.payment} onChange={(payment) => change({ payment })} /> : null}
         </fieldset>
-        <div className="rounded-xl bg-slate-50 p-4 empty:hidden"><MailFoot settings={settings} payment={mail.payment} /></div>
+        <MailPreview mail={mail} settings={settings} payment={mail.payment} />
         {blocked ? <Alert tone="warn">{blocked}</Alert> : null}
         {error ? <Alert tone="err">{sent.length ? `${sent.length} mail gönderildi, ${left.length} kaldı. ` : ""}{error}</Alert> : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

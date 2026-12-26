@@ -1,7 +1,7 @@
 import { db } from "@/lib/masraf/server";
 import { getTransporter } from "@/lib/mail";
 import {
-  composeMail, DEFAULT_MAIL, isDue, isEmail, reminderMail, statementOf, withFee,
+  composeMail, DEFAULT_MAIL, isDue, isEmail, reminderMail, SAMPLE, statementOf, withFee,
   type Account, type CariData, type CariSettings, type Entry, type Fee, type MailText, type Reminder,
 } from "@/lib/office/cari";
 import type { OfficeClient } from "@/lib/office/types";
@@ -50,8 +50,7 @@ export async function sendTest(settings: CariSettings) {
   if (!transporter) {
     return "Sitenin e-posta hesabı tanımlı değil.";
   }
-  const sample = { unpaid: ["Ekim 2026", "Kasım 2026"], lateAmount: 1_000_000 };
-  const mail = composeMail(reminderMail({ name: "Örnek Mükellef Ltd. Şti.", fullName: "" }, sample, settings), settings, settings.payment);
+  const mail = composeMail(reminderMail(SAMPLE.client, SAMPLE.statement, settings), settings, settings.payment);
   try {
     await transporter.sendMail({ from: sender(), to: process.env.SMTP_USER, ...mail, subject: `Deneme: ${mail.subject}` });
     return null;

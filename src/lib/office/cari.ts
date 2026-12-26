@@ -57,6 +57,8 @@ export type Statement = {
   /** Bu aydan önce ödenmemiş kaç aylık ücret var; yarım ödenen ay yarım sayılır. */
   lateMonths: number;
   unpaid: string[];
+  /** Geciken borçlar ve kalan tutarları; toplamı lateAmount eder. */
+  debts: Array<{ label: string; amount: number }>;
   /** Tablo hücreleri: ay (2026-10), yıl (e-Defter) ya da "acilis" için yazılan ve kalan tutar. */
   cells: Record<string, { amount: number; rest: number }>;
   lines: Line[];
@@ -125,7 +127,7 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
 
   let lateAmount = 0;
   let lateMonths = 0;
-  const unpaid: string[] = [];
+  const debts: Statement["debts"] = [];
   const cells: Statement["cells"] = {};
   for (const charge of charges) {
     const rest = rests.get(charge) ?? 0;
@@ -134,7 +136,7 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
       continue;
     }
     lateAmount += rest;
-    unpaid.push(charge.month ? monthLabel(charge.month) : charge.label);
+    debts.push({ label: charge.month ? monthLabel(charge.month) : charge.label, amount: rest });
     if (charge.month) {
       // Eski ayda yalnızca kalan tutar yazılmış olabilir; o da yarım ay sayılsın.
       lateMonths += rest / Math.max(charge.amount, feeAt(account.fees, charge.month));
@@ -151,7 +153,7 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((line) => ({ ...line, balance: (balance += line.debit - line.credit) }));
-  return { balance, charged, paid, lateAmount, lateMonths, unpaid, cells, lines };
+  return { balance, charged, paid, lateAmount, lateMonths, unpaid: debts.map((debt) => debt.label), debts, cells, lines };
 }
 
 export const isEmail = (value: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
@@ -175,7 +177,7 @@ export const DEFAULT_MAIL = {
     "",
     "{borçlar}",
     "",
-    "Geciken tutar: {tutar}",
+    "Geciken toplam tutar: {tutar}",
     "",
     "Ödemeyi yaptıysanız bu mesajı dikkate almayın, dekontu bu e-postayı yanıtlayarak iletebilirsiniz.",
   ].join("\n"),
@@ -206,10 +208,10 @@ export function settingsProblem({ subject, body }: MailText) {
 }
 
 /** Hazır metni mükellefin borcuyla doldurur. */
-export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "unpaid" | "lateAmount">, settings: MailText): MailText {
+export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "debts" | "lateAmount">, settings: MailText): MailText {
   const values: Record<string, string> = {
     unvan: client.fullName || client.name,
-    "borçlar": statement.unpaid.map((label) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}`).join("\n"),
+    "borçlar": statement.debts.map(({ label, amount }) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}: ${formatAmount(amount)}`).join("\n"),
     tutar: formatAmount(statement.lateAmount),
   };
   const fill = (text: string) => text.replace(PLACES, (whole, name: string) => values[placeOf(name)] ?? whole);
@@ -237,6 +239,60 @@ const LOGO = "https://www.soraldanismanlik.com/logo.png";
 const toHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "<br>");
 
+const AMOUNT = String.raw`(-?\d[\d.]*(?:,\d{1,2})?\s*TL)`;
+const DEBT_LINE = new RegExp(String.raw`^-\s*(.+?):\s*${AMOUNT}$`);
+const TOTAL_LINE = new RegExp(String.raw`^([^-].*?):\s*${AMOUNT}$`);
+
+/**
+ * "- Ekim 2026: 5.000,00 TL" gibi alt alta satırlar mailde tablo olur, hemen ardından gelen toplam satırı tablonun sonuna yazılır.
+ * Metinden okunduğu için elle eklenen, silinen ya da değiştirilen borç da tabloya geçer.
+ */
+function bodyHtml(body: string) {
+  const lines = body.split("\n").map((line) => line.trimEnd());
+  const parts: string[] = [];
+  let text: string[] = [];
+  const flush = () => {
+    const paragraph = text.join("\n").trim();
+    if (paragraph) {
+      parts.push(`<p style="margin:0 0 20px">${toHtml(paragraph)}</p>`);
+    }
+    text = [];
+  };
+  const row = (label: string, amount: string, tag: string, style: string) =>
+    `<tr><${tag} align="left" style="padding:8px 12px;text-align:left;${style}">${toHtml(label)}</${tag}><${tag} align="right" style="padding:8px 12px;text-align:right;white-space:nowrap;${style}">${toHtml(amount)}</${tag}></tr>`;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!DEBT_LINE.test(lines[index])) {
+      text.push(lines[index]);
+      continue;
+    }
+    flush();
+    const rows = [row("Borç", "Tutar", "th", "background:#112955;color:#ffffff;font-weight:bold")];
+    for (let debt = DEBT_LINE.exec(lines[index]); debt; debt = DEBT_LINE.exec(lines[index] ?? "")) {
+      rows.push(row(debt[1], debt[2], "td", "border-bottom:1px solid #cbd5e1"));
+      index += 1;
+    }
+    let next = index;
+    while (lines[next] === "") {
+      next += 1;
+    }
+    const total = TOTAL_LINE.exec(lines[next] ?? "");
+    if (total) {
+      rows.push(row(total[1], total[2], "td", "background:#eef2f8;color:#112955;font-weight:bold"));
+      index = next + 1;
+    }
+    parts.push(`<table cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:480px;margin:0 0 20px;border:1px solid #cbd5e1;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#1e293b">${rows.join("")}</table>`);
+    index -= 1;
+  }
+  flush();
+  return parts.join("");
+}
+
+/** Ayarlardaki önizleme ve deneme maili bu uydurma borçla doldurulur. */
+export const SAMPLE = {
+  client: { name: "Örnek Mükellef Ltd. Şti.", fullName: "" },
+  statement: { debts: [{ label: "2026 e-Defter ücreti", amount: 500_000 }, { label: "Ekim 2026", amount: 500_000 }, { label: "Kasım 2026", amount: 500_000 }], lateAmount: 1_500_000 },
+};
+
 /** Gönderilecek mail: metin, istenirse ödeme bilgisi, en altta logolu imza. */
 export function composeMail({ subject, body }: MailText, settings: CariSettings, payment: boolean) {
   const paymentInfo = payment ? settings.paymentInfo.trim() : "";
@@ -246,7 +302,7 @@ export function composeMail({ subject, body }: MailText, settings: CariSettings,
     text: [body, paymentInfo && `Ödeme bilgisi:\n${paymentInfo}`, signature && `${CLOSING}\n\n${signature}`].filter(Boolean).join("\n\n"),
     html: [
       '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1e293b">',
-      `<p style="margin:0 0 20px">${toHtml(body)}</p>`,
+      bodyHtml(body),
       paymentInfo && `<p style="margin:0 0 20px"><strong>Ödeme bilgisi</strong><br>${toHtml(paymentInfo)}</p>`,
       signature && [
         `<p style="margin:0 0 20px">${CLOSING}</p>`,

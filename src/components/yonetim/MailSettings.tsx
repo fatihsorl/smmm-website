@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { FiSend } from "react-icons/fi";
 import { Alert, Button, Card, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
-import MailFoot from "@/components/yonetim/MailFoot";
+import MailPreview from "@/components/yonetim/MailPreview";
 import { saveCariSettings, sendTestMail } from "@/components/yonetim/store";
 import { useCari, useSubmit, type Row } from "@/components/yonetim/use-cari";
-import { DEFAULT_MAIL, isDue, settingsProblem, type CariData, type CariSettings } from "@/lib/office/cari";
+import { DEFAULT_MAIL, isDue, reminderMail, SAMPLE, settingsProblem, type CariData, type CariSettings } from "@/lib/office/cari";
 import type { OfficeData } from "@/lib/office/types";
 
 type Props = { data: OfficeData; onNotice: (message: string) => void; onFail: (cause: unknown) => void };
@@ -65,7 +65,7 @@ function MailForm({ cari, due, onSaved, onNotice, onFail }: Omit<Props, "data"> 
         </div>
         <TextField label="Konu" placeholder="Mailin konusu" required maxLength={150} {...text("subject")} />
         <div>
-          <TextAreaField label="Mail metni" required rows={12} maxLength={4000} hint="{unvan}, {borçlar} ve {tutar} yazan yerlere her mükellefin kendi bilgisi gelir." {...text("body")} />
+          <TextAreaField label="Mail metni" required rows={12} maxLength={4000} hint="{unvan}, {borçlar} ve {tutar} yazan yerlere her mükellefin kendi bilgisi gelir. Borçlar mailde tablo olur." {...text("body")} />
           {original ? null : (
             <button type="button" onClick={() => set({ subject: DEFAULT_MAIL.subject, body: DEFAULT_MAIL.body })} className="mt-1 min-h-10 text-sm font-medium text-[#21579f] hover:underline">
               Hazır metne dön
@@ -77,10 +77,7 @@ function MailForm({ cari, due, onSaved, onNotice, onFail }: Omit<Props, "data"> 
           <SwitchField label="Ödeme bilgisi maillere eklensin" hint="Elle gönderirken her mailde ayrıca seçebilirsiniz." checked={form.payment} onChange={(payment) => set({ payment })} />
         </div>
         <TextAreaField label="İmza" hint="İlk satır büyük ve kalın yazılır." optional rows={8} maxLength={800} placeholder="Ad, unvan ve iletişim bilgileri" {...text("signature")} />
-        <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">Mailin altı böyle görünür</p>
-          <div className="rounded-xl bg-slate-50 p-4"><MailFoot settings={form} payment={form.payment} /></div>
-        </div>
+        <MailPreview mail={reminderMail(SAMPLE.client, SAMPLE.statement, form)} settings={form} payment={form.payment} />
         {problem ? <Alert tone="warn">{problem}</Alert> : null}
         {saving.error || testing.error ? <Alert tone="err">{saving.error || testing.error}</Alert> : null}
         <div className="flex flex-col gap-2 sm:flex-row">

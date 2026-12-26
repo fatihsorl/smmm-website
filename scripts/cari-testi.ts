@@ -78,8 +78,11 @@ assert.equal(due([], client.email, false), false);
 const one = run([entry("odeme", "2026-12-05", 100_001)]);
 assert.equal(isDue(client, account, one, [], "2026-12-26"), false, "iki aydan azsa gitmez");
 const settings = { ...DEFAULT_MAIL, auto: false, paymentInfo: "TR00 ÖRNEK", payment: true };
-assert.match(reminderMail(client, run(), settings).body, /^Sayın Deneme Ltd\. Şti\.,[^]*Geciken tutar: 3\.000,00 TL/);
-assert.match(reminderMail(client, run([], { opening: 5_000 }), settings).body, /- Önceki dönemden kalan borç\n- Eylül 2026/);
+assert.match(reminderMail(client, run(), settings).body, /^Sayın Deneme Ltd\. Şti\.,[^]*- Eylül 2026: 1\.000,00 TL\n[^]*Geciken toplam tutar: 3\.000,00 TL/);
+assert.match(reminderMail(client, run([], { opening: 5_000 }), settings).body, /- Önceki dönemden kalan borç: 50,00 TL\n- Eylül 2026/);
+s = run([entry("odeme", "2026-12-05", 150_000)], { opening: 5_000, ledgers: { "2026": 300_000 } });
+assert.deepEqual(s.debts.map((debt) => debt.amount), [300_000, 55_000, 100_000], "yarım ödenen ayın kalanı yazılır");
+assert.equal(s.debts.reduce((total, debt) => total + debt.amount, 0), s.lateAmount, "satırların toplamı geciken tutardır");
 assert.equal(reminderMail({ name: "A {tutar} $& B", fullName: "" }, run(), { subject: "{ UNVAN }", body: "x" }).subject, "A {tutar} $& B", "addaki işaretler metni bozmaz");
 assert.equal(settingsProblem(settings), "");
 assert.match(settingsProblem({ subject: "a", body: "Borç {tutr}" }), /\{tutr\} tanınmıyor/);
@@ -90,6 +93,10 @@ assert.ok(mail.html.includes("Bir &lt;b&gt;<br>İki") && mail.html.includes("<im
 assert.deepEqual(signatureLines("AD\n\nCad. No: 3\nTel: 1"), [
   { label: "", text: "AD", gap: false }, { label: "", text: "Cad. No: 3", gap: true }, { label: "Tel:", text: "1", gap: false },
 ], "imza satırları");
+const table = composeMail({ subject: "s", body: "Merhaba\n\n- Ekim <1>: 5.000,00 TL\n- Ek: iş: 40 TL\n\nToplam: 5.040,00 TL\n\nSon söz: 3 gün" }, settings, false).html;
+assert.equal(table.split("<tr>").length - 1, 1 + 2 + 1 + 1, "başlık, iki borç, toplam ve imza satırı");
+assert.ok(table.includes(">Ekim &lt;1&gt;</td>") && table.includes(">Ek: iş</td>") && table.includes(">Toplam</td>") && table.includes(">Son söz: 3 gün</p>"));
+assert.ok(!composeMail({ subject: "s", body: "- madde\nTutar: 5 TL" }, { ...settings, signature: "" }, false).html.includes("<table"), "borç satırı yoksa tablo olmaz");
 const plain = composeMail({ subject: "s", body: "a" }, { ...settings, signature: "" }, false);
 assert.ok(plain.text === "a" && !plain.html.includes("TR00") && !plain.html.includes("<img"), "ödeme ve imza kapatılabilir");
 console.log("Cari hesap kuralları doğru.");

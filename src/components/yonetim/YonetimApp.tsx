@@ -9,7 +9,6 @@ import { PasswordField } from "@/components/panel/ui";
 import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
-import { catchInstall } from "@/components/yonetim/OfficeSettings";
 import { hasSession, login, logout, SessionExpired } from "@/components/yonetim/store";
 
 const SUBTITLE = "Yönetim paneli";
@@ -118,8 +117,6 @@ export default function YonetimApp() {
   const shown = useRef<Place | null>(null);
   const listTop = useRef(0);
   const { view, clientId } = place;
-
-  useEffect(catchInstall, []);
 
   const enter = useCallback((value: boolean) => {
     setAuthenticated(value);
