@@ -95,7 +95,7 @@ function InstallCard() {
           <dl className="mt-5 space-y-3 text-sm">
             <div>
               <dt className="font-semibold">iPhone</dt>
-              <dd className="mt-0.5 text-slate-600">Bu sayfayı Safari’de açın. Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokunun.</dd>
+              <dd className="mt-0.5 text-slate-600">Bu sayfayı Safari’de açın. Sağ alttaki üç noktaya, “Paylaş”a, sonra “Ana Ekrana Ekle”ye dokunun. Üç nokta yoksa Paylaş, alttaki yukarı oklu kare simgedir.</dd>
             </div>
             <div>
               <dt className="font-semibold">Android</dt>
