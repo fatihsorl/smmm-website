@@ -12,6 +12,7 @@ import OfficeClients from "@/components/yonetim/OfficeClients";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
 import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
+import TebligatAlert from "@/components/yonetim/TebligatAlert";
 import { loadOffice, saveMark, SessionExpired } from "@/components/yonetim/store";
 import { Alert, Button, Card, EmptyState, Modal, Spinner, Toast } from "@/components/panel/ui";
 import { isOpen, KIND_LABELS, markKey, monthLabel, type MarkStatus } from "@/lib/office/rules";
@@ -120,6 +121,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   return (
     <>
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
+      {view === "board" && !client ? <TebligatAlert onFail={fail} /> : null}
       {client ? (
         <ClientCard
           client={client}
