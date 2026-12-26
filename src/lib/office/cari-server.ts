@@ -77,7 +77,7 @@ export async function followFee(clientId: string, fee: number | null) {
 }
 
 /**
- * Yıllık e-Defter ücreti yazılınca ya da değişince bu yılın borcu da ona uyar; elle değiştirilmiş borca dokunmaz.
+ * Yıllık e-Defter ücreti yazılınca ya da değişince bu yılın borcu da aynı tutar olur; tersini tablodaki hücre kaydı yapar.
  * Eski ücreti mükellef kaydından okuduğu için o kayıttan önce çalışır.
  */
 export const followLedgerFees = (fees: Record<string, number | null>) => db()`
@@ -85,8 +85,7 @@ export const followLedgerFees = (fees: Record<string, number | null>) => db()`
   set ledgers = jsonb_strip_nulls(a.ledgers || jsonb_build_object(${isoDay(new Date()).slice(0, 4)}::text, f.value))
   from jsonb_each(${JSON.stringify(fees)}::jsonb) f join office_clients c on c.id = f.key::uuid
   where a.client_id = c.id
-    and coalesce(c.data->'ledgerFee', 'null') <> f.value
-    and coalesce(a.ledgers->${isoDay(new Date()).slice(0, 4)}::text, 'null') = coalesce(c.data->'ledgerFee', 'null')`;
+    and coalesce(c.data->'ledgerFee', 'null') <> f.value`;
 
 async function readClients() {
   const rows = await db()`select id, data from office_clients`;

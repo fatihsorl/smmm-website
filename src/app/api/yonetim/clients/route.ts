@@ -12,10 +12,15 @@ export async function POST(request: Request) {
     const { id, ...data } = client;
     // Eski ücret mükellef kaydından okunduğu için önce cari hesap güncellenir.
     await followFee(id, client.fee);
-    await followLedgerFees({ [id]: client.ledgerFee });
+    if (client.ledgerFee !== null) {
+      await followLedgerFees({ [id]: client.ledgerFee });
+    }
+    // Boş gelen e-Defter ücreti silme sayılmaz: başka cihazda açık kalmış eski sayfa yazılmış borcu silmesin. Silme cari hesaptan yapılır.
     await db()`
       insert into office_clients (id, data) values (${id}, ${JSON.stringify(data)}::jsonb)
-      on conflict (id) do update set data = excluded.data`;
+      on conflict (id) do update set data = case
+        when excluded.data->'ledgerFee' = 'null'::jsonb then excluded.data || jsonb_build_object('ledgerFee', office_clients.data->'ledgerFee')
+        else excluded.data end`;
     return NextResponse.json({ ok: true });
   });
 }

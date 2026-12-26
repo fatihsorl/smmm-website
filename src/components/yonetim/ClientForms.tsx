@@ -85,6 +85,10 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
       setError("Ücreti rakamla yazın, örneğin 8.500");
       return;
     }
+    if (client?.ledgerFee && !ledgerFee) {
+      setError("e-Defter ücretini silmek için Cari Hesap’taki e-Defter ücretleri penceresini kullanın");
+      return;
+    }
     // Yeni bilgiler seçilen aydan başlar; önceki ayların listesi değişmez.
     const history = client?.duties ?? [];
     const nextDuties = !client

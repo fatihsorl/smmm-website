@@ -26,6 +26,10 @@ export async function PUT(request: Request) {
       : month
         ? await sql`update office_accounts set past = jsonb_strip_nulls(past || ${patch}::jsonb) where client_id = ${clientId} returning 1`
         : await sql`update office_accounts set ledgers = jsonb_strip_nulls(ledgers || ${patch}::jsonb) where client_id = ${clientId} returning 1`;
+    if (saved.length && key === current.slice(0, 4)) {
+      // Bu yılın hücresi ile ücret penceresi ve mükellef kartı aynı tutarı gösterir.
+      await sql`update office_clients set data = jsonb_set(data, '{ledgerFee}', ${JSON.stringify(amount)}::jsonb) where id = ${clientId}`;
+    }
     return saved.length ? NextResponse.json({ ok: true }) : fail("Önce bu mükellefin takibini başlatın.", 404);
   });
 }

@@ -103,6 +103,10 @@ export default function OfficeCari({ data, onReload, onNotice, onFail }: {
     try {
       await saveCell(client.id, key, amount);
       setError("");
+      if (key === current.slice(0, 4)) {
+        // Bu yılın e-Defter tutarı mükellefin yıllık ücretine de yazıldı.
+        void onReload();
+      }
     } catch (cause) {
       onFail(cause);
       await load();
@@ -596,7 +600,7 @@ function LedgerFeesForm({ clients, today, onDone, onClose, onFail }: FormProps &
   }
 
   return (
-    <Modal wide title="Yıllık e-Defter ücretleri" description={`Yazdığınız ücret, tabloda ${today.slice(0, 4)} e-Defter borcu olarak da görünür. Bilmediğinizi boş bırakın.`} onClose={onClose}>
+    <Modal wide title="Yıllık e-Defter ücretleri" description={`Tablodaki ${today.slice(0, 4)} e-Defter sütunuyla aynıdır, birini değiştirince diğeri de değişir. Bilmediğinizi boş bırakın.`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
         {list.length ? (
           <ul className="overflow-hidden rounded-lg border border-slate-300">
