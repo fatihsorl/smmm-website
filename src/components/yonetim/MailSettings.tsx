@@ -76,7 +76,7 @@ function MailForm({ cari, due, onSaved, onNotice, onFail }: Omit<Props, "data"> 
           <TextAreaField label="Ödeme bilgisi" optional maxLength={500} placeholder="Banka, hesap sahibi ve IBAN" {...text("paymentInfo")} />
           <SwitchField label="Ödeme bilgisi maillere eklensin" hint="Elle gönderirken her mailde ayrıca seçebilirsiniz." checked={form.payment} onChange={(payment) => set({ payment })} />
         </div>
-        <TextAreaField label="İmza" optional rows={7} maxLength={800} placeholder="Ad, unvan ve iletişim bilgileri" {...text("signature")} />
+        <TextAreaField label="İmza" hint="İlk satır büyük ve kalın yazılır." optional rows={8} maxLength={800} placeholder="Ad, unvan ve iletişim bilgileri" {...text("signature")} />
         <div>
           <p className="mb-2 text-sm font-medium text-slate-700">Mailin altı böyle görünür</p>
           <div className="rounded-xl bg-slate-50 p-4"><MailFoot settings={form} payment={form.payment} /></div>

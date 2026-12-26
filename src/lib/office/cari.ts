@@ -180,13 +180,13 @@ export const DEFAULT_MAIL = {
     "Ödemeyi yaptıysanız bu mesajı dikkate almayın, dekontu bu e-postayı yanıtlayarak iletebilirsiniz.",
   ].join("\n"),
   signature: [
-    "Saygılarımızla,",
-    "Şükrü Soral",
-    "Serbest Muhasebeci Mali Müşavir",
-    "Soral Danışmanlık",
-    "Telefon: 0533 031 82 28",
-    "info@soraldanismanlik.com",
-    "www.soraldanismanlik.com",
+    "SORAL DANIŞMANLIK",
+    "Serbest Muhasebeci Mali Müşavirlik Hizmetleri",
+    "",
+    "Bağlarbaşı Mah. Bağdat Cad. No: 350",
+    "Kat: 4, Daire: 45, 34844 Maltepe / İstanbul",
+    "Tel: +90 533 031 82 28",
+    "E-posta: info@soraldanismanlik.com",
   ].join("\n"),
 };
 
@@ -216,7 +216,24 @@ export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statemen
   return { subject: fill(settings.subject).replace(/\s+/g, " ").trim(), body: fill(settings.body).trim() };
 }
 
-const LOGO = "https://www.soraldanismanlik.com/favicon/yonetim-192.png";
+/** Metinle imza arasında durur. */
+export const CLOSING = "Saygılarımızla,";
+
+/** İmzanın satırları: ilki başlıktır, boş satır aralık bırakır, "Tel:" gibi başlayanların adı kalın yazılır. */
+export function signatureLines(signature: string) {
+  const lines: Array<{ label: string; text: string; gap: boolean }> = [];
+  let gap = false;
+  for (const line of signature.trim().split("\n").map((item) => item.trim())) {
+    if (line) {
+      const [, label = "", text = line] = /^((?:Tel|Telefon|GSM|Cep|Faks|E-posta|Mail|Web):)\s*(.+)$/i.exec(line) ?? [];
+      lines.push({ label, text, gap });
+    }
+    gap = !line;
+  }
+  return lines;
+}
+
+const LOGO = "https://www.soraldanismanlik.com/logo.png";
 const toHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\n/g, "<br>");
 
@@ -226,16 +243,22 @@ export function composeMail({ subject, body }: MailText, settings: CariSettings,
   const signature = settings.signature.trim();
   return {
     subject,
-    text: [body, paymentInfo && `Ödeme bilgisi:\n${paymentInfo}`, signature].filter(Boolean).join("\n\n"),
+    text: [body, paymentInfo && `Ödeme bilgisi:\n${paymentInfo}`, signature && `${CLOSING}\n\n${signature}`].filter(Boolean).join("\n\n"),
     html: [
       '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1e293b">',
       `<p style="margin:0 0 20px">${toHtml(body)}</p>`,
       paymentInfo && `<p style="margin:0 0 20px"><strong>Ödeme bilgisi</strong><br>${toHtml(paymentInfo)}</p>`,
       signature && [
-        '<table role="presentation" cellpadding="0" cellspacing="0" style="border-top:1px solid #cbd5e1"><tr>',
-        `<td style="padding:16px 16px 0 0;vertical-align:top"><img src="${LOGO}" width="56" height="56" alt="Soral Danışmanlık" style="display:block;border:0"></td>`,
-        `<td style="padding:16px 0 0;vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b">${toHtml(signature)}</td>`,
-        "</tr></table>",
+        `<p style="margin:0 0 20px">${CLOSING}</p>`,
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background:#ffffff"><tr>',
+        `<td style="padding:4px 20px 4px 4px;vertical-align:middle"><img src="${LOGO}" width="80" height="80" alt="Soral Danışmanlık" style="display:block;border:0"></td>`,
+        '<td style="border-left:2px solid #112955;padding:0 8px 0 16px;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#112955">',
+        ...signatureLines(signature).map((line, index) => {
+          const style = `${index ? "" : "font-size:17px;font-weight:bold;"}${line.gap ? "padding-top:8px;" : ""}`;
+          const text = line.label ? `<strong>${toHtml(line.label)}</strong> <span style="color:#21579f">${toHtml(line.text)}</span>` : toHtml(line.text);
+          return `<div${style ? ` style="${style}"` : ""}>${text}</div>`;
+        }),
+        "</td></tr></table>",
       ].join(""),
       "</div>",
     ].filter(Boolean).join(""),
