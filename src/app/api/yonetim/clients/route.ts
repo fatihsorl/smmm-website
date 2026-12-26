@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, fail } from "@/lib/masraf/server";
-import { followFee } from "@/lib/office/cari-server";
+import { followFee, followLedgerFees } from "@/lib/office/cari-server";
 import { readClient, withOwner } from "@/lib/office/server";
 
 export async function POST(request: Request) {
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
     const { id, ...data } = client;
     // Eski ücret mükellef kaydından okunduğu için önce cari hesap güncellenir.
     await followFee(id, client.fee);
+    await followLedgerFees({ [id]: client.ledgerFee });
     await db()`
       insert into office_clients (id, data) values (${id}, ${JSON.stringify(data)}::jsonb)
       on conflict (id) do update set data = excluded.data`;

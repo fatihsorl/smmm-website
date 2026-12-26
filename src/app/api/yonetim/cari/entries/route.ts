@@ -11,7 +11,7 @@ const isDay = (value: unknown): value is string =>
 export async function POST(request: Request) {
   return withOwner(request, async () => {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    const { id, clientId, kind, date, amount } = body ?? {};
+    const { id, clientId, kind, date, amount, target = "" } = body ?? {};
     if (!isUuid(id) || !isUuid(clientId) || !["odeme", "borc"].includes(String(kind))) {
       return fail("Bilgiler eksik.", 400);
     }
@@ -21,14 +21,17 @@ export async function POST(request: Request) {
     if (!isDay(date) || date > isoDay(new Date())) {
       return fail("Tarih bugünden ileri olamaz.", 400);
     }
+    if (typeof target !== "string" || !(target === "" || (kind === "odeme" && /^20\d\d$/.test(target)))) {
+      return fail("Ödemenin ne için olduğu anlaşılamadı.", 400);
+    }
     const sql = db();
     const [account] = await sql`select 1 from office_accounts where client_id = ${clientId}`;
     if (!account) {
       return fail("Önce bu mükellefin takibini başlatın.", 404);
     }
     await sql`
-      insert into office_entries (id, client_id, kind, date, amount, note)
-      values (${id}, ${clientId}, ${kind as string}, ${date}, ${amount as number}, ${cleanText(body?.note, 200)})
+      insert into office_entries (id, client_id, kind, date, amount, note, target)
+      values (${id}, ${clientId}, ${kind as string}, ${date}, ${amount as number}, ${cleanText(body?.note, 200)}, ${target})
       on conflict (id) do nothing`;
     return NextResponse.json({ ok: true });
   });

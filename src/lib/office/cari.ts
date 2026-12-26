@@ -26,7 +26,10 @@ export type Account = {
   /** Kapalıysa bu mükellefe otomatik hatırlatma gitmez. */
   remind: boolean;
 };
-export type Entry = { id: string; clientId: string; kind: "odeme" | "borc"; date: string; amount: number; note: string };
+export type Entry = { id: string; clientId: string; kind: "odeme" | "borc"; date: string; amount: number; note: string;
+  /** Ödeme bir yılın e-Defter ücreti içinse o yıl, değilse boş. */
+  target: string;
+};
 export type Reminder = { clientId: string; day: string; amount: number; status: "gonderiliyor" | "gonderildi" | "hata"; auto: boolean };
 export type CariSettings = { auto: boolean; paymentInfo: string };
 export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings };
@@ -94,15 +97,28 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   const paid = payments.reduce((total, entry) => total + entry.amount, 0);
   const charged = charges.reduce((total, charge) => total + charge.amount, 0);
 
+  // e-Defter için alınan ödeme önce o yılı kapatır; kalanı ve diğer ödemeler aylık ücret ve eski borçtan düşer, e-Defter en sona kalır.
   let left = paid;
+  const rests = new Map(charges.map((charge) => [charge, charge.amount]));
+  const cover = (charge: Charge & { entry: Entry | null }, limit: number) => {
+    const covered = Math.min(limit, rests.get(charge) ?? 0);
+    left -= covered;
+    rests.set(charge, (rests.get(charge) ?? 0) - covered);
+  };
+  const isLedger = (charge: Charge) => charge.key.length === 4;
+  for (const charge of charges.filter(isLedger)) {
+    cover(charge, payments.reduce((total, entry) => total + (entry.target === charge.key ? entry.amount : 0), 0));
+  }
+  for (const charge of [...charges.filter((item) => !isLedger(item)), ...charges.filter(isLedger)]) {
+    cover(charge, left);
+  }
+
   let lateAmount = 0;
   let lateMonths = 0;
   const unpaid: string[] = [];
   const cells: Statement["cells"] = {};
   for (const charge of charges) {
-    const covered = Math.min(left, charge.amount);
-    left -= covered;
-    const rest = charge.amount - covered;
+    const rest = rests.get(charge) ?? 0;
     cells[charge.key] = { amount: charge.amount, rest };
     if (!rest || charge.date.slice(0, 7) >= current && !charge.opening) {
       continue;
@@ -121,7 +137,7 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   let balance = 0;
   const lines = [
     ...charges.map((charge) => ({ key: charge.key, date: charge.date, label: charge.label, debit: charge.amount, credit: 0, entry: charge.entry })),
-    ...payments.map((entry) => ({ key: entry.id, date: entry.date, label: entry.note || "Ödeme", debit: 0, credit: entry.amount, entry })),
+    ...payments.map((entry) => ({ key: entry.id, date: entry.date, label: [entry.target ? `${entry.target} e-Defter ödemesi` : "Ödeme", entry.note].filter(Boolean).join(", "), debit: 0, credit: entry.amount, entry })),
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((line) => ({ ...line, balance: (balance += line.debit - line.credit) }));

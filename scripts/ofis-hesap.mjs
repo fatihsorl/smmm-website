@@ -66,6 +66,7 @@ await sql.transaction([
     amount bigint not null check (amount > 0),
     note text not null default ''
   )`,
+  sql`alter table office_entries add column if not exists target text not null default ''`,
   sql`create table if not exists office_reminders (
     client_id uuid not null references office_clients on delete cascade,
     day date not null,

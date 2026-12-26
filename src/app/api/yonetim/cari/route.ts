@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { db, fail, isUuid } from "@/lib/masraf/server";
 import { withFee, type Fee } from "@/lib/office/cari";
-import { loadCari } from "@/lib/office/cari-server";
+import { followLedgerFees, loadCari } from "@/lib/office/cari-server";
 import { isMonth } from "@/lib/office/rules";
 import { isFee, withOwner } from "@/lib/office/server";
+import { isoDay } from "@/lib/tax-calendar";
 
 export async function GET(request: Request) {
   return withOwner(request, async () =>
@@ -20,8 +21,9 @@ export async function POST(request: Request) {
       return fail("Bilgiler eksik.", 400);
     }
     await db()`
-      insert into office_accounts (client_id, start_month, fees)
-      select id, ${startMonth}, jsonb_build_array(jsonb_build_object('from', ${startMonth}::text, 'amount', (data->>'fee')::bigint))
+      insert into office_accounts (client_id, start_month, fees, ledgers)
+      select id, ${startMonth}, jsonb_build_array(jsonb_build_object('from', ${startMonth}::text, 'amount', (data->>'fee')::bigint)),
+        jsonb_strip_nulls(jsonb_build_object(${isoDay(new Date()).slice(0, 4)}::text, data->'ledgerFee'))
       from office_clients
       where id = any(${clientIds}::uuid[]) and data->>'fee' is not null
       on conflict (client_id) do nothing`;
@@ -45,11 +47,13 @@ export async function PUT(request: Request) {
       return fail("Mükellef bulunamadı.", 404);
     }
     const fees = withFee((row.fees as Fee[] | null) ?? [], feeFrom, fee as number);
+    const ledgers = ledgerFee ? { [isoDay(new Date()).slice(0, 4)]: ledgerFee } : {};
     await sql.transaction([
-      sql`insert into office_accounts (client_id, start_month, opening, fees, remind)
-          values (${clientId}, ${startMonth}, ${opening as number}, ${JSON.stringify(fees)}::jsonb, ${remind})
+      sql`insert into office_accounts (client_id, start_month, opening, fees, remind, ledgers)
+          values (${clientId}, ${startMonth}, ${opening as number}, ${JSON.stringify(fees)}::jsonb, ${remind}, ${JSON.stringify(ledgers)}::jsonb)
           on conflict (client_id) do update set start_month = excluded.start_month, opening = excluded.opening,
             fees = excluded.fees, remind = excluded.remind`,
+      followLedgerFees({ [clientId]: ledgerFee }),
       sql`update office_clients set data = data || ${JSON.stringify({ fee, ledgerFee })}::jsonb where id = ${clientId}`,
     ]);
     return NextResponse.json({ ok: true });

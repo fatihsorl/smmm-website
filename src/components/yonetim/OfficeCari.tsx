@@ -232,7 +232,7 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
                         ))}
                         <td className={TD}>{cell(row, year, `${year} e-Defter ücreti`, client.ledgerFee ?? 0)}</td>
                         <td className={`${TD} px-2 text-right font-semibold tabular-nums ${open ? "" : "lg:sticky lg:right-[120px] lg:z-10 lg:border-l"} ${ground} ${isLate(statement) ? "text-red-700" : statement.balance <= 0 ? "text-emerald-700" : ""}`} title={statement.balance < 0 ? "Fazla ödeme" : undefined}>
-                          {statement.balance < 0 ? "+" : ""}{plain(Math.abs(statement.balance))}
+                          {plain(Math.abs(statement.balance))}{statement.balance < 0 ? <span className="block text-[11px] font-normal leading-tight">fazla ödeme</span> : null}
                         </td>
                         <td className={`${TD} ${open ? "" : "lg:sticky lg:right-0 lg:z-10"} ${ground}`}>
                           <span className="flex items-center justify-between pl-1">
@@ -515,10 +515,10 @@ function SidePanel({ client, row, pay, cari, today, onClose, onFail, onDialog, o
                     <li key={line.key} className="flex min-h-12 items-center gap-2 py-1.5 text-sm">
                       <span className="min-w-0 flex-1">
                         <span className="block break-words font-medium">{line.label}</span>
-                        <span className="block text-xs text-slate-500">{formatDate(line.date)}, bakiye {formatAmount(line.balance)}</span>
+                        <span className="block text-xs text-slate-500">{formatDate(line.date)}, {line.balance < 0 ? "fazla ödeme" : "kalan borç"} {formatAmount(Math.abs(line.balance))}</span>
                       </span>
                       <span className={`shrink-0 font-semibold tabular-nums ${line.credit ? "text-emerald-700" : ""}`}>
-                        {line.credit ? `−${formatAmount(line.credit)}` : formatAmount(line.debit)}
+                        {line.credit ? `${formatAmount(line.credit)} alındı` : formatAmount(line.debit)}
                       </span>
                       {line.entry ? <IconButton icon={FiTrash2} tone="danger" label={`${line.label} kaydını sil`} onClick={() => onDialog({ type: "delete", entry: line.entry as Entry })} /> : null}
                     </li>
@@ -607,13 +607,20 @@ function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  const [target, setTarget] = useState("");
+  const { cells, balance } = row.statement;
+  const ledgers = Object.keys(cells).filter((key) => key.length === 4 && cells[key].rest).sort();
+  // Seçilen e-Defter ödenince seçim kendiliğinden düşer.
+  const year = payment && ledgers.includes(target) ? target : "";
+  const ledgerRest = ledgers.reduce((total, key) => total + cells[key].rest, 0);
+  const owed = !payment ? 0 : year ? cells[year].rest : Math.max(0, balance - ledgerRest) || Math.max(0, balance);
   const { busy, error, setError, run } = useSubmit(onFail);
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (pay.pay) {
       setKind("odeme");
-      const input = form.current?.querySelector("input");
+      const input = form.current?.querySelector<HTMLInputElement>("input:not([type=radio])");
       input?.focus({ preventScroll: true });
       form.current?.scrollIntoView({ block: "center" });
     }
@@ -630,11 +637,12 @@ function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"
           setError("Tutarı rakamla yazın, örneğin 8.500");
           return;
         }
-        void run(() => saveEntry({ id, clientId: row.client.id, kind, date, amount: value, note: note.trim() }), () => {
+        void run(() => saveEntry({ id, clientId: row.client.id, kind, date, amount: value, note: note.trim(), target: year }), () => {
           setId(crypto.randomUUID());
           setAmount("");
           setNote("");
-          onDone(`${formatAmount(value)} ${payment ? "ödeme alındı" : "borç yazıldı"}`);
+          setTarget("");
+          onDone(`${formatAmount(value)} ${year ? "e-Defter ödemesi alındı" : payment ? "ödeme alındı" : "borç yazıldı"}`);
         });
       }}
     >
@@ -643,7 +651,21 @@ function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"
           <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)} className={`min-h-9 flex-1 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f] ${kind === value ? "bg-[#21579f] text-white" : "text-slate-600 hover:text-[#21579f]"}`}>{text}</button>
         ))}
       </div>
-      <TextField label="Tutar" required placeholder={payment && row.statement.balance > 0 ? toText(row.statement.balance) : "0,00"} suffix="TL" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+      {payment ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium">Ödeme ne için?</legend>
+          <div className="overflow-hidden rounded-lg border border-slate-300">
+            {["", ...new Set([...ledgers, today.slice(0, 4)])].map((key) => (
+              <label key={key} className={`flex min-h-10 items-center gap-3 border-b border-slate-200 px-3 text-sm last:border-b-0 ${key === year ? "bg-[#21579f]/10 font-medium" : key && !ledgers.includes(key) ? "text-slate-500" : "cursor-pointer hover:bg-[#21579f]/5"}`}>
+                <input type="radio" name="hedef" disabled={Boolean(key) && !ledgers.includes(key)} checked={key === year} onChange={() => { setTarget(key); setAmount(key ? toText(cells[key].rest) : ""); }} className="h-4 w-4 accent-[#21579f]" />
+                <span className="flex-1">{key ? `${key} e-Defter ücreti` : "Muhasebe ücreti"}</span>
+                {key ? <span className="tabular-nums">{ledgers.includes(key) ? plain(cells[key].rest) : cells[key] ? "Ödendi" : "Ücreti yazılmamış"}</span> : null}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+      <TextField label="Tutar" required placeholder={toText(owed) || "0,00"} suffix="TL" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
       <TextField label="Tarih" type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
       <TextField label={payment ? "Not" : "Açıklama"} optional={payment} required={!payment} maxLength={200} placeholder={payment ? "Örneğin havale, elden" : "Örneğin kurumlar beyannamesi ücreti"} value={note} onChange={(event) => setNote(event.target.value)} />
       {error ? <Alert tone="err">{error}</Alert> : null}
@@ -679,7 +701,7 @@ function LedgerFeesForm({ clients, today, onDone, onClose, onFail }: FormProps &
   }
 
   return (
-    <Modal wide title="Yıllık e-Defter ücretleri" description="Yılda bir alınan ücreti mükellefin yanına yazın, bilmediğinizi boş bırakın." onClose={onClose}>
+    <Modal wide title="Yıllık e-Defter ücretleri" description={`Yazdığınız ücret, tabloda ${today.slice(0, 4)} e-Defter borcu olarak da görünür. Bilmediğinizi boş bırakın.`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
         {list.length ? (
           <ul className="overflow-hidden rounded-lg border border-slate-300">

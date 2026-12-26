@@ -11,7 +11,7 @@ export async function loadCari(): Promise<CariData> {
   const sql = db();
   const [accounts, entries, reminders, [settings]] = await Promise.all([
     sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts`,
-    sql`select id, client_id, kind, date::text as date, amount, note from office_entries order by date, id`,
+    sql`select id, client_id, kind, date::text as date, amount, note, target from office_entries order by date, id`,
     sql`select client_id, day::text as day, amount, status, auto from office_reminders order by day desc`,
     sql`select auto, payment_info from office_cari_settings`,
   ]);
@@ -21,7 +21,7 @@ export async function loadCari(): Promise<CariData> {
       past: row.past as Record<string, number>, ledgers: row.ledgers as Record<string, number>, fees: row.fees as Fee[], remind: row.remind,
     })),
     entries: entries.map((row): Entry => ({
-      id: row.id, clientId: row.client_id, kind: row.kind, date: row.date, amount: Number(row.amount), note: row.note,
+      id: row.id, clientId: row.client_id, kind: row.kind, date: row.date, amount: Number(row.amount), note: row.note, target: row.target,
     })),
     reminders: reminders.map((row): Reminder => ({
       clientId: row.client_id, day: row.day, amount: Number(row.amount), status: row.status, auto: row.auto,
@@ -46,6 +46,18 @@ export async function followFee(clientId: string, fee: number | null) {
   const fees = withFee(row.fees as Fee[], isoDay(new Date()).slice(0, 7), fee ?? 0);
   await sql`update office_accounts set fees = ${JSON.stringify(fees)}::jsonb where client_id = ${clientId}`;
 }
+
+/**
+ * Yıllık e-Defter ücreti yazılınca ya da değişince bu yılın borcu da ona uyar; elle değiştirilmiş borca dokunmaz.
+ * Eski ücreti mükellef kaydından okuduğu için o kayıttan önce çalışır.
+ */
+export const followLedgerFees = (fees: Record<string, number | null>) => db()`
+  update office_accounts a
+  set ledgers = jsonb_strip_nulls(a.ledgers || jsonb_build_object(${isoDay(new Date()).slice(0, 4)}::text, f.value))
+  from jsonb_each(${JSON.stringify(fees)}::jsonb) f join office_clients c on c.id = f.key::uuid
+  where a.client_id = c.id
+    and coalesce(c.data->'ledgerFee', 'null') <> f.value
+    and coalesce(a.ledgers->${isoDay(new Date()).slice(0, 4)}::text, 'null') = coalesce(c.data->'ledgerFee', 'null')`;
 
 async function readClients() {
   const rows = await db()`select id, data from office_clients`;
