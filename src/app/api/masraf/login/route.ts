@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/request-origin";
 import { cleanText, db, fail, passwordMatches, startSession } from "@/lib/masraf/server";
 
 const MAX_FAILS = 10;

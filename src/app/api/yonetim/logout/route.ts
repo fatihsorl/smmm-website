@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/request-origin";
 import { fail } from "@/lib/masraf/server";
 import { endOwnerSession } from "@/lib/office/server";
 

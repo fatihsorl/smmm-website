@@ -1,15 +1,17 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
-import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiUsers } from "react-icons/fi";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiUpload, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { PasswordField } from "@/components/panel/ui";
+import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
+import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
-import { hasSession, login, logout } from "@/components/yonetim/store";
+import { hasSession, login, logout, SessionExpired } from "@/components/yonetim/store";
 
-const SUBTITLE = "Beyanname takip paneli";
+const SUBTITLE = "Yönetim paneli";
 
 const NAV_ITEMS = [
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare },
@@ -17,6 +19,8 @@ const NAV_ITEMS = [
   { key: "receipts" as const, label: "E-SMM", icon: FiFileText },
   { key: "cari" as const, label: "Cari Hesap", icon: FiCreditCard },
   { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail },
+  { key: "upload" as const, label: "Fatura yükle", icon: FiUpload },
+  { key: "compare" as const, label: "Excel karşılaştır", icon: FiRepeat },
   { key: "vault" as const, label: "Şifreler", icon: FiKey },
   { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
 ];
@@ -91,56 +95,114 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
   );
 }
 
+type Place = { view: OfficeView; clientId: string | null };
+const START: Place = { view: "board", clientId: null };
+
+/** Bulunulan yer adreste durur (#clients/kimlik); sayfa yenilense de aynı yer açılır, geri tuşu panelde kalır. */
+function readPlace(): Place {
+  const [key, clientId] = window.location.hash.slice(1).split("/");
+  const item = NAV_ITEMS.find((entry) => entry.key === key);
+  return item ? { view: item.key, clientId: clientId || null } : START;
+}
+const hashOf = ({ view, clientId }: Place) => `#${view}${clientId ? `/${clientId}` : ""}`;
+
 export default function YonetimApp() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  /** Oturum düşünce de fatura sayfaları arkada durur; okunmuş fişler kaybolmaz. Çıkışta silinir. */
+  const [started, setStarted] = useState(false);
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<OfficeView>("board");
-  const [clientId, setClientId] = useState<string | null>(null);
+  const [place, setPlace] = useState<Place>(START);
+  const shown = useRef<Place | null>(null);
+  const listTop = useRef(0);
+  const { view, clientId } = place;
+
+  const enter = useCallback((value: boolean) => {
+    setAuthenticated(value);
+    if (value) {
+      setStarted(true);
+    }
+  }, []);
 
   useEffect(() => {
-    hasSession().then(setAuthenticated, (cause) => {
+    const follow = () => setPlace(readPlace());
+    follow();
+    window.addEventListener("popstate", follow);
+    hasSession().then(enter, (cause) => {
       setNotice(messageOf(cause));
       setAuthenticated(false);
     });
-  }, []);
+    return () => window.removeEventListener("popstate", follow);
+  }, [enter]);
 
-  const leave = useCallback((message: string) => {
-    setNotice(message);
-    setClientId(null);
-    setView("board");
+  // Karttan dönünce liste kalınan satırda açılır; başka bölüme geçince baştan başlar.
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = place;
+    if (before && hashOf(before) !== hashOf(place)) {
+      const back = before.view === place.view && before.clientId && !place.clientId;
+      window.scrollTo({ top: back ? listTop.current : 0, behavior: "instant" });
+    }
+  }, [place]);
+
+  function go(next: Place) {
+    if (hashOf(next) === hashOf(place)) {
+      return;
+    }
+    if (next.clientId && !clientId) {
+      listTop.current = window.scrollY;
+    }
+    setPlace(next);
+    window.history.pushState(null, "", hashOf(next));
+  }
+
+  const expire = useCallback(() => {
+    setNotice("Oturum süresi doldu, tekrar giriş yapın.");
     setAuthenticated(false);
   }, []);
-  const expire = useCallback(() => leave("Oturum süresi doldu, tekrar giriş yapın."), [leave]);
+  const failInvoice = useCallback((cause: unknown) => {
+    if (cause instanceof SessionExpired) {
+      expire();
+    }
+  }, [expire]);
+
+  async function leave() {
+    const message = await logout().then(() => "", messageOf);
+    setNotice(message);
+    setStarted(false);
+    setAuthenticated(false);
+    setPlace(START);
+    window.history.replaceState(null, "", window.location.pathname);
+  }
 
   if (authenticated === null) {
     return <PanelLoading />;
   }
-  if (!authenticated) {
-    return <Login notice={notice} onDone={() => setAuthenticated(true)} />;
-  }
   return (
-    <PanelShell
-      subtitle={SUBTITLE}
-      items={NAV_ITEMS}
-      active={view}
-      // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
-      pageKey="office"
-      rail
-      onSelect={(next) => {
-        setClientId(null);
-        setView(next);
-      }}
-      onLogout={() => void logout().then(() => leave(""), (cause) => leave(messageOf(cause)))}
-    >
-      <OfficeApp
-        view={view}
-        clientId={clientId}
-        onClient={(id) => {
-          setClientId(id);
-          window.scrollTo({ top: 0 });
-        }}
-        onExpired={expire}
-      />
-    </PanelShell>
+    <>
+      {authenticated ? null : <Login notice={notice} onDone={() => enter(true)} />}
+      {started ? (
+        <div hidden={!authenticated}>
+          <PanelShell
+            subtitle={SUBTITLE}
+            items={NAV_ITEMS}
+            active={view}
+            // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
+            pageKey="office"
+            rail
+            onSelect={(next) => go({ view: next, clientId: null })}
+            onLogout={() => void leave()}
+          >
+            <div hidden={view === "upload" || view === "compare"}>
+              {authenticated ? (
+                <OfficeApp view={view} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
+              ) : null}
+            </div>
+            {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}
+            <div hidden={view !== "upload"}><InvoiceUpload onFail={failInvoice} /></div>
+            <div hidden={view !== "compare"}><InvoiceCompare onFail={failInvoice} /></div>
+          </PanelShell>
+        </div>
+      ) : null}
+    </>
   );
 }

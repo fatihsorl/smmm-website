@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Panellerin (/admin, /masraf ve /yonetim) ortak tasarım seti. Yeni bir panel ekranı yazarken
+ * Panellerin (/masraf ve /yonetim) ortak tasarım seti. Yeni bir panel ekranı yazarken
  * renk, köşe ve boşlukları elle vermek yerine buradaki bileşenleri kullanın.
  */
 import { animate, AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion";

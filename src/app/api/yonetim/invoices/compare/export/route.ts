@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest, isAllowedOrigin } from "@/lib/admin-auth";
+import { withOwner } from "@/lib/office/server";
 import { buildCompareWorkbook, type CompareResult } from "@/lib/invoice-compare";
 
 export const runtime = "nodejs";
@@ -12,15 +12,9 @@ function stamp() {
   return `${y}${m}${d}`;
 }
 
-export async function POST(request: Request) {
-  if (!isAllowedOrigin(request)) {
-    return NextResponse.json({ message: "Geçersiz istek." }, { status: 403 });
-  }
+export const POST = (request: Request) => withOwner(request, () => handle(request));
 
-  if (!(await isAdminRequest())) {
-    return NextResponse.json({ message: "Oturum gerekli." }, { status: 401 });
-  }
-
+async function handle(request: Request) {
   const body = (await request.json()) as { result?: CompareResult };
   if (!body.result) {
     return NextResponse.json({ message: "Aktarılacak karşılaştırma sonucu yok." }, { status: 400 });

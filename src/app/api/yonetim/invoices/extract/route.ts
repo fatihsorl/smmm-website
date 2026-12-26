@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest, isAllowedOrigin } from "@/lib/admin-auth";
+import { withOwner } from "@/lib/office/server";
 import { extractInvoiceBatch, type UploadedInvoice } from "@/lib/invoice-extract";
 
 export const runtime = "nodejs";
@@ -29,15 +29,9 @@ function mimeFromName(filename: string, fallback: string) {
   return fallback;
 }
 
-export async function POST(request: Request) {
-  if (!isAllowedOrigin(request)) {
-    return NextResponse.json({ message: "Geçersiz istek." }, { status: 403 });
-  }
+export const POST = (request: Request) => withOwner(request, () => handle(request));
 
-  if (!(await isAdminRequest())) {
-    return NextResponse.json({ message: "Oturum gerekli." }, { status: 401 });
-  }
-
+async function handle(request: Request) {
   const formData = await request.formData();
   const files = formData.getAll("files");
   if (files.length === 0) {

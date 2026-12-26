@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/admin", "/masraf", "/yonetim",
-        "/api/admin", "/api/masraf", "/api/yonetim",
+        "/api/masraf", "/api/yonetim",
         "/*/admin", "/*/masraf", "/*/yonetim",
       ],
     },

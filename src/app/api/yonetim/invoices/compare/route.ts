@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest, isAllowedOrigin } from "@/lib/admin-auth";
+import { withOwner } from "@/lib/office/server";
 import { compareInvoiceSheets, parseWorkbookForCompare } from "@/lib/invoice-compare";
 
 export const runtime = "nodejs";
@@ -8,15 +8,9 @@ export const maxDuration = 60;
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = /\.(xlsx|xlsm|xls)$/i;
 
-export async function POST(request: Request) {
-  if (!isAllowedOrigin(request)) {
-    return NextResponse.json({ message: "Geçersiz istek." }, { status: 403 });
-  }
+export const POST = (request: Request) => withOwner(request, () => handle(request));
 
-  if (!(await isAdminRequest())) {
-    return NextResponse.json({ message: "Oturum gerekli." }, { status: 401 });
-  }
-
+async function handle(request: Request) {
   const formData = await request.formData();
   const fileA = formData.get("fileA");
   const fileB = formData.get("fileB");

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/request-origin";
 import { cleanText, fail, passwordMatches } from "@/lib/masraf/server";
 import { clearAttempts, ownerHash, startOwnerSession, takeAttempt } from "@/lib/office/server";
 
-/** Yalnızca müşavirin kendi şifresini kabul eder; /admin ve /masraf şifreleri burada geçmez. */
+/** Yalnızca müşavirin kendi şifresini kabul eder; /masraf şifreleri burada geçmez. */
 export async function POST(request: Request) {
   if (!isAllowedOrigin(request)) {
     return fail("Geçersiz istek.", 403);

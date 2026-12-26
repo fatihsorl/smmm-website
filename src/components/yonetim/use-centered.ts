@@ -5,11 +5,19 @@ export function useCentered<Element extends HTMLElement>(selected: string) {
   const ref = useRef<Element>(null);
   useEffect(() => {
     const strip = ref.current;
-    const item = strip?.querySelector<HTMLElement>("[data-selected=true]");
-    if (strip && item) {
-      const left = item.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
-      strip.scrollTo({ left: left - (strip.clientWidth - item.offsetWidth) / 2 });
+    if (!strip) {
+      return;
     }
+    // Gizliyken ölçülemez; şerit yeniden görününce de ortalanır.
+    const observer = new ResizeObserver(() => {
+      const item = strip.querySelector<HTMLElement>("[data-selected=true]");
+      if (item && strip.clientWidth) {
+        const left = item.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+        strip.scrollTo({ left: left - (strip.clientWidth - item.offsetWidth) / 2 });
+      }
+    });
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [selected]);
   return ref;
 }

@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Beyanname Takibi | Soral Danışmanlık",
+  title: "Yönetim Paneli | Soral Danışmanlık",
   icons: panelIcons,
   robots: { index: false, follow: false },
 };

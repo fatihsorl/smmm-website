@@ -2,7 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/request-origin";
 
 const COOKIE = "soral_masraf_session";
 const SESSION_DAYS = 30;

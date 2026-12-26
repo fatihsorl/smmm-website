@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/request-origin";
 import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
 import { CLIENT_TYPES, isMonth, type Duties } from "@/lib/office/rules";
 import { EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
@@ -73,7 +73,7 @@ export async function endOwnerSession(response: NextResponse) {
   }
 }
 
-/** Yalnızca /yonetim oturumunda çalışır; /admin ve /masraf oturumları yetmez. */
+/** Yalnızca /yonetim oturumunda çalışır; /masraf oturumu yetmez. */
 export async function withOwner(request: Request, handler: () => Promise<Response>) {
   if (!isAllowedOrigin(request)) {
     return fail("Geçersiz istek.", 403);

@@ -16,7 +16,7 @@ import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
 import { loadOffice, saveMark, SessionExpired } from "@/components/yonetim/store";
 import { Alert, Button, Card, EmptyState, Modal, Spinner, Toast } from "@/components/panel/ui";
-import { isOpen, KIND_LABELS, markKey, monthLabel, type MarkStatus } from "@/lib/office/rules";
+import { isMonth, isOpen, KIND_LABELS, markKey, monthLabel, type MarkStatus } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 
 type Dialog =
@@ -26,7 +26,10 @@ type Dialog =
   | { type: "password" }
   | ({ type: "cell" } & CellTarget);
 
-export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive";
+/** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
+const MONTH_KEY = "yonetim-ay";
+
+export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -54,7 +57,10 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
     try {
       const next = await loadOffice();
       setData(next);
-      setMonth((value) => value || next.today.slice(0, 7));
+      setMonth((value) => {
+        const saved = sessionStorage.getItem(MONTH_KEY);
+        return value || (isMonth(saved) ? saved : next.today.slice(0, 7));
+      });
       setError("");
     } catch (cause) {
       fail(cause);
@@ -69,6 +75,17 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [reload]);
+
+  const today = data?.today;
+  useEffect(() => {
+    if (month && today) {
+      if (month === today.slice(0, 7)) {
+        sessionStorage.removeItem(MONTH_KEY);
+      } else {
+        sessionStorage.setItem(MONTH_KEY, month);
+      }
+    }
+  }, [month, today]);
 
   async function mark(target: CellTarget, status: MarkStatus | null, message: string) {
     const key = markKey(target.client.id, target.month, target.kind);
@@ -137,7 +154,10 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onNotice={setNotice}
           onExpired={onExpired}
         />
-      ) : view === "board" ? (
+      ) : null}
+      {/* Kart açıkken liste arkada durur; dönünce arama, seçimler ve yer aynı kalır. */}
+      <div hidden={Boolean(client)}>
+      {view === "board" ? (
         <OfficeBoard
           data={data}
           month={month}
@@ -157,7 +177,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
         <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (
         <OfficeArchive data={data} onOpenClient={onClient} onExpired={onExpired} />
-      ) : (
+      ) : view === "clients" ? (
         <OfficeClients
           clients={data.clients}
           onOpen={onClient}
@@ -167,7 +187,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onNotice={setNotice}
           onFail={fail}
         />
-      )}
+      ) : null}
+      </div>
 
       {/* Sayfa geçiş animasyonu içindeki katmanlara takılmasın diye gövdeye çizilir. */}
       {createPortal(
@@ -187,10 +208,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
                     clients: [...current.clients.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, "tr")),
                   });
                   close();
-                  setNotice(added ? "Mükellef eklendi" : "Değişiklikler kaydedildi");
-                  if (added) {
-                    onClient(saved.id);
-                  }
+                  setNotice(added ? `${saved.name} eklendi` : "Değişiklikler kaydedildi");
                 }}
               />
             ) : null}

@@ -14,8 +14,8 @@ export default function middleware(request: NextRequest) {
   if (/^(?:\/(?:tr|en|es))?\/y(?:ö|%C3%B6)netim\/?$/i.test(pathname)) {
     return NextResponse.redirect(new URL("/yonetim", request.url));
   }
-  // Paneller çevrilmiyor; /tr/admin ve /tr/masraf gibi adresler de aynı sayfayı açar.
-  const panel = /^\/(?:tr|en|es)(\/(?:admin|masraf|yonetim))\/?$/.exec(pathname);
+  // Paneller çevrilmiyor; /tr/masraf ve /tr/yonetim gibi adresler de aynı sayfayı açar.
+  const panel = /^\/(?:tr|en|es)(\/(?:masraf|yonetim))\/?$/.exec(pathname);
   if (panel) {
     const url = request.nextUrl.clone();
     url.pathname = panel[1];

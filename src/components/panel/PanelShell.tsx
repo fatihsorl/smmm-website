@@ -141,17 +141,17 @@ export function PanelShell<Key extends string>({
             : "w-64 lg:sticky lg:top-0"
         }`}
       >
-        <div className={rail ? "px-4 py-6" : "px-6 py-6"}>
+        <div className={rail ? "px-4 py-5" : "px-6 py-6"}>
           <BrandMark subtitle={subtitle} light rail={rail} />
         </div>
-        <nav className={`flex-1 space-y-1 ${rail ? "px-3" : "px-4"}`}>
+        <nav className={`flex-1 space-y-1 ${rail ? "min-h-0 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "px-4"}`}>
           {items.map((item) => (
             <button
               key={item.key}
               type="button"
               aria-current={active === item.key ? "page" : undefined}
               onClick={() => onSelect(item.key)}
-              className={`relative flex w-full items-center gap-3 rounded-xl py-3 ${rail ? "px-3.5" : "px-4"} text-left text-sm font-medium transition-colors duration-200 ${
+              className={`relative flex w-full items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
                 active === item.key
                   ? "text-[#0f2a4d]"
                   : "text-white/70 hover:bg-white/10 hover:text-white"
@@ -169,7 +169,7 @@ export function PanelShell<Key extends string>({
             </button>
           ))}
         </nav>
-        <div className={rail ? "px-3 py-6" : "px-4 py-6"}>
+        <div className={rail ? "px-3 py-4" : "px-4 py-6"}>
           <button
             type="button"
             onClick={onLogout}

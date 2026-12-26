@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { PageHeader } from "@/components/panel/ui";
+import { postInvoices } from "@/components/yonetim/store";
 import type { CompareResult } from "@/lib/invoice-compare";
 
 function Spinner({ className = "h-5 w-5" }: { className?: string }) {
@@ -80,12 +82,12 @@ function DiffTable({ header, rows }: { header: string[]; rows: Array<{ rowNo: nu
 
   return (
     <div className="max-h-[65vh] overflow-auto">
-      <table className="w-full min-w-[600px] table-auto text-left text-sm">
+      <table className="w-full table-auto text-left text-xs xl:text-sm">
         <thead className="sticky top-0 z-10 bg-[#0f2a4d] text-white">
           <tr>
-            <th className="whitespace-nowrap px-3 py-2 font-medium">Excel satırı</th>
+            <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">Excel satırı</th>
             {columns.map((col, i) => (
-              <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">
+              <th key={i} className="px-2 py-2 font-medium [overflow-wrap:anywhere]">
                 {col}
               </th>
             ))}
@@ -98,7 +100,7 @@ function DiffTable({ header, rows }: { header: string[]; rows: Array<{ rowNo: nu
                 {row.rowNo}
               </td>
               {columns.map((_, i) => (
-                <td key={i} className="whitespace-nowrap px-3 py-2 text-slate-700">
+                <td key={i} className="px-2 py-2 text-slate-700 [overflow-wrap:anywhere]">
                   {row.cells[i] ?? ""}
                 </td>
               ))}
@@ -121,7 +123,7 @@ async function readApiJson<T>(response: Response): Promise<T> {
   }
 }
 
-export default function InvoiceCompareView() {
+export default function InvoiceCompare({ onFail }: { onFail: (cause: unknown) => void }) {
   const [fileA, setFileA] = useState<PickedFile>(null);
   const [fileB, setFileB] = useState<PickedFile>(null);
   const [comparing, setComparing] = useState(false);
@@ -145,7 +147,7 @@ export default function InvoiceCompareView() {
       const formData = new FormData();
       formData.append("fileA", fileA.file);
       formData.append("fileB", fileB.file);
-      const response = await fetch("/api/admin/compare", { method: "POST", body: formData });
+      const response = await postInvoices("/compare", formData);
       const data = await readApiJson<CompareResult & { message?: string }>(response);
       if (!response.ok) {
         throw new Error(data.message ?? "Karşılaştırma başarısız.");
@@ -157,6 +159,7 @@ export default function InvoiceCompareView() {
         `Karşılaştırma tamam: ${data.onlyInA.length} satır A'da olup B'de yok, ${data.onlyInB.length} satır B'de olup A'da yok, ${data.mismatches.length} satırda uyuşmazlık var.`,
       );
     } catch (error) {
+      onFail(error);
       setStatusTone("err");
       setStatus(error instanceof Error ? error.message : "Karşılaştırma sırasında hata oluştu.");
     } finally {
@@ -172,11 +175,7 @@ export default function InvoiceCompareView() {
     setStatusTone("info");
     setStatus("Excel hazırlanıyor...");
     try {
-      const response = await fetch("/api/admin/compare/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ result }),
-      });
+      const response = await postInvoices("/compare/export", { result });
       if (!response.ok) {
         const data = (await response.json()) as { message?: string };
         throw new Error(data.message ?? "Excel oluşturulamadı.");
@@ -194,6 +193,7 @@ export default function InvoiceCompareView() {
       setStatusTone("ok");
       setStatus("Excel indirildi.");
     } catch (error) {
+      onFail(error);
       setStatusTone("err");
       setStatus(error instanceof Error ? error.message : "Excel indirme hatası.");
     } finally {
@@ -203,13 +203,7 @@ export default function InvoiceCompareView() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Fatura karşılaştır</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          İki Excel dosyasını yükleyin, yapay zeka aralarındaki farkları bulsun ve indirilebilir bir
-          rapor oluştursun.
-        </p>
-      </div>
+      <PageHeader title="Excel karşılaştır" description="İki Excel dosyasını yükleyin, farkları bulunsun." />
 
       <div className="flex flex-col gap-4 sm:flex-row">
         <FileSlot
@@ -314,14 +308,14 @@ export default function InvoiceCompareView() {
                 <p className="px-4 py-6 text-sm text-slate-500">Uyuşmazlık bulunamadı.</p>
               ) : (
                 <div className="max-h-[65vh] overflow-auto">
-                  <table className="w-full min-w-[700px] table-auto text-left text-sm">
+                  <table className="w-full table-auto text-left text-xs xl:text-sm">
                     <thead className="sticky top-0 z-10 bg-[#0f2a4d] text-white">
                       <tr>
-                        <th className="whitespace-nowrap px-3 py-2 font-medium">A satırı</th>
-                        <th className="whitespace-nowrap px-3 py-2 font-medium">A içeriği</th>
-                        <th className="whitespace-nowrap px-3 py-2 font-medium">B satırı</th>
-                        <th className="whitespace-nowrap px-3 py-2 font-medium">B içeriği</th>
-                        <th className="whitespace-nowrap px-3 py-2 font-medium">Not</th>
+                        <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">A satırı</th>
+                        <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">A içeriği</th>
+                        <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">B satırı</th>
+                        <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">B içeriği</th>
+                        <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">Not</th>
                       </tr>
                     </thead>
                     <tbody>

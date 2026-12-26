@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   GIDER_KAYIT_ALT_TURLERI,
   GIDER_KAYIT_TURLERI,
@@ -17,23 +17,8 @@ import {
 } from "@/lib/tax-id";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
 import { AnimatePresence, motion } from "framer-motion";
-import { FiLock, FiRepeat, FiUpload } from "react-icons/fi";
-import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
-import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
-import { Alert, Button, PageHeader, PasswordField, Spinner, StatTile } from "@/components/panel/ui";
-
-type SessionState = {
-  authenticated: boolean;
-  configured: boolean;
-  visionReady: boolean;
-};
-
-type AdminView = "upload" | "compare";
-
-const NAV_ITEMS = [
-  { key: "upload" as const, label: "Fatura Yükle", icon: FiUpload },
-  { key: "compare" as const, label: "Excel Karşılaştır", icon: FiRepeat },
-];
+import { Alert, Button, PageHeader, Spinner, StatTile } from "@/components/panel/ui";
+import { postInvoices, SessionExpired } from "@/components/yonetim/store";
 
 type LocalFile = {
   id: string;
@@ -81,10 +66,7 @@ async function postExtract(files: File[]) {
       for (const file of files) {
         formData.append("files", file);
       }
-      const response = await fetch("/api/admin/extract", {
-        method: "POST",
-        body: formData,
-      });
+      const response = await postInvoices("/extract", formData);
       const data = await readApiJson<ExtractPayload>(response);
       if (!response.ok) {
         throw new Error(data.message ?? "Okuma başarısız.");
@@ -94,6 +76,9 @@ async function postExtract(files: File[]) {
       }
       return data;
     } catch (error) {
+      if (error instanceof SessionExpired) {
+        throw error;
+      }
       lastError =
         error instanceof Error ? error : new Error("Bağlantı koptu. Tekrar deneniyor.");
       await sleep(900 * (attempt + 1));
@@ -189,12 +174,8 @@ function scrollToInvoiceRow(id: string) {
   });
 }
 
-export default function AdminApp() {
+export default function InvoiceUpload({ onFail }: { onFail: (cause: unknown) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [session, setSession] = useState<SessionState | null>(null);
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [rows, setRows] = useState<InvoiceRow[]>([]);
   const [extracting, setExtracting] = useState(false);
@@ -204,23 +185,10 @@ export default function AdminApp() {
   const [dragOver, setDragOver] = useState(false);
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [scanProgress, setScanProgress] = useState({ current: 0, total: 0 });
-  const [activeView, setActiveView] = useState<AdminView>("upload");
-
-  const refreshSession = useCallback(async () => {
-    const response = await fetch("/api/admin/session", { cache: "no-store" });
-    const data = (await response.json()) as SessionState;
-    setSession(data);
-  }, []);
-
-  useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
-
-  useEffect(() => {
-    return () => {
-      files.forEach((item) => URL.revokeObjectURL(item.previewUrl));
-    };
-  }, [files]);
+  /** Önizlemeler yalnızca sayfa kapanınca bırakılır; dosya eklenince eskiler bozulmasın. */
+  const previews = useRef<LocalFile[]>([]);
+  useEffect(() => { previews.current = files; }, [files]);
+  useEffect(() => () => previews.current.forEach((item) => URL.revokeObjectURL(item.previewUrl)), []);
 
   const totals = useMemo(() => {
     return rows.reduce(
@@ -251,37 +219,6 @@ export default function AdminApp() {
         .filter((item) => item.warnings.length > 0),
     [rows, warningsById],
   );
-
-  async function handleLogin() {
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const response = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      const data = (await response.json()) as { message?: string };
-      if (!response.ok) {
-        setAuthError(data.message ?? "Giriş başarısız.");
-        return;
-      }
-      setPassword("");
-      await refreshSession();
-    } catch {
-      setAuthError("Bağlantı hatası.");
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleLogout() {
-    await fetch("/api/admin/logout", { method: "POST" });
-    setFiles([]);
-    setRows([]);
-    setStatus("");
-    await refreshSession();
-  }
 
   function addFiles(list: FileList | File[]) {
     const incoming = Array.from(list).filter(
@@ -337,6 +274,9 @@ export default function AdminApp() {
         }
         lastError = data.errors?.[0]?.message || data.message || "Boş yanıt.";
       } catch (error) {
+        if (error instanceof SessionExpired) {
+          throw error;
+        }
         lastError =
           error instanceof Error && error.message
             ? error.message
@@ -357,7 +297,11 @@ export default function AdminApp() {
       for (let index = 0; index < queue.length; index += 1) {
         const file = queue[index];
         const pageNo = index + 1;
-        const result = await readOnePage(file, pageNo, queue.length);
+        const result = await readOnePage(file, pageNo, queue.length).catch((error) => {
+          // Oturum düşerse okunanlar durur, kalan sayfalar giriş sonrası denenir.
+          setFailedFiles([...nextQueue, ...queue.slice(index)]);
+          throw error;
+        });
         if (result.rows.length) {
           collected.push(...result.rows);
           setRows([...collected]);
@@ -415,6 +359,7 @@ export default function AdminApp() {
       setScanProgress({ current: 0, total: compressed.length });
       await runExtract(compressed, false);
     } catch (error) {
+      onFail(error);
       setStatusTone("err");
       setStatus(
         error instanceof Error && error.message
@@ -437,6 +382,7 @@ export default function AdminApp() {
     try {
       await runExtract(failedFiles, true);
     } catch (error) {
+      onFail(error);
       setStatusTone("err");
       setStatus(
         error instanceof Error && error.message
@@ -459,11 +405,7 @@ export default function AdminApp() {
     setStatusTone("info");
     setStatus("Excel hazırlanıyor...");
     try {
-      const response = await fetch("/api/admin/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows }),
-      });
+      const response = await postInvoices("/export", { rows });
 
       if (!response.ok) {
         const data = (await response.json()) as { message?: string };
@@ -485,9 +427,10 @@ export default function AdminApp() {
       setStatusTone("ok");
       rememberSellers(rows);
       setStatus("Excel indirildi.");
-    } catch {
+    } catch (error) {
+      onFail(error);
       setStatusTone("err");
-      setStatus("Excel indirme hatası.");
+      setStatus(error instanceof SessionExpired ? error.message : "Excel indirme hatası.");
     } finally {
       setExporting(false);
     }
@@ -506,46 +449,10 @@ export default function AdminApp() {
   }
 
   const fieldClass =
-    "w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none transition focus:border-[#21579f] focus:ring-2 focus:ring-[#21579f]/20";
-
-  if (!session) {
-    return <PanelLoading />;
-  }
-
-  if (!session.authenticated) {
-    return (
-      <LoginScreen
-        subtitle="ÖKC fiş paneli"
-        eyebrow="Mali müşavir paneli"
-        title="Fişleri saniyeler içinde Excel’e aktarın"
-        description="ÖKC fişi ve fatura fotoğraflarını yükleyin, GİB işletme defteri şablonunu indirin."
-        formDescription="Fatura okuma paneline devam etmek için şifrenizi yazın."
-        error={session.configured ? authError : "Sunucuda ADMIN_PASSWORD tanımlı değil."}
-        busy={authBusy}
-        disabled={!session.configured}
-        onSubmit={() => void handleLogin()}
-      >
-        <PasswordField
-          label="Şifre"
-          icon={FiLock}
-          placeholder="Şifrenizi yazın"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </LoginScreen>
-    );
-  }
+    "w-full min-w-0 rounded-md border border-slate-200 bg-white px-1 py-1.5 text-xs outline-none xl:text-sm transition focus:border-[#21579f] focus:ring-2 focus:ring-[#21579f]/20";
 
   return (
-    <PanelShell
-      subtitle="ÖKC fiş paneli"
-      items={NAV_ITEMS}
-      active={activeView}
-      onSelect={setActiveView}
-      onLogout={() => void handleLogout()}
-    >
+    <>
       <AnimatePresence>
       {(extracting || exporting) && (
         <motion.div
@@ -595,16 +502,7 @@ export default function AdminApp() {
       )}
       </AnimatePresence>
 
-        {activeView === "compare" ? <InvoiceCompareView /> : null}
-        {activeView === "upload" ? (
-          <>
-        <PageHeader title="ÖKC / fatura aktarımı" description="Fotoğrafları yükleyin, GİB Excel’ini indirin." />
-
-        {!session.visionReady ? (
-          <p className="mb-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Görüntü okuma için GEMINI_API_KEY tanımlayın.
-          </p>
-        ) : null}
+        <PageHeader title="Fatura yükle" description="Fiş ve fatura fotoğraflarını yükleyin, GİB Excel’ini indirin." />
 
         <section
           onDragOver={(event) => {
@@ -727,7 +625,7 @@ export default function AdminApp() {
             {warningRows.length > 0 ? (
               <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
                 <p className="text-sm font-medium text-amber-900">
-                  {warningRows.length} satırda uyarı — tıklayınca o satıra iner
+                  {warningRows.length} satırda uyarı var, tıklayınca o satıra iner
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {warningRows.map((item) => (
@@ -736,7 +634,7 @@ export default function AdminApp() {
                       type="button"
                       onClick={() => scrollToInvoiceRow(item.row.id)}
                       className="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-[#21579f] shadow-sm ring-1 ring-amber-200 hover:bg-amber-100"
-                      title={item.warnings.join(" · ")}
+                      title={item.warnings.join(", ")}
                     >
                       {item.index + 1}. {item.row.soyadiUnvan || item.row.fisNo || "Satır"}
                       <span className="mt-0.5 block font-normal text-amber-800">
@@ -750,54 +648,34 @@ export default function AdminApp() {
 
             <section className="mt-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[1400px] table-auto text-left text-sm">
+                <table className="w-full min-w-[880px] table-fixed text-left text-xs xl:text-sm">
                   <thead className="bg-[#0f2a4d] text-white">
                     <tr>
-                      <th className="whitespace-nowrap px-2 py-3 font-medium">Uyarı</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Tarih</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Fiş No</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">VKN / TCKN</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Unvan</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Vergi D.</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">KDV %</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Matrah</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">KDV Dahil</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Gider alt türü</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium">Açıklama</th>
-                      <th className="whitespace-nowrap px-3 py-3 font-medium"></th>
+                      <th className="px-1.5 py-3 font-medium w-[108px] xl:w-32">Tarih</th>
+                      <th className="px-1.5 py-3 font-medium w-[7%]">Fiş No</th>
+                      <th className="px-1.5 py-3 font-medium w-[108px] xl:w-32">VKN / TCKN</th>
+                      <th className="px-1.5 py-3 font-medium">Unvan</th>
+                      <th className="px-1.5 py-3 font-medium w-[70px] xl:w-20">Vergi D.</th>
+                      <th className="px-1.5 py-3 font-medium w-[62px] xl:w-[72px]">KDV %</th>
+                      <th className="px-1.5 py-3 font-medium w-[9%]">Matrah</th>
+                      <th className="px-1.5 py-3 font-medium w-[8%]">KDV Dahil</th>
+                      <th className="px-1.5 py-3 font-medium w-[12%]">Gider alt türü</th>
+                      <th className="px-1.5 py-3 font-medium w-[10%]">Açıklama</th>
+                      <th className="w-10 px-1 py-3"><span className="sr-only">Sil</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => {
                       const warnings = warningsById.get(row.id) ?? [];
                       return (
+                      <Fragment key={row.id}>
                       <tr
-                        key={row.id}
                         id={`invoice-row-${row.id}`}
-                        className={`scroll-mt-28 border-t border-slate-100 align-top even:bg-slate-50/60 ${
-                          warnings.length ? "bg-amber-50/70 even:bg-amber-50/80" : ""
+                        className={`scroll-mt-28 border-t border-slate-200 align-top ${
+                          warnings.length ? "bg-amber-50/70" : ""
                         }`}
                       >
-                        <td className="min-w-[12rem] px-2 py-2">
-                          {warnings.length ? (
-                            <div>
-                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
-                                !
-                              </span>
-                              <p className="mt-1 max-w-[11rem] text-xs leading-snug text-amber-800">
-                                {warnings.join(" · ")}
-                              </p>
-                            </div>
-                          ) : (
-                            <span className="inline-block h-7 w-7" />
-                          )}
-                          {row.info ? (
-                            <p className="mt-1 max-w-[11rem] text-xs leading-snug text-slate-500">
-                              {row.info}
-                            </p>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             type="date"
                             value={row.belgeTarihi}
@@ -807,28 +685,28 @@ export default function AdminApp() {
                                 deftereKayitTarihi: event.target.value,
                               })
                             }
-                            className={`${fieldClass} w-36`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             value={row.fisNo}
                             onChange={(event) =>
                               updateRow(row.id, { fisNo: event.target.value })
                             }
-                            className={`${fieldClass} w-28`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             value={row.tcknVkn}
                             onChange={(event) =>
                               updateRow(row.id, { tcknVkn: event.target.value })
                             }
-                            className={`${fieldClass} w-32`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             value={row.soyadiUnvan}
                             onChange={(event) =>
@@ -836,10 +714,10 @@ export default function AdminApp() {
                                 soyadiUnvan: event.target.value,
                               })
                             }
-                            className={`${fieldClass} min-w-52`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             value={row.vergiDairesi}
                             onChange={(event) =>
@@ -848,10 +726,10 @@ export default function AdminApp() {
                               })
                             }
                             placeholder="Kod"
-                            className={`${fieldClass} w-24`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="min-w-[5.5rem] px-3 py-2">
+                        <td className="px-1 py-2">
                           <select
                             value={row.kdvOrani ?? ""}
                             onChange={(event) =>
@@ -862,7 +740,7 @@ export default function AdminApp() {
                                     : Number(event.target.value),
                               })
                             }
-                            className="min-w-[5.25rem] w-[5.25rem] rounded-lg border border-slate-200 bg-white px-2 py-1.5 pr-7 text-sm outline-none transition focus:border-[#21579f] focus:ring-2 focus:ring-[#21579f]/20"
+                            className={fieldClass}
                           >
                             <option value="">—</option>
                             {KDV_ORANLARI.map((rate) => (
@@ -872,7 +750,7 @@ export default function AdminApp() {
                             ))}
                           </select>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             type="number"
                             step="0.01"
@@ -885,15 +763,15 @@ export default function AdminApp() {
                                     : Number(event.target.value),
                               })
                             }
-                            className={`${fieldClass} w-28`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2 pt-3 font-medium text-slate-700">
+                        <td className="px-1.5 py-2 pt-3.5 font-medium tabular-nums text-slate-700">
                           {row.kdvDahilToplam === null
                             ? "—"
                             : money.format(row.kdvDahilToplam)}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <select
                             value={row.giderKayitAltTuru}
                             onChange={(event) => {
@@ -905,7 +783,7 @@ export default function AdminApp() {
                                 giderKayitTuru: alt?.ust ?? row.giderKayitTuru,
                               });
                             }}
-                            className={`${fieldClass} max-w-56 whitespace-nowrap`}
+                            className={fieldClass}
                           >
                             {GIDER_KAYIT_ALT_TURLERI.filter(
                               (item) =>
@@ -925,7 +803,7 @@ export default function AdminApp() {
                             }
                           </p>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <input
                             value={row.aciklama}
                             onChange={(event) =>
@@ -933,19 +811,28 @@ export default function AdminApp() {
                                 aciklama: event.target.value,
                               })
                             }
-                            className={`${fieldClass} w-44`}
+                            className={fieldClass}
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-1 py-2">
                           <button
                             type="button"
                             onClick={() => removeRow(row.id)}
-                            className="rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50"
+                            className="rounded-lg px-1 py-1.5 text-xs text-red-600 hover:bg-red-50"
                           >
                             Sil
                           </button>
                         </td>
                       </tr>
+                      {warnings.length || row.info ? (
+                        <tr className={warnings.length ? "bg-amber-50/70" : ""}>
+                          <td colSpan={11} className="px-2.5 pb-2 text-xs">
+                            {warnings.length ? <span className="font-medium text-amber-800">{warnings.join(", ")}</span> : null}
+                            {row.info ? <span className={`text-slate-500 ${warnings.length ? "ml-3" : ""}`}>{row.info}</span> : null}
+                          </td>
+                        </tr>
+                      ) : null}
+                      </Fragment>
                       );
                     })}
                   </tbody>
@@ -954,8 +841,6 @@ export default function AdminApp() {
             </section>
           </>
         ) : null}
-          </>
-        ) : null}
-    </PanelShell>
+    </>
   );
 }

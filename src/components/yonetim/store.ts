@@ -27,6 +27,20 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   throw new Error(data.message ?? "İşlem yapılamadı, tekrar deneyin.");
 }
 
+/** Fatura istekleri: dosya ya da Excel döndüğü için yanıt olduğu gibi verilir. */
+export async function postInvoices(path: string, body: FormData | object) {
+  const isForm = body instanceof FormData;
+  const response = await fetch(`/api/yonetim/invoices${path}`, {
+    method: "POST",
+    headers: isForm ? undefined : { "Content-Type": "application/json" },
+    body: isForm ? body : JSON.stringify(body),
+  });
+  if (response.status === 401) {
+    throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
+  }
+  return response;
+}
+
 export const hasSession = async () => (await call<{ authenticated: boolean }>("/session")).authenticated;
 export const login = (password: string) => call("/login", "POST", { password });
 export const logout = () => call("/logout", "POST");

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest, isAllowedOrigin } from "@/lib/admin-auth";
+import { withOwner } from "@/lib/office/server";
 import type { InvoiceRow } from "@/lib/invoice-types";
 import { buildOkcWorkbook } from "@/lib/okc-excel";
 
@@ -13,15 +13,9 @@ function stamp() {
   return `${y}${m}${d}`;
 }
 
-export async function POST(request: Request) {
-  if (!isAllowedOrigin(request)) {
-    return NextResponse.json({ message: "Geçersiz istek." }, { status: 403 });
-  }
+export const POST = (request: Request) => withOwner(request, () => handle(request));
 
-  if (!(await isAdminRequest())) {
-    return NextResponse.json({ message: "Oturum gerekli." }, { status: 401 });
-  }
-
+async function handle(request: Request) {
   const body = (await request.json()) as { rows?: InvoiceRow[] };
   const rows = body.rows ?? [];
   if (rows.length === 0) {

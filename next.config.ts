@@ -6,7 +6,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   outputFileTracingIncludes: {
-    "/api/admin/export": ["./src/data/templates/**/*"],
+    "/api/yonetim/invoices/export": ["./src/data/templates/**/*"],
     "/[locale]": ["./content/blog/**/*"],
     "/[locale]/blog/**": ["./content/blog/**/*"],
     "/sitemap.xml": ["./content/blog/**/*"],
@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/blog", destination: "/tr/blog", permanent: false },
       { source: "/blog/:slug", destination: "/tr/blog/:slug", permanent: false },
+      // Fatura paneli /yonetim içine taşındı.
+      { source: "/:locale(tr|en|es)?/admin", destination: "/yonetim", permanent: false },
     ];
   },
   images: {
