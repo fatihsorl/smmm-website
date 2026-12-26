@@ -42,6 +42,9 @@ export type Secrets = {
   sgkWorkplace: string;
 };
 
+/** at: eklendiği an. */
+export type Note = { id: string; title: string; body: string; at: string };
+
 /** Müşavirin kendi şifre defteri. */
 export type VaultSection = { title: string; rows: Array<{ label: string; value: string }> };
 

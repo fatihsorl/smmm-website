@@ -84,6 +84,12 @@ await sql.transaction([
     id int primary key check (id = 1),
     sealed text not null
   )`,
+  sql`create table if not exists office_notes (
+    id uuid primary key,
+    title text not null,
+    body text not null,
+    created_at timestamptz not null default now()
+  )`,
 ]);
 if (!file) {
   console.log("Tablolar hazır.");

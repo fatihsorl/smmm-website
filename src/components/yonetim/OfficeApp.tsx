@@ -11,6 +11,7 @@ import OfficeCari from "@/components/yonetim/OfficeCari";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
 import OfficeClients from "@/components/yonetim/OfficeClients";
 import OfficeMail from "@/components/yonetim/OfficeMail";
+import OfficeNotes from "@/components/yonetim/OfficeNotes";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
 import OfficeSettings from "@/components/yonetim/OfficeSettings";
 import OfficeVault from "@/components/yonetim/OfficeVault";
@@ -29,7 +30,7 @@ type Dialog =
 /** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
 const MONTH_KEY = "yonetim-ay";
 
-export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings";
+export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -175,6 +176,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
         <OfficeMail data={data} onReload={reload} onNotice={setNotice} onFail={fail} />
       ) : view === "vault" ? (
         <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
+      ) : view === "notes" ? (
+        <OfficeNotes onNotice={setNotice} onFail={fail} />
       ) : view === "settings" ? (
         <OfficeSettings onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (

@@ -1,6 +1,6 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
 import type { CariData, CariSettings, Entry } from "@/lib/office/cari";
-import type { ImportPreview, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
+import type { ImportPreview, Note, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
 
@@ -62,6 +62,9 @@ export const saveMark = (clientId: string, month: string, kind: Kind, status: Ma
 export const loadSecrets = (id: string) => call<Secrets>(`/clients/${id}/secrets`);
 export const loadAllSecrets = () => call<Record<string, Secrets>>("/secrets");
 export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id}/secrets`, "PUT", secrets);
+export const loadNotes = () => call<Note[]>("/notes");
+export const saveNote = (note: Note) => call("/notes", "POST", note);
+export const deleteNote = (id: string) => call(`/notes?id=${id}`, "DELETE");
 export const changePassword = (current: string, next: string) =>
   call("/password", "POST", { current, next });
 

@@ -141,10 +141,10 @@ export function PanelShell<Key extends string>({
             : "w-64 lg:sticky lg:top-0"
         }`}
       >
-        <div className={rail ? "px-4 py-5" : "px-6 py-6"}>
+        <div className={rail ? "px-4 py-4" : "px-6 py-6"}>
           <BrandMark subtitle={subtitle} light rail={rail} />
         </div>
-        <nav className={`flex-1 space-y-1 ${rail ? "min-h-0 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "px-4"}`}>
+        <nav className={`flex-1 ${rail ? "min-h-0 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "space-y-1 px-4"}`}>
           {items.map((item) => (
             <button
               key={item.key}
@@ -169,7 +169,7 @@ export function PanelShell<Key extends string>({
             </button>
           ))}
         </nav>
-        <div className={rail ? "px-3 py-4" : "px-4 py-6"}>
+        <div className={rail ? "px-3 py-3" : "px-4 py-6"}>
           <button
             type="button"
             onClick={onLogout}

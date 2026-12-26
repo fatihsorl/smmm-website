@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBookOpen, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { PasswordField } from "@/components/panel/ui";
@@ -25,6 +25,7 @@ const NAV_ITEMS = [
   { key: "vault" as const, label: "Şifreler", icon: FiKey },
   { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
   { key: "settings" as const, label: "Ayarlar", icon: FiSettings },
+  { key: "notes" as const, label: "Notlar", icon: FiBookOpen },
 ];
 
 /** Giriş ekranındaki örnek ay listesi; kutular sırayla onaylanır. */
