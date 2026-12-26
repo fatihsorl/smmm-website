@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import { FiArrowLeft, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiEdit2, FiExternalLink, FiKey, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
+import TableScroll from "@/components/panel/TableScroll";
 import { Button, buttonClass, Card, IconButton } from "@/components/panel/ui";
 import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import type { CellTarget } from "@/components/yonetim/OfficeBoard";
@@ -197,7 +198,7 @@ function YearPlan({ client, data, month, onSelect }: { client: OfficeClient; dat
         <h2 className="text-lg font-semibold">12 aylık plan</h2>
         <p className="mt-0.5 text-sm text-slate-500">{monthLabel(months[0])} ile {monthLabel(months[11])} arası. Aya dokununca o ayın listesi açılır.</p>
       </div>
-      <div className="overflow-x-auto px-3 pb-4 pt-3 sm:px-4">
+      <TableScroll className="overflow-x-auto px-3 pb-4 pt-3 sm:px-4">
         <table className="w-full min-w-[500px] border-separate border-spacing-0 text-center text-sm">
           <thead>
             <tr>
@@ -245,7 +246,7 @@ function YearPlan({ client, data, month, onSelect }: { client: OfficeClient; dat
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="border-t border-slate-100 px-5 py-3 text-sm text-slate-600 sm:px-6">
         {never.length ? `Tabi olmadıkları: ${never.map((kind) => KIND_LABELS[kind]).join(", ")}. Yanlışsa Düzenle’den açın.` : "Takip edilen bütün beyannamelere tabi."}
       </p>

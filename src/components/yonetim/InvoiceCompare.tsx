@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import TableScroll from "@/components/panel/TableScroll";
 import { PageHeader } from "@/components/panel/ui";
 import { postInvoices } from "@/components/yonetim/store";
 import type { CompareResult } from "@/lib/invoice-compare";
@@ -81,8 +82,8 @@ function DiffTable({ header, rows }: { header: string[]; rows: Array<{ rowNo: nu
     : Array.from({ length: colCount }, (_, i) => `Sütun ${i + 1}`);
 
   return (
-    <div className="max-h-[65vh] overflow-auto">
-      <table className="w-full table-auto text-left text-xs xl:text-sm">
+    <TableScroll className="max-h-[65vh] overflow-auto">
+      <table className="w-full min-w-[600px] table-auto text-left text-xs xl:text-sm">
         <thead className="sticky top-0 z-10 bg-[#0f2a4d] text-white">
           <tr>
             <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">Excel satırı</th>
@@ -108,7 +109,7 @@ function DiffTable({ header, rows }: { header: string[]; rows: Array<{ rowNo: nu
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -307,8 +308,8 @@ export default function InvoiceCompare({ onFail }: { onFail: (cause: unknown) =>
               result.mismatches.length === 0 ? (
                 <p className="px-4 py-6 text-sm text-slate-500">Uyuşmazlık bulunamadı.</p>
               ) : (
-                <div className="max-h-[65vh] overflow-auto">
-                  <table className="w-full table-auto text-left text-xs xl:text-sm">
+                <TableScroll className="max-h-[65vh] overflow-auto">
+                  <table className="w-full min-w-[600px] table-auto text-left text-xs xl:text-sm">
                     <thead className="sticky top-0 z-10 bg-[#0f2a4d] text-white">
                       <tr>
                         <th className="px-2 py-2 font-medium [overflow-wrap:anywhere]">A satırı</th>
@@ -330,7 +331,7 @@ export default function InvoiceCompare({ onFail }: { onFail: (cause: unknown) =>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               )
             ) : null}
           </section>

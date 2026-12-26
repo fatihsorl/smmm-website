@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiCalendar, FiChevronLeft, FiChevronRight, FiCreditCard, FiEdit2, FiSearch, FiTrash2, FiX } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf, parseAmount } from "@/lib/masraf-store";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, IconButton, Modal, PageHeader, SelectField, Spinner, StatTile, TextField } from "@/components/panel/ui";
 import { deleteEntry, matches, saveAccount, saveCell, saveEntry, saveLedgerFees, startAccounts } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
@@ -150,7 +151,7 @@ export default function OfficeCari({ data, onReload, onNotice, onFail }: {
                 <IconButton icon={FiChevronRight} label="Sonraki yıl" disabled={year >= current.slice(0, 4)} onClick={() => setYear(String(Number(year) + 1))} />
               </div>
             </div>
-            <div className="max-h-[75vh] overflow-auto rounded-b-[7px]">
+            <TableScroll className="max-h-[75vh] overflow-auto rounded-b-[7px]">
               <table className="w-full min-w-[850px] table-fixed border-separate border-spacing-0 text-xs @5xl:text-[13px]">
                 <thead>
                   <tr>
@@ -198,7 +199,7 @@ export default function OfficeCari({ data, onReload, onNotice, onFail }: {
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </TableScroll>
             {visible.length ? null : <EmptyState icon={FiCreditCard} title="Mükellef bulunamadı" description="Farklı bir ad ya da vergi no yazın." />}
           </section>
         </>

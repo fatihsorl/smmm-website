@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       return fail("Excel dosyasını seçin.", 400);
     }
     if ((await readVault()).length) {
-      return fail("Şifreler zaten kayıtlı. Değiştirmek için Düzenle’ye basın.", 400);
+      return fail("Şifreler zaten kayıtlı..", 400);
     }
     try {
       const sections = await readVaultSheet(await file.arrayBuffer());

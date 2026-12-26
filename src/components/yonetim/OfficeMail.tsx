@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { FiMail } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf } from "@/lib/masraf-store";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, SwitchField, TextAreaField } from "@/components/panel/ui";
 import { saveCariSettings, saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
@@ -78,7 +79,7 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
             </Button>
           </div>
           {list.length ? (
-            <div className="overflow-x-auto rounded-b-[7px]">
+            <TableScroll className="overflow-x-auto rounded-b-[7px]">
               <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-0 text-left text-[13px]">
                 <thead>
                   <tr>
@@ -122,7 +123,7 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <EmptyState icon={FiMail} title="Geciken borç yok" description="E-posta adreslerini yazmak için Hepsi listesini açın." />
           )}

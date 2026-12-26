@@ -17,6 +17,7 @@ import {
 } from "@/lib/tax-id";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
 import { AnimatePresence, motion } from "framer-motion";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, PageHeader, Spinner, StatTile } from "@/components/panel/ui";
 import { postInvoices, SessionExpired } from "@/components/yonetim/store";
 
@@ -647,7 +648,7 @@ export default function InvoiceUpload({ onFail }: { onFail: (cause: unknown) => 
             ) : null}
 
             <section className="mt-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[880px] table-fixed text-left text-xs xl:text-sm">
                   <thead className="bg-[#0f2a4d] text-white">
                     <tr>
@@ -837,7 +838,7 @@ export default function InvoiceUpload({ onFail }: { onFail: (cause: unknown) => 
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </section>
           </>
         ) : null}

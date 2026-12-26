@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FiChevronRight, FiExternalLink, FiLock, FiSearch, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
+import { FiExternalLink, FiSearch, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, EmptyState, PageHeader } from "@/components/panel/ui";
 import { ACCESS } from "@/components/yonetim/ClientCard";
 import { loadAllSecrets, matches, TYPE_LABELS } from "@/components/yonetim/store";
@@ -16,12 +17,11 @@ const WIDTHS: Record<keyof Secrets, string> = {
   gibUser: "w-[9.5%]", gibPassword: "w-[10%]", sgkUser: "w-[11.5%]", sgkCode: "w-[4.5%]", sgkSystem: "w-[11%]", sgkWorkplace: "w-[11%]",
 };
 
-export default function OfficeClients({ clients, onOpen, onAdd, onImport, onPassword, onNotice, onFail }: {
+export default function OfficeClients({ clients, onOpen, onAdd, onImport, onNotice, onFail }: {
   clients: OfficeClient[];
   onOpen: (id: string) => void;
   onAdd: () => void;
   onImport: () => void;
-  onPassword: () => void;
   onNotice: (message: string) => void;
   onFail: (cause: unknown) => void;
 }) {
@@ -74,7 +74,6 @@ export default function OfficeClients({ clients, onOpen, onAdd, onImport, onPass
           <>
             <Button icon={FiUserPlus} onClick={onAdd}>Mükellef ekle</Button>
             <Button variant="outline" icon={FiUpload} onClick={onImport}>Excel’den aktar</Button>
-            <Button variant="neutral" icon={FiLock} onClick={onPassword}>Şifremi değiştir</Button>
           </>
         }
       />
@@ -91,16 +90,17 @@ export default function OfficeClients({ clients, onOpen, onAdd, onImport, onPass
       </label>
 
       <section className="rounded-lg border border-slate-300 bg-white">
-        <table className="hidden w-full table-fixed border-separate border-spacing-0 text-[13px] xl:table">
+        <TableScroll className="overflow-x-auto lg:overflow-visible">
+        <table className="w-full min-w-[960px] lg:min-w-[900px] table-fixed border-separate border-spacing-0 text-xs xl:text-[13px]">
           <colgroup>
-            <col />
+            <col className="w-36 lg:w-auto" />
             <col className="w-[10%]" />
             {ACCESS.flatMap((group) => group.fields.map(([key]) => <col key={key} className={WIDTHS[key]} />))}
             <col className="w-[10%]" />
           </colgroup>
           <thead className="sticky top-0 z-10 bg-[#0f2a4d] text-white">
             <tr>
-              <th scope="col" rowSpan={2} className={`${HEAD} rounded-tl-[7px] text-sm`}>Mükellef</th>
+              <th scope="col" rowSpan={2} className={`${HEAD} sticky left-0 z-[1] rounded-tl-[7px] bg-[#0f2a4d] text-sm lg:static`}>Mükellef</th>
               <th scope="col" rowSpan={2} className={HEAD}>Vergi no</th>
               {ACCESS.map((group) => (
                 <th key={group.title} scope="colgroup" colSpan={group.fields.length} className="border-b border-r border-white/15 p-0">
@@ -120,7 +120,7 @@ export default function OfficeClients({ clients, onOpen, onAdd, onImport, onPass
           <tbody>
             {list.map((client) => (
               <tr key={client.id} className="hover:bg-[#21579f]/[0.05]">
-                <th scope="row" className={`${CELL} text-left font-normal`}>
+                <th scope="row" className={`${CELL} sticky left-0 z-[1] bg-white text-left font-normal lg:static lg:bg-transparent`}>
                   <button type="button" title={subtitle(client)} onClick={() => onOpen(client.id)} className="flex min-h-8 w-full items-center gap-2 px-3 text-left hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{client.name}</span>
                     {client.endMonth ? <span className="shrink-0 text-xs text-slate-500">bitti</span> : null}
@@ -135,36 +135,8 @@ export default function OfficeClients({ clients, onOpen, onAdd, onImport, onPass
             ))}
           </tbody>
         </table>
+        </TableScroll>
 
-        <ul className="divide-y divide-slate-200 xl:hidden">
-          {list.map((client) => (
-            <li key={client.id} className="p-3">
-              <button type="button" onClick={() => onOpen(client.id)} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{client.name}</span>
-                  <span className="block truncate text-xs text-slate-500">{subtitle(client)}</span>
-                </span>
-                <FiChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
-              </button>
-              <dl className="mt-1 grid grid-cols-2 gap-1 text-sm sm:grid-cols-4">
-                {[
-                  { key: "no", short: "Vergi no", label: "Vergi no", value: client.taxNo || client.tckn },
-                  ...ACCESS.flatMap((group, index) => group.fields.map(([key, label]) => ({
-                    key,
-                    short: `${index ? "SGK" : "GİB"} ${label.toLocaleLowerCase("tr")}`,
-                    label: `${group.title} ${label.toLocaleLowerCase("tr")}`,
-                    value: secrets?.[client.id]?.[key],
-                  }))),
-                ].filter((item) => item.value).map((item) => (
-                  <div key={item.key} className="min-w-0 rounded-lg bg-slate-50">
-                    <dt className="px-2 pt-1.5 text-xs text-slate-500">{item.short}</dt>
-                    <dd>{copyButton(client, item.key, item.label, item.value, "block min-h-9 w-full break-all rounded-lg px-2 font-medium")}</dd>
-                  </div>
-                ))}
-              </dl>
-            </li>
-          ))}
-        </ul>
         {list.length ? null : <EmptyState icon={FiUsers} title={query ? "Mükellef bulunamadı" : "Henüz mükellef yok"} description={query ? "Farklı bir ad ya da vergi no yazın." : "Excel’den aktarın ya da elle ekleyin."} />}
         {endedCount ? (
           <button type="button" onClick={() => setEnded((value) => !value)} className="min-h-11 w-full text-sm font-medium text-[#21579f] hover:bg-slate-50">

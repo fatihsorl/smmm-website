@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiChevronLeft, FiChevronRight, FiFileText, FiSearch, FiUpload, FiUserPlus } from "react-icons/fi";
 import { formatAmount, messageOf, parseAmount } from "@/lib/masraf-store";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, buttonClass, Card, EmptyState, IconButton, Modal, PageHeader, Spinner, TextField } from "@/components/panel/ui";
 import { deletePerson, savePerson, saveReceipt, sendReceiptSheet } from "@/components/yonetim/store";
 import { useCentered } from "@/components/yonetim/use-centered";
@@ -271,7 +272,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
             ))}
           </ul>
         ) : (
-          <div className="max-h-[75vh] overflow-auto rounded-[7px]">
+          <TableScroll className="max-h-[75vh] overflow-auto rounded-[7px]">
             <table className="w-full min-w-[850px] table-fixed border-separate border-spacing-0 text-[13px]">
               <thead>
                 <tr className="text-left">
@@ -305,7 +306,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </TableScroll>
         )}
       </section>
       <p className="mt-4 text-sm text-slate-600">Kesilen makbuz, mükellefin kartında muhtasarın altında da yazar.</p>

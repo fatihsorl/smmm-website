@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { FiAlertCircle, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiPlus, FiSearch, FiShield, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
-import { Avatar } from "@/components/masraf/visuals";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, IconButton, PageHeader } from "@/components/panel/ui";
 import { daysBetween, daysLeft, inMonth, joinDates, longDate, matches, planMonths, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import {
@@ -110,12 +110,6 @@ const urgency = (item: Obligation, today: string) => {
   return days < 0 ? "late" : days <= 5 ? "soon" : "calm";
 };
 
-const PENDING = {
-  late: "border-red-400 bg-red-50 text-red-700 hover:bg-red-100",
-  soon: "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100",
-  calm: "border-slate-300 bg-white text-slate-500 hover:border-[#21579f] hover:bg-[#21579f]/5",
-};
-
 /** Excel hücresi gibi: tıklanan yer hücrenin tamamı. */
 function GridCell({ target, today, onPick }: { target: CellTarget; today: string; onPick: (target: CellTarget) => void }) {
   const { client, kind, obligation, month } = target;
@@ -156,32 +150,6 @@ function GridCell({ target, today, onPick }: { target: CellTarget; today: string
   );
 }
 
-/** Telefonda beyannamenin adını taşıyan düğme. */
-function Chip({ client, obligation, month, today, onPick }: {
-  client: OfficeClient;
-  obligation: Obligation;
-  month: string;
-  today: string;
-  onPick: (target: CellTarget) => void;
-}) {
-  const { kind, state } = obligation;
-  const tone = state === "yok"
-    ? "bg-slate-100 text-slate-500 line-through"
-    : state === "onay" ? "bg-emerald-100 text-emerald-900" : `border-2 ${PENDING[urgency(obligation, today)]}`;
-  const status = state === "yok" ? "bu ay verilmeyecek" : state === "onay" ? "onaylandı" : `bekliyor, son gün ${shortDate(obligation.deadline)}. Onaylandı yap`;
-  return (
-    <button
-      type="button"
-      onClick={() => onPick({ client, month, kind, obligation })}
-      aria-label={`${client.name}, ${KIND_LABELS[kind]}: ${status}`}
-      className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 ${tone}`}
-    >
-      {state === "onay" ? <FiCheck className="h-4 w-4" strokeWidth={3} aria-hidden /> : null}
-      {KIND_LABELS[kind]}
-    </button>
-  );
-}
-
 function KindHead({ kind, data, month, active, onToggle }: {
   kind: Kind;
   data: OfficeData;
@@ -201,7 +169,7 @@ function KindHead({ kind, data, month, active, onToggle }: {
       aria-pressed={active}
       disabled={!items.length}
       onClick={onToggle}
-      className={`flex h-full w-full min-w-28 flex-col rounded-md px-1.5 py-1.5 text-left font-normal transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 lg:min-w-0 lg:items-center lg:text-center ${
+      className={`flex h-full w-full flex-col rounded-md px-1.5 py-1.5 text-left font-normal transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 items-center text-center ${
         active ? "bg-white text-[#0f2a4d]" : items.length ? "text-white hover:bg-white/10" : "text-white/60"
       }`}
     >
@@ -306,7 +274,6 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
       <PageHeader
         title={`${monthLabel(month)} beyannameleri`}
         description="Onaylanan beyannamenin kutusuna dokunun."
-        actions={<Button variant="outline" icon={FiUserPlus} onClick={onAdd}>Mükellef ekle</Button>}
       />
 
       {data.unknown.length ? (
@@ -387,16 +354,14 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
         </div>
       </div>
 
-      <div className="mb-3 flex gap-1.5 overflow-x-auto rounded-2xl bg-[#0f2a4d] p-2 lg:hidden">
-        {KINDS.map((kind) => <div key={kind} className="shrink-0">{heads(kind)}</div>)}
-      </div>
-
       <section className="rounded-lg border border-slate-300 bg-white">
-        <table className="hidden w-full table-fixed border-separate border-spacing-0 lg:table">
+        {/* Sığdığı ekranda başlık sayfayla birlikte üstte kalsın diye kutu taşmaya bırakılır. */}
+        <TableScroll className="overflow-x-auto lg:overflow-visible">
+        <table className="w-full min-w-[860px] table-fixed border-separate border-spacing-0">
           <thead className="sticky top-0 z-10">
             <tr className="bg-[#0f2a4d] text-white">
               <th scope="col" className="w-10 rounded-tl-[7px] border-r border-white/15 text-xs font-normal text-white/60">No</th>
-              <th scope="col" className="w-[25%] border-r border-white/15 px-3 text-left text-sm font-medium">Mükellef</th>
+              <th scope="col" className="sticky left-0 z-[1] w-36 border-r border-white/15 bg-[#0f2a4d] px-3 text-left lg:static lg:w-[25%] text-sm font-medium">Mükellef</th>
               {KINDS.map((kind, index) => (
                 <th key={kind} scope="col" className={`p-0.5 align-top ${index === KINDS.length - 1 ? "rounded-tr-[7px]" : "border-r border-white/15"}`}>{heads(kind)}</th>
               ))}
@@ -406,7 +371,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
             {rows.map(({ client, items }, index) => (
               <tr key={client.id} className="group/row hover:bg-[#21579f]/[0.06]">
                 <td className="border-b border-r border-slate-200 bg-slate-50 text-center text-xs tabular-nums text-slate-500">{index + 1}</td>
-                <th scope="row" className="border-b border-r border-slate-200 p-0 text-left font-normal">
+                <th scope="row" className="sticky left-0 z-[1] border-b border-r border-slate-200 bg-white p-0 text-left font-normal lg:static lg:bg-transparent">
                   <button type="button" title={client.fullName || TYPE_LABELS[client.type]} onClick={() => onOpenClient(client.id)} className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
                     <span className="truncate text-sm font-medium">{client.name}</span>
                     <span className="shrink-0 text-xs text-slate-500">{client.type === "ŞAHIS" ? "Şahıs" : client.type === "LTD" ? "Ltd" : "AŞ"}</span>
@@ -421,29 +386,8 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
             ))}
           </tbody>
         </table>
+        </TableScroll>
 
-        <ul className="divide-y divide-slate-100 lg:hidden">
-          <AnimatePresence initial={false}>
-            {rows.map(({ client, items }) => (
-              <motion.li key={client.id} exit={{ opacity: 0, height: 0 }} className="p-4">
-                <button type="button" onClick={() => onOpenClient(client.id)} className="flex w-full items-center gap-3 text-left">
-                  <Avatar name={client.name} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{client.name}</span>
-                    <span className="block text-xs text-slate-500">{TYPE_LABELS[client.type]}</span>
-                  </span>
-                  <FiChevronRight className="h-5 w-5 text-slate-400" aria-hidden />
-                </button>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {items.filter((item) => !kindFilter || item.kind === kindFilter).map((item) => (
-                    <Chip key={item.kind} client={client} obligation={item} month={month} today={today} onPick={onPick} />
-                  ))}
-                  {items.length ? null : <p className="text-sm text-slate-500">Bu ay beyannamesi yok.</p>}
-                </div>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
         {rows.length ? null : (
           <EmptyState
             icon={onlyOpen && !query ? FiCheck : FiSearch}

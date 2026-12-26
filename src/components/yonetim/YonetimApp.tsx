@@ -2,13 +2,14 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiUpload, FiUsers } from "react-icons/fi";
+import { FiArchive, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { PasswordField } from "@/components/panel/ui";
 import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
+import { catchInstall } from "@/components/yonetim/OfficeSettings";
 import { hasSession, login, logout, SessionExpired } from "@/components/yonetim/store";
 
 const SUBTITLE = "Yönetim paneli";
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { key: "compare" as const, label: "Excel karşılaştır", icon: FiRepeat },
   { key: "vault" as const, label: "Şifreler", icon: FiKey },
   { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
+  { key: "settings" as const, label: "Ayarlar", icon: FiSettings },
 ];
 
 /** Giriş ekranındaki örnek ay listesi; kutular sırayla onaylanır. */
@@ -115,6 +117,8 @@ export default function YonetimApp() {
   const shown = useRef<Place | null>(null);
   const listTop = useRef(0);
   const { view, clientId } = place;
+
+  useEffect(catchInstall, []);
 
   const enter = useCallback((value: boolean) => {
     setAuthenticated(value);

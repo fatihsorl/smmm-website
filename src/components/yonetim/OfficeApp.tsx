@@ -6,12 +6,13 @@ import { FiUsers } from "react-icons/fi";
 import { createPortal } from "react-dom";
 import { messageOf } from "@/lib/masraf-store";
 import ClientCard from "@/components/yonetim/ClientCard";
-import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/yonetim/ClientForms";
+import { ClientForm, ImportForm, SecretsForm } from "@/components/yonetim/ClientForms";
 import OfficeCari from "@/components/yonetim/OfficeCari";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
 import OfficeClients from "@/components/yonetim/OfficeClients";
 import OfficeMail from "@/components/yonetim/OfficeMail";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
+import OfficeSettings from "@/components/yonetim/OfficeSettings";
 import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
 import { loadOffice, saveMark, SessionExpired } from "@/components/yonetim/store";
@@ -23,13 +24,12 @@ type Dialog =
   | { type: "client"; client: OfficeClient | null }
   | { type: "secrets"; client: OfficeClient }
   | { type: "import" }
-  | { type: "password" }
   | ({ type: "cell" } & CellTarget);
 
 /** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
 const MONTH_KEY = "yonetim-ay";
 
-export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare";
+export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -175,6 +175,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
         <OfficeMail data={data} onReload={reload} onNotice={setNotice} onFail={fail} />
       ) : view === "vault" ? (
         <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
+      ) : view === "settings" ? (
+        <OfficeSettings onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (
         <OfficeArchive data={data} onOpenClient={onClient} onExpired={onExpired} />
       ) : view === "clients" ? (
@@ -183,7 +185,6 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onOpen={onClient}
           onAdd={() => setDialog({ type: "client", client: null })}
           onImport={() => setDialog({ type: "import" })}
-          onPassword={() => setDialog({ type: "password" })}
           onNotice={setNotice}
           onFail={fail}
         />
@@ -217,9 +218,6 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
             ) : null}
             {dialog?.type === "import" ? (
               <ImportForm key="import" onClose={close} onFail={fail} onDone={(added) => { close(); setNotice(`${added} mükellef eklendi`); void reload(); }} />
-            ) : null}
-            {dialog?.type === "password" ? (
-              <PasswordForm key="password" onClose={close} onFail={fail} onSaved={() => { close(); setNotice("Şifre değişti"); }} />
             ) : null}
             {dialog?.type === "cell" ? <CellDialog key="cell" target={dialog} onClose={close} onMark={mark} /> : null}
           </AnimatePresence>

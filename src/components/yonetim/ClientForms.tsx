@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiFileText, FiLock, FiUpload } from "react-icons/fi";
+import { FiFileText, FiUpload } from "react-icons/fi";
 import { messageOf, parseAmount } from "@/lib/masraf-store";
-import { Alert, Button, Modal, PasswordField, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
-import { changePassword, loadSecrets, saveClient, saveSecrets, sendWorkbook, TYPE_LABELS } from "@/components/yonetim/store";
+import TableScroll from "@/components/panel/TableScroll";
+import { Alert, Button, Modal, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
+import { loadSecrets, saveClient, saveSecrets, sendWorkbook, TYPE_LABELS } from "@/components/yonetim/store";
 import { addMonths, CLIENT_TYPES, monthLabel, type ClientType, type Duties } from "@/lib/office/rules";
 import type { ImportPreview, OfficeClient, Secrets } from "@/lib/office/types";
 import { isValidTaxId } from "@/lib/tax-id";
@@ -294,7 +295,7 @@ export function ImportForm({ onClose, onDone, onFail }: {
                 </ul>
               </Alert>
             ) : null}
-            <div className="max-h-72 overflow-auto rounded-2xl border border-slate-200">
+            <div className="overflow-hidden rounded-2xl border border-slate-200"><TableScroll className="max-h-72 overflow-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <thead className="sticky top-0 bg-slate-100 text-slate-600">
                   <tr><th className="px-4 py-2 font-medium">Mükellef</th><th className="px-2 py-2 font-medium">Beyannameler</th><th className="px-2 py-2 font-medium">Onaylı</th><th className="px-4 py-2 font-medium">Şifreler</th></tr>
@@ -310,7 +311,7 @@ export function ImportForm({ onClose, onDone, onFail }: {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll></div>
             {fresh.length && file ? (
               <Button
                 icon={FiUpload}
@@ -324,26 +325,6 @@ export function ImportForm({ onClose, onDone, onFail }: {
           </>
         ) : null}
       </div>
-    </Modal>
-  );
-}
-
-export function PasswordForm({ onClose, onSaved, onFail }: {
-  onClose: () => void;
-  onSaved: () => void;
-  onFail: (cause: unknown) => void;
-}) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const { busy, error, run } = useSubmit(onFail);
-  return (
-    <Modal title="Panel şifremi değiştir" onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); void run(async () => { await changePassword(current, next); onSaved(); }); }} className="space-y-4">
-        <PasswordField label="Şu anki şifre" icon={FiLock} placeholder="Şu anki şifreniz" autoComplete="current-password" required value={current} onChange={(event) => setCurrent(event.target.value)} />
-        <PasswordField label="Yeni şifre" icon={FiLock} placeholder="En az 10 karakter" hint="Diğer cihazlardaki oturumlar kapanır" autoComplete="new-password" required minLength={10} value={next} onChange={(event) => setNext(event.target.value)} />
-        {error ? <Alert tone="err">{error}</Alert> : null}
-        <Button type="submit" busy={busy} className="h-12 w-full text-base">Şifreyi değiştir</Button>
-      </form>
     </Modal>
   );
 }

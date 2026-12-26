@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FiArchive, FiCheck, FiChevronRight, FiDownload, FiSearch } from "react-icons/fi";
+import { FiArchive, FiCheck, FiDownload, FiSearch } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
-import { Avatar } from "@/components/masraf/visuals";
+import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/panel/ui";
 import { downloadMonth, matches, SessionExpired } from "@/components/yonetim/store";
 import { addMonths, KIND_LABELS, KINDS, monthLabel, obligationsOf, type Obligation } from "@/lib/office/rules";
@@ -122,18 +122,18 @@ export default function OfficeArchive({ data, onOpenClient, onExpired }: {
             </label>
           </div>
 
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full border-separate border-spacing-0 border-t border-slate-200 text-left text-[13px]">
+          <TableScroll>
+            <table className="w-full min-w-[640px] border-separate border-spacing-0 border-t border-slate-200 text-left text-[13px]">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
-                  <th scope="col" className="border-b border-r border-slate-200 px-3 py-1.5 font-medium">Mükellef</th>
+                  <th scope="col" className="sticky left-0 z-[1] w-36 border-b border-r border-slate-200 bg-slate-50 px-3 py-1.5 font-medium">Mükellef</th>
                   {KINDS.map((kind) => <th key={kind} scope="col" className="border-b border-r border-slate-200 px-1.5 py-1.5 font-medium last:border-r-0">{KIND_LABELS[kind]}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {rows.map(({ client, items }) => (
                   <tr key={client.id} className="hover:bg-[#21579f]/[0.04]">
-                    <th scope="row" className="border-b border-r border-slate-200 p-0 font-medium">
+                    <th scope="row" className="sticky left-0 z-[1] border-b border-r border-slate-200 bg-white p-0 font-medium">
                       <button type="button" onClick={() => onOpenClient(client.id)} className="min-h-8 w-full px-3 text-left hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">{client.name}</button>
                     </th>
                     {KINDS.map((kind) => {
@@ -144,27 +144,8 @@ export default function OfficeArchive({ data, onOpenClient, onExpired }: {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
 
-          <ul className="divide-y divide-slate-100 lg:hidden">
-            {rows.map(({ client, items }) => (
-              <li key={client.id} className="p-4">
-                <button type="button" onClick={() => onOpenClient(client.id)} className="flex w-full items-center gap-3 text-left">
-                  <Avatar name={client.name} />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{client.name}</span>
-                  <FiChevronRight className="h-5 w-5 text-slate-400" aria-hidden />
-                </button>
-                <dl className="mt-2 divide-y divide-slate-50 text-sm">
-                  {items.map((item) => (
-                    <div key={item.kind} className="flex min-h-9 items-center justify-between gap-3">
-                      <dt className="text-slate-600">{KIND_LABELS[item.kind]}</dt>
-                      <dd><Result item={item} today={data.today} /></dd>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ul>
           {rows.length ? null : <EmptyState icon={FiSearch} title="Mükellef bulunamadı" description="Aramayı ya da ayı değiştirin." />}
         </Card>
       </div>
