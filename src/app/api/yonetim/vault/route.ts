@@ -3,21 +3,9 @@ import { cleanText, fail } from "@/lib/masraf/server";
 import { readVault, withOwner, writeVault } from "@/lib/office/server";
 import type { VaultSection } from "@/lib/office/types";
 
-const NO_STORE = { headers: { "Cache-Control": "no-store" } };
-
-/** Şifreler yalnızca "goster=1" ile gelir; aksi halde sadece başlık ve adlar döner. */
 export async function GET(request: Request) {
-  return withOwner(request, async () => {
-    const sections = await readVault();
-    const show = new URL(request.url).searchParams.get("goster") === "1";
-    return NextResponse.json(
-      show ? sections : sections.map((section) => ({
-        ...section,
-        rows: section.rows.map((row) => ({ label: row.label, value: "" })),
-      })),
-      NO_STORE,
-    );
-  });
+  return withOwner(request, async () =>
+    NextResponse.json(await readVault(), { headers: { "Cache-Control": "no-store" } }));
 }
 
 export async function PUT(request: Request) {

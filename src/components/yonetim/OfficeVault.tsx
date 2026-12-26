@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FiCopy, FiEdit2, FiEye, FiEyeOff, FiKey, FiPlus, FiTrash2, FiUpload } from "react-icons/fi";
+import { FiCopy, FiEdit2, FiKey, FiPlus, FiTrash2, FiUpload } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, Spinner } from "@/components/panel/ui";
 import { loadVault, saveVault, sendVaultSheet } from "@/components/yonetim/store";
 import type { OfficeClient, VaultSection } from "@/lib/office/types";
 
-/** Şifreler ekranda açık unutulmasın. */
-const HIDE_AFTER_MS = 60_000;
 const INPUT = "h-9 w-full min-w-0 bg-transparent px-3 text-base outline-none focus:bg-[#21579f]/5 focus:ring-2 focus:ring-inset focus:ring-[#21579f] sm:text-sm";
 
 export default function OfficeVault({ clients, onNotice, onFail }: {
@@ -17,7 +15,6 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
   onFail: (cause: unknown) => void;
 }) {
   const [sections, setSections] = useState<VaultSection[] | null>(null);
-  const [shown, setShown] = useState(false);
   const [draft, setDraft] = useState<VaultSection[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,29 +32,15 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
     }
   }, [onFail]);
 
-  const load = useCallback(async (show: boolean) => {
-    const next = await loadVault(show);
+  const load = useCallback(async () => {
+    const next = await loadVault();
     setSections(next);
-    setShown(show);
     return next;
   }, []);
 
   useEffect(() => {
-    void run(async () => { await load(false); });
+    void run(async () => { await load(); });
   }, [run, load]);
-
-  const hide = useCallback(() => {
-    setShown(false);
-    setSections((current) => current?.map((section) => ({ ...section, rows: section.rows.map((row) => ({ ...row, value: "" })) })) ?? null);
-  }, []);
-
-  useEffect(() => {
-    if (!shown || draft) {
-      return;
-    }
-    const timer = setTimeout(hide, HIDE_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [shown, draft, hide]);
 
   const copy = (label: string, value: string) =>
     navigator.clipboard.writeText(value).then(() => onNotice(`${label} kopyalandı`), () => onNotice("Kopyalanamadı, elle seçip kopyalayın"));
@@ -82,7 +65,7 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
           void run(async () => {
             await saveVault(draft);
             setDraft(null);
-            await load(true);
+            await load();
             onNotice("Şifreler kaydedildi");
           });
         }}
@@ -130,12 +113,9 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
     <>
       <PageHeader
         title="Şifreler"
-        description="Şifrelenmiş saklanır. Göster’e bastıktan bir dakika sonra kendiliğinden gizlenir."
+        description="Şifrelenmiş saklanır. Kopyalamak için şifreye dokunun."
         actions={sections.length ? (
-          <>
-            <Button icon={shown ? FiEyeOff : FiEye} busy={busy} onClick={() => (shown ? hide() : void run(async () => { await load(true); }))}>{shown ? "Gizle" : "Göster"}</Button>
-            <Button variant="outline" icon={FiEdit2} disabled={busy} onClick={() => void run(async () => setDraft(await load(true)))}>Düzenle</Button>
-          </>
+          <Button variant="outline" icon={FiEdit2} busy={busy} onClick={() => void run(async () => setDraft(await load()))}>Düzenle</Button>
         ) : undefined}
       />
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
@@ -152,12 +132,12 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
                       {ownerOf(row.label) ? <span className="block text-xs text-slate-500">{ownerOf(row.label)}</span> : null}
                     </th>
                     <td className="border-b border-slate-200 p-0">
-                      {shown && row.value ? (
+                      {row.value ? (
                         <button type="button" title={`${row.label} kopyala`} onClick={() => void copy(row.label, row.value)} className="group flex min-h-9 w-full items-center justify-between gap-2 px-3 py-1.5 text-left font-medium hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
                           <span className="min-w-0 break-all">{row.value}</span>
                           <FiCopy className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#21579f]" aria-hidden />
                         </button>
-                      ) : <span className="flex min-h-9 items-center px-3 tracking-widest text-slate-400" aria-label={shown ? "Boş" : "Gizli"}>{shown ? "" : "••••••••"}</span>}
+                      ) : <span className="flex min-h-9 items-center px-3 text-slate-400">Yazılmamış</span>}
                     </td>
                   </tr>
                 ))}
@@ -187,7 +167,7 @@ export default function OfficeVault({ clients, onNotice, onFail }: {
                       if (file) {
                         void run(async () => {
                           const { added } = await sendVaultSheet(file);
-                          await load(false);
+                          await load();
                           onNotice(`${added} kayıt eklendi`);
                         });
                       }

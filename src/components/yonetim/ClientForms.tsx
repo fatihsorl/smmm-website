@@ -165,13 +165,13 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
   );
 }
 
-const SECRET_FIELDS: Array<[keyof Secrets, string, string, boolean]> = [
-  ["gibUser", "Vergi dairesi kullanıcı kodu", "Kullanıcı kodu", false],
-  ["gibPassword", "Vergi dairesi şifresi", "Şifre", true],
-  ["sgkUser", "SGK kullanıcı adı", "Kullanıcı adı", false],
-  ["sgkCode", "SGK işyeri kodu", "Kod", false],
-  ["sgkSystem", "SGK sistem şifresi", "Sistem şifresi", true],
-  ["sgkWorkplace", "SGK işyeri şifresi", "İşyeri şifresi", true],
+const SECRET_FIELDS: Array<[keyof Secrets, string, string]> = [
+  ["gibUser", "Vergi dairesi kullanıcı kodu", "Kullanıcı kodu"],
+  ["gibPassword", "Vergi dairesi şifresi", "Şifre"],
+  ["sgkUser", "SGK kullanıcı adı", "Kullanıcı adı"],
+  ["sgkCode", "SGK işyeri kodu", "Kod"],
+  ["sgkSystem", "SGK sistem şifresi", "Sistem şifresi"],
+  ["sgkWorkplace", "SGK işyeri şifresi", "İşyeri şifresi"],
 ];
 
 export function SecretsForm({ client, onClose, onSaved, onFail }: {
@@ -202,21 +202,17 @@ export function SecretsForm({ client, onClose, onSaved, onFail }: {
           }}
           className="space-y-4"
         >
-          {SECRET_FIELDS.map(([key, label, placeholder, secret]) => {
-            const Field = secret ? PasswordField : TextField;
-            return (
-              <Field
-                key={key}
-                label={label}
-                placeholder={placeholder}
-                maxLength={100}
-                // Tarayıcı bunları panelin kendi şifresi sanıp kaydetmesin.
-                autoComplete={secret ? "new-password" : "off"}
-                value={secrets[key]}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSecrets({ ...secrets, [key]: event.target.value })}
-              />
-            );
-          })}
+          {SECRET_FIELDS.map(([key, label, placeholder]) => (
+            <TextField
+              key={key}
+              label={label}
+              placeholder={placeholder}
+              maxLength={100}
+              autoComplete="off"
+              value={secrets[key]}
+              onChange={(event) => setSecrets({ ...secrets, [key]: event.target.value })}
+            />
+          ))}
           {error ? <Alert tone="err">{error}</Alert> : null}
           <Button type="submit" busy={busy} className="h-12 w-full text-base">Giriş bilgilerini kaydet</Button>
         </form>

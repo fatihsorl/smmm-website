@@ -2,18 +2,18 @@
 
 import { AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
-import { FiChevronRight, FiLock, FiSearch, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
+import { FiUsers } from "react-icons/fi";
 import { createPortal } from "react-dom";
-import { Avatar } from "@/components/masraf/visuals";
-import { formatAmount, messageOf } from "@/lib/masraf-store";
+import { messageOf } from "@/lib/masraf-store";
 import ClientCard from "@/components/yonetim/ClientCard";
 import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/yonetim/ClientForms";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
+import OfficeClients from "@/components/yonetim/OfficeClients";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
 import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
-import { loadOffice, matches, saveMark, SessionExpired, TYPE_LABELS } from "@/components/yonetim/store";
-import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, Toast } from "@/components/panel/ui";
+import { loadOffice, saveMark, SessionExpired } from "@/components/yonetim/store";
+import { Alert, Button, Card, EmptyState, Modal, Spinner, Toast } from "@/components/panel/ui";
 import { isOpen, KIND_LABELS, markKey, monthLabel, type MarkStatus } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 
@@ -36,6 +36,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   const [data, setData] = useState<OfficeData | null>(null);
   const [error, setError] = useState("");
   const [month, setMonth] = useState("");
+  /** Giriş bilgileri kaydedilince karttaki değerler yeniden okunur. */
+  const [secretsVersion, setSecretsVersion] = useState(0);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState("");
   const clearNotice = useCallback(() => setNotice(""), []);
@@ -128,6 +130,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onPick={pick}
           onSkip={(target) => void mark(target, "yok", `${KIND_LABELS[target.kind]} bu ay verilmeyecek olarak işaretlendi`)}
           onEdit={() => setDialog({ type: "client", client })}
+          secretsVersion={secretsVersion}
           onEditSecrets={() => setDialog({ type: "secrets", client })}
           onNotice={setNotice}
           onExpired={onExpired}
@@ -149,7 +152,15 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
       ) : view === "archive" ? (
         <OfficeArchive data={data} onOpenClient={onClient} onExpired={onExpired} />
       ) : (
-        <ClientList data={data} onOpen={onClient} onDialog={setDialog} />
+        <OfficeClients
+          clients={data.clients}
+          onOpen={onClient}
+          onAdd={() => setDialog({ type: "client", client: null })}
+          onImport={() => setDialog({ type: "import" })}
+          onPassword={() => setDialog({ type: "password" })}
+          onNotice={setNotice}
+          onFail={fail}
+        />
       )}
 
       {/* Sayfa geçiş animasyonu içindeki katmanlara takılmasın diye gövdeye çizilir. */}
@@ -178,7 +189,7 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
               />
             ) : null}
             {dialog?.type === "secrets" ? (
-              <SecretsForm key="secrets" client={dialog.client} onClose={close} onFail={fail} onSaved={() => { close(); setNotice("Giriş bilgileri kaydedildi"); }} />
+              <SecretsForm key="secrets" client={dialog.client} onClose={close} onFail={fail} onSaved={() => { close(); setSecretsVersion((value) => value + 1); setNotice("Giriş bilgileri kaydedildi"); }} />
             ) : null}
             {dialog?.type === "import" ? (
               <ImportForm key="import" onClose={close} onFail={fail} onDone={(added) => { close(); setNotice(`${added} mükellef eklendi`); void reload(); }} />
@@ -220,59 +231,3 @@ function CellDialog({ target, onClose, onMark }: {
     </Modal>
   );
 }
-
-function ClientList({ data, onOpen, onDialog }: {
-  data: OfficeData;
-  onOpen: (id: string) => void;
-  onDialog: (dialog: Dialog) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [ended, setEnded] = useState(false);
-  const endedCount = data.clients.filter((client) => client.endMonth).length;
-  const list = data.clients.filter((client) => matches(client, query) && (ended || !client.endMonth));
-  return (
-    <>
-      <PageHeader
-        title="Mükellefler"
-        description={`${data.clients.length - endedCount} mükellef takip ediliyor.`}
-        actions={
-          <>
-            <Button icon={FiUserPlus} onClick={() => onDialog({ type: "client", client: null })}>Mükellef ekle</Button>
-            <Button variant="outline" icon={FiUpload} onClick={() => onDialog({ type: "import" })}>Excel’den aktar</Button>
-            <Button variant="neutral" icon={FiLock} onClick={() => onDialog({ type: "password" })}>Şifremi değiştir</Button>
-          </>
-        }
-      />
-      <Card>
-        <label className="group relative block p-3">
-          <span className="sr-only">Mükellef ara</span>
-          <FiSearch className="pointer-events-none absolute left-7 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400 group-focus-within:text-[#21579f]" aria-hidden />
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Mükellef adı veya vergi no ara" className="h-12 w-full rounded-xl bg-slate-50 pl-11 pr-4 text-base outline-none transition focus:bg-white focus:ring-4 focus:ring-[#21579f]/15 sm:text-sm" />
-        </label>
-        <ul className="divide-y divide-slate-100 border-t border-slate-100">
-          {list.map((client) => (
-            <li key={client.id}>
-              <button type="button" onClick={() => onOpen(client.id)} className="flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-[#21579f]/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#21579f]/25 sm:px-5">
-                <Avatar name={client.name} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{client.name}</span>
-                  <span className="block truncate text-sm text-slate-500">{client.endMonth ? `Takibi ${monthLabel(client.endMonth)} sonunda bitti` : client.fullName || TYPE_LABELS[client.type]}</span>
-                </span>
-                <span className="hidden w-32 text-sm tabular-nums text-slate-600 md:block">{client.taxNo || client.tckn}</span>
-                <span className="hidden w-32 text-right text-sm font-medium tabular-nums sm:block">{client.fee ? formatAmount(client.fee) : ""}</span>
-                <FiChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-        {list.length ? null : <EmptyState icon={FiUsers} title={query ? "Mükellef bulunamadı" : "Henüz mükellef yok"} description={query ? "Farklı bir ad ya da vergi no yazın." : "Excel’den aktarın ya da elle ekleyin."} />}
-        {endedCount ? (
-          <button type="button" onClick={() => setEnded((value) => !value)} className="min-h-12 w-full border-t border-slate-100 text-sm font-medium text-[#21579f] hover:bg-slate-50">
-            {ended ? "Takibi bitenleri gizle" : `Takibi biten ${endedCount} mükellefi göster`}
-          </button>
-        ) : null}
-      </Card>
-    </>
-  );
-}
-

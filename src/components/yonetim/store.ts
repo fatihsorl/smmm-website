@@ -34,6 +34,7 @@ export const saveClient = (client: OfficeClient) => call("/clients", "POST", cli
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
   call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });
 export const loadSecrets = (id: string) => call<Secrets>(`/clients/${id}/secrets`);
+export const loadAllSecrets = () => call<Record<string, Secrets>>("/secrets");
 export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id}/secrets`, "PUT", secrets);
 export const changePassword = (current: string, next: string) =>
   call("/password", "POST", { current, next });
@@ -48,7 +49,7 @@ export function sendReceiptSheet(file: File) {
   return call<{ people: number; receipts: number; different: string[] }>("/smm/import", "POST", body);
 }
 
-export const loadVault = (show: boolean) => call<VaultSection[]>(show ? "/vault?goster=1" : "/vault");
+export const loadVault = () => call<VaultSection[]>("/vault");
 export const saveVault = (sections: VaultSection[]) => call("/vault", "PUT", sections);
 export function sendVaultSheet(file: File) {
   const body = new FormData();

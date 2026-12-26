@@ -1,9 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
-import { FiArrowLeft, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiEdit2, FiExternalLink, FiEye, FiEyeOff, FiKey, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
+import { FiArrowLeft, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiEdit2, FiExternalLink, FiKey, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
 import { Button, buttonClass, Card, IconButton } from "@/components/panel/ui";
 import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
@@ -12,9 +12,6 @@ import {
   addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths, periodLabel,
 } from "@/lib/office/rules";
 import { receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
-
-/** Şifreler ekranda açık unutulmasın. */
-const HIDE_AFTER_MS = 60_000;
 
 type Copy = (label: string, value: string) => void;
 
@@ -259,18 +256,18 @@ function YearPlan({ client, data, month, onSelect }: { client: OfficeClient; dat
   );
 }
 
-const ACCESS: Array<{ title: string; url: string; link: string; fields: Array<[keyof Secrets, string, boolean]> }> = [
+export const ACCESS: Array<{ title: string; url: string; link: string; fields: Array<[keyof Secrets, string]> }> = [
   {
     title: "Dijital Vergi Dairesi",
-    url: "https://dijital.gib.gov.tr/",
+    url: "https://dijital.gib.gov.tr/portal/login",
     link: "Vergi dairesini aç",
-    fields: [["gibUser", "Kullanıcı kodu", false], ["gibPassword", "Şifre", true]],
+    fields: [["gibUser", "Kullanıcı kodu"], ["gibPassword", "Şifre"]],
   },
   {
     title: "SGK e-Bildirge",
     url: "https://ebildirge.sgk.gov.tr/EBildirgeV2",
     link: "e-Bildirge’yi aç",
-    fields: [["sgkUser", "Kullanıcı adı", false], ["sgkCode", "İşyeri kodu", false], ["sgkSystem", "Sistem şifresi", true], ["sgkWorkplace", "İşyeri şifresi", true]],
+    fields: [["sgkUser", "Kullanıcı adı"], ["sgkCode", "İşyeri kodu"], ["sgkSystem", "Sistem şifresi"], ["sgkWorkplace", "İşyeri şifresi"]],
   },
 ];
 
@@ -281,44 +278,32 @@ function Access({ client, onCopy, onEdit, onExpired }: {
   onExpired: () => void;
 }) {
   const [secrets, setSecrets] = useState<Secrets | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const expired = useRef(onExpired);
+  useEffect(() => { expired.current = onExpired; });
 
   useEffect(() => {
-    if (!secrets) {
-      return;
-    }
-    const timer = setTimeout(() => setSecrets(null), HIDE_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [secrets]);
-
-  async function toggle() {
-    if (secrets) {
-      setSecrets(null);
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      setSecrets(await loadSecrets(client.id));
-    } catch (cause) {
-      if (cause instanceof SessionExpired) {
-        onExpired();
-      }
-      setError(messageOf(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
+    let active = true;
+    loadSecrets(client.id).then(
+      (value) => active && setSecrets(value),
+      (cause) => {
+        if (!active) {
+          return;
+        }
+        if (cause instanceof SessionExpired) {
+          expired.current();
+        }
+        setError(messageOf(cause));
+      },
+    );
+    return () => { active = false; };
+  }, [client.id]);
 
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><FiKey className="h-5 w-5 text-[#21579f]" aria-hidden />Giriş bilgileri</h2>
-        <div className="flex gap-2">
-          <Button variant="neutral" onClick={onEdit} icon={FiEdit2}>Değiştir</Button>
-          <Button variant="outline" busy={busy} onClick={() => void toggle()} icon={secrets ? FiEyeOff : FiEye}>{secrets ? "Gizle" : "Göster"}</Button>
-        </div>
+        <Button variant="neutral" onClick={onEdit} icon={FiEdit2}>Değiştir</Button>
       </div>
       {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
       <div className="mt-4 grid gap-6 md:grid-cols-2">
@@ -331,7 +316,7 @@ function Access({ client, onCopy, onEdit, onExpired }: {
               </a>
             </div>
             <ul className="mt-2 divide-y divide-slate-100">
-              {group.fields.map(([key, label, secret]) => (
+              {group.fields.map(([key, label]) => (
                 <li key={key} className="flex min-h-12 items-center justify-between gap-3">
                   <span className="text-sm text-slate-500">{label}</span>
                   {secrets ? (
@@ -341,19 +326,19 @@ function Access({ client, onCopy, onEdit, onExpired }: {
                         <FiCopy className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#21579f]" aria-hidden />
                       </button>
                     ) : <span className="text-sm text-slate-400">Yazılmamış</span>
-                  ) : <span className="tracking-widest text-slate-400" aria-label="Gizli">{secret ? "••••••••" : "••••••"}</span>}
+                  ) : <span className="text-sm text-slate-400">{error ? "Okunamadı" : "Yükleniyor"}</span>}
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs text-slate-500">Şifrelenmiş olarak saklanır. Göster’e bastıktan bir dakika sonra kendiliğinden gizlenir.</p>
+      <p className="mt-4 text-xs text-slate-500">Şifrelenmiş olarak saklanır. Kopyalamak için üstüne dokunun.</p>
     </Card>
   );
 }
 
-export default function ClientCard({ client, data, month, onMonth, onBack, onPick, onSkip, onEdit, onEditSecrets, onNotice, onExpired }: {
+export default function ClientCard({ client, data, month, onMonth, onBack, onPick, onSkip, onEdit, onEditSecrets, secretsVersion, onNotice, onExpired }: {
   client: OfficeClient;
   data: OfficeData;
   month: string;
@@ -363,6 +348,7 @@ export default function ClientCard({ client, data, month, onMonth, onBack, onPic
   onSkip: (target: CellTarget) => void;
   onEdit: () => void;
   onEditSecrets: () => void;
+  secretsVersion: number;
   onNotice: (message: string) => void;
   onExpired: () => void;
 }) {
@@ -384,7 +370,7 @@ export default function ClientCard({ client, data, month, onMonth, onBack, onPic
         <MonthTasks client={client} data={data} month={month} onMonth={step} onPick={onPick} onSkip={onSkip} />
         <YearPlan client={client} data={data} month={month} onSelect={onMonth} />
       </div>
-      <Access key={client.id} client={client} onCopy={copy} onEdit={onEditSecrets} onExpired={onExpired} />
+      <Access key={`${client.id}-${secretsVersion}`} client={client} onCopy={copy} onEdit={onEditSecrets} onExpired={onExpired} />
       <Card className="grid gap-5 p-5 sm:grid-cols-[auto_auto_1fr] sm:gap-10 sm:p-6">
         <div>
           <h2 className="text-sm text-slate-500">Aylık ücret</h2>
