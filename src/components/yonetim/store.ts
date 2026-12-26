@@ -1,5 +1,4 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
-import type { TebligatNotice } from "@/lib/office/tebligat";
 import type { ImportPreview, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
@@ -31,7 +30,6 @@ export const hasSession = async () => (await call<{ authenticated: boolean }>("/
 export const login = (password: string) => call("/login", "POST", { password });
 export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
-export const loadTebligat = () => call<{ notices: TebligatNotice[] }>("/tebligat");
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
   call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });
