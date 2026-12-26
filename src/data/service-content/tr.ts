@@ -5,9 +5,9 @@ export const trServiceContent: Record<string, ServiceContent> = {
     title: "Şirket Açılışı",
     description:
       "Firmanızı açmanız için isterseniz yol gösteriyor, isterseniz de sizin için bu işlemleri yapıyoruz.",
-    seoTitle: "Şirket Açılışı | Kuruluş ve Mükellefiyet İşlemleri",
+    seoTitle: "Maltepe Şirket Kuruluşu: Şahıs, Limited, Anonim",
     seoDescription:
-      "Limited, anonim ve şahıs şirketi kuruluşu, ticaret sicili, vergi dairesi, SGK ve mükellefiyet açılışı için profesyonel danışmanlık ve işlem takibi.",
+      "Limited, anonim ve şahıs şirketi kuruluşu, ticaret sicili, vergi dairesi, SGK ve mükellefiyet açılışı için profesyonel danışmanlık ve işlem takibi. Maltepe ve İstanbul genelinde.",
     intro:
       "Şirket açılışı, doğru yapılandırıldığında işletmenizin tüm mali süreçlerinin sağlıklı başlamasını sağlar. Soral Danışmanlık olarak kuruluş aşamasında yol gösteriyor veya tüm resmi işlemleri sizin adınıza yürütüyoruz.",
     sections: [
@@ -147,9 +147,9 @@ export const trServiceContent: Record<string, ServiceContent> = {
     title: "Muhasebe Hizmetleri",
     description:
       "Şirketinizin muhasebe organizasyonunu, yasal defterlerini ve beyan süreçlerini uçtan uca yönetiyoruz.",
-    seoTitle: "Muhasebe Hizmetleri | Defter Tutma ve Vergi Beyannameleri",
+    seoTitle: "Maltepe Muhasebe Hizmetleri ve Defter Tutma",
     seoDescription:
-      "Defter tutma, muhasebe sistemi kurulumu, vergi beyannameleri, şirket kuruluş işlemleri, mükellefiyet kaydı ve resmi defter kapanış hizmetleri.",
+      "Defter tutma, muhasebe sistemi kurulumu, vergi beyannameleri, şirket kuruluş işlemleri, mükellefiyet kaydı ve resmi defter kapanış hizmetleri. Maltepe ve İstanbul genelinde.",
     intro:
       "Muhasebe hizmetleri, işletmelerin yasal yükümlülüklerini eksiksiz yerine getirmesi ve finansal kayıtlarını düzenli biçimde takip etmesi için temel bir ihtiyaçtır. Soral Danışmanlık olarak muhasebe kayıtlarınızı yalnızca beyan dönemlerinde değil, yıl boyunca düzenli ve kontrol edilebilir bir yapıda yönetiyoruz.",
     sections: [
@@ -186,9 +186,9 @@ export const trServiceContent: Record<string, ServiceContent> = {
     title: "Bordrolama Hizmetleri",
     description:
       "Personel bordro süreçlerini düzenli, izlenebilir ve mevzuata uygun şekilde hazırlıyoruz.",
-    seoTitle: "Bordrolama Hizmetleri | Personel Bordro ve SGK Bildirgeleri",
+    seoTitle: "Maltepe Bordro Hizmeti ve SGK Bildirgeleri",
     seoDescription:
-      "Personel bordro hazırlama, SGK bildirgeleri, ücret hesaplamaları, bordro kontrolü ve mevzuata uygun personel süreçleri için bordrolama hizmetleri.",
+      "Personel bordro hazırlama, SGK bildirgeleri, ücret hesaplamaları, bordro kontrolü ve mevzuata uygun personel süreçleri için bordrolama hizmetleri. Maltepe ve İstanbul genelinde.",
     intro:
       "Bordrolama hizmetleri, personel ücretlerinin doğru hesaplanması, SGK bildirimlerinin düzenli yapılması ve işveren yükümlülüklerinin mevzuata uygun yönetilmesi için kritik bir süreçtir. Soral Danışmanlık olarak bordro süreçlerini düzenli, şeffaf ve takip edilebilir şekilde hazırlıyoruz.",
     sections: [
@@ -264,9 +264,9 @@ export const trServiceContent: Record<string, ServiceContent> = {
     title: "Vergi Danışmanlığı",
     description:
       "Vergi mevzuatındaki değişiklikleri takip ederek yükümlülüklerinizi verimli ve riskleri azaltan bir yapıda yönetiyoruz.",
-    seoTitle: "Vergi Danışmanlığı | Vergi Planlaması ve Mevzuat Takibi",
+    seoTitle: "Maltepe Vergi Danışmanlığı ve Vergi Planlaması",
     seoDescription:
-      "Vergi danışmanlığı, vergi planlaması, mevzuat değişikliklerinin takibi, beyan kontrolü ve işletmeye özel vergi risk analizi hizmetleri.",
+      "Vergi danışmanlığı, vergi planlaması, mevzuat değişikliklerinin takibi, beyan kontrolü ve işletmeye özel vergi risk analizi hizmetleri. Maltepe ve İstanbul genelinde.",
     intro:
       "Vergi danışmanlığı, işletmelerin vergi yükümlülüklerini doğru, zamanında ve sürdürülebilir şekilde yönetmesi için stratejik bir hizmettir. Soral Danışmanlık olarak vergi mevzuatındaki değişiklikleri takip ediyor, işletmenizin faaliyet yapısına uygun vergi süreçleri oluşturuyoruz.",
     sections: [
