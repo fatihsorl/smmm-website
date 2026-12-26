@@ -56,6 +56,7 @@ await sql.transaction([
     fees jsonb not null,
     remind boolean not null default true
   )`,
+  sql`alter table office_accounts add column if not exists past jsonb not null default '{}'`,
   sql`create table if not exists office_entries (
     id uuid primary key,
     client_id uuid not null references office_accounts on delete cascade,

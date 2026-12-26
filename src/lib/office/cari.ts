@@ -17,6 +17,8 @@ export type Account = {
   startMonth: string;
   /** Takip başlamadan önceki borç, kuruş. */
   opening: number;
+  /** Takip başlamadan önceki ödenmemiş aylar: ay ve kalan tutar (kuruş). */
+  past: Record<string, number>;
   /** Ücret değişince eski aylar bozulmasın diye başlangıç ayıyla saklanır. */
   fees: Fee[];
   /** Kapalıysa bu mükellefe otomatik hatırlatma gitmez. */
@@ -57,6 +59,12 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   const last = client.endMonth && client.endMonth < current ? client.endMonth : current;
   const entries = all.filter((entry) => entry.clientId === account.clientId);
   const charges: Array<Charge & { entry: Entry | null }> = [];
+  for (const [month, amount] of Object.entries(account.past)) {
+    // Takip başlangıcı geriye alınırsa o aylar zaten ücretten yazılır, iki kez sayılmaz.
+    if (month < account.startMonth) {
+      charges.push({ date: `${month}-01`, label: `${monthLabel(month)} ücreti`, amount, month, opening: false, entry: null });
+    }
+  }
   if (account.opening) {
     charges.push({ date: `${account.startMonth}-01`, label: "Önceki dönemden devir", amount: account.opening, month: null, opening: true, entry: null });
   }
@@ -92,7 +100,9 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
     lateAmount += rest;
     unpaid.push(charge.month ? monthLabel(charge.month) : charge.label);
     if (charge.month) {
-      lateMonths += rest / charge.amount;
+      // Eski ayda yalnızca kalan tutar yazılmış olabilir; o da yarım ay sayılsın.
+      const full = charge.month < account.startMonth ? feeAt(account.fees, account.startMonth) : 0;
+      lateMonths += rest / Math.max(charge.amount, full);
     } else if (charge.opening) {
       const fee = feeAt(account.fees, account.startMonth);
       lateMonths += fee ? rest / fee : 0;

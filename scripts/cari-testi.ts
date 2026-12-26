@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { isDue, reminderMail, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
 
 const client = { name: "DENEME", fullName: "Deneme Ltd. Şti.", email: "a@example.test", endMonth: null as string | null };
-const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
+const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, past: {}, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
 let next = 0;
 const entry = (kind: Entry["kind"], date: string, amount: number): Entry => ({ id: String(next++), clientId: "x", kind, date, amount, note: "" });
 const run = (entries: Entry[] = [], change: Partial<Account> = {}, today = "2026-12-26", end: string | null = null) =>
@@ -30,6 +30,14 @@ assert.equal(s.balance, 200_000, "takibi biten mükellefe yeni borç yazılmaz")
 
 s = run([entry("borc", "2026-10-15", 30_000), entry("odeme", "2026-12-01", 210_000)]);
 assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [220_000, 120_000, 1], "ek borç sırasıyla kapanır");
+
+const old = { startMonth: "2026-12", past: { "2026-03": 100_000, "2025-11": 100_000, "2026-07": 50_000 } };
+s = run([], old);
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [350_000, 250_000, 2.5], "eski aylar gecikmiş borçtur, kalan yarım ay yarım sayılır");
+assert.deepEqual(s.unpaid, ["Kasım 2025", "Mart 2026", "Temmuz 2026"], "eski aylar tarih sırasıyla yazılır");
+s = run([entry("odeme", "2026-12-05", 150_000)], old);
+assert.deepEqual([s.unpaid, s.lateAmount], [["Mart 2026", "Temmuz 2026"], 100_000], "ödeme önce en eski aydan düşer");
+assert.equal(run([], { past: { "2026-10": 100_000, "2026-08": 100_000 } }).balance, 500_000, "takip edilen ay iki kez yazılmaz");
 
 const raised = withFee(account.fees, "2026-11", 150_000);
 assert.deepEqual(raised, [{ from: "2026-09", amount: 100_000 }, { from: "2026-11", amount: 150_000 }]);
