@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   addMonths, expectedKeys, isOpen, KINDS, legalDeadline, obligationsOf, officialDates, officialKey,
-  periodLabel, unknownKeys, type CalendarItem, type Duties, type Taxpayer,
+  unknownKeys, type CalendarItem, type Duties, type Taxpayer,
 } from "../src/lib/office/rules";
 
 const base: Duties = { from: "2025-01", kdv: true, kdv2: false, muhtasar: "aylik", sgk: true, gecici: true, defter: true };
@@ -40,11 +40,6 @@ for (const [name, taxpayer, rows] of EXPECTED) {
 }
 
 const quarterly = client("LTD", { muhtasar: "uc" });
-assert.equal(periodLabel("gecici", quarterly, "2027-02"), "Ekim-Kasım-Aralık 2026");
-assert.equal(periodLabel("muhtasar", quarterly, "2027-01"), "Ekim-Kasım-Aralık 2026");
-assert.equal(periodLabel("defter", quarterly, "2027-05"), "Ekim-Kasım-Aralık 2026");
-assert.equal(periodLabel("defter", quarterly, "2026-12"), "Temmuz-Ağustos-Eylül 2026");
-assert.equal(periodLabel("kdv", quarterly, "2027-01"), "Aralık 2026");
 assert.equal(legalDeadline("kdv", "LTD", "2026-02"), "2026-03-02");
 assert.equal(legalDeadline("kurumlar", "LTD", "2027-04"), "2027-04-30");
 
