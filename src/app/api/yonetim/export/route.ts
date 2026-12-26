@@ -30,7 +30,7 @@ export async function GET(request: Request) {
           return !item
             ? "—"
             : item.state === "onay"
-              ? `Onaylandı ${item.approvedAt ? day(item.approvedAt) : ""}`.trim()
+              ? "Onaylandı"
               : item.state === "yok" ? "Verilmeyecek" : `Bekliyor, son gün ${day(item.deadline)}`;
         })]);
       }

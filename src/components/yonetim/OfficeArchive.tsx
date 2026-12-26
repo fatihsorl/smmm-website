@@ -5,17 +5,16 @@ import { FiArchive, FiCheck, FiChevronRight, FiDownload, FiSearch } from "react-
 import { messageOf } from "@/lib/masraf-store";
 import { Avatar } from "@/components/masraf/visuals";
 import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/panel/ui";
-import { downloadMonth, matches, SessionExpired, shortDate } from "@/components/yonetim/store";
+import { downloadMonth, matches, SessionExpired } from "@/components/yonetim/store";
 import { addMonths, KIND_LABELS, KINDS, monthLabel, obligationsOf, type Obligation } from "@/lib/office/rules";
 import type { OfficeData } from "@/lib/office/types";
 
 function Result({ item, today }: { item: Obligation; today: string }) {
   if (item.state === "onay") {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-emerald-700">
-        <FiCheck className="h-4 w-4 shrink-0" aria-hidden />
+      <span className="inline-flex align-middle text-emerald-700">
+        <FiCheck className="h-[18px] w-[18px]" strokeWidth={3} aria-hidden />
         <span className="sr-only">Onaylandı</span>
-        {item.approvedAt ? shortDate(item.approvedAt) : "Onaylı"}
       </span>
     );
   }
