@@ -17,18 +17,26 @@ import {
 } from "@/lib/tax-id";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
 import { AnimatePresence, motion } from "framer-motion";
-import { FiLock, FiRepeat, FiUpload } from "react-icons/fi";
+import { FiCheckSquare, FiLock, FiRepeat, FiUpload, FiUsers } from "react-icons/fi";
 import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
+import OfficeApp from "@/components/admin/office/OfficeApp";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { Alert, Button, PageHeader, PasswordField, Spinner, StatTile } from "@/components/panel/ui";
 
 type SessionState = {
   authenticated: boolean;
+  /** Müşavirin kendi şifresiyle girildi; beyanname takibi yalnızca o zaman görünür. */
+  owner: boolean;
   configured: boolean;
   visionReady: boolean;
 };
 
-type AdminView = "upload" | "compare";
+type AdminView = "board" | "clients" | "upload" | "compare";
+
+const OFFICE_ITEMS = [
+  { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare },
+  { key: "clients" as const, label: "Mükellefler", icon: FiUsers },
+];
 
 const NAV_ITEMS = [
   { key: "upload" as const, label: "Fatura Yükle", icon: FiUpload },
@@ -205,11 +213,15 @@ export default function AdminApp() {
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [scanProgress, setScanProgress] = useState({ current: 0, total: 0 });
   const [activeView, setActiveView] = useState<AdminView>("upload");
+  const [clientId, setClientId] = useState<string | null>(null);
 
   const refreshSession = useCallback(async () => {
     const response = await fetch("/api/admin/session", { cache: "no-store" });
     const data = (await response.json()) as SessionState;
     setSession(data);
+    // Beyanname ekranı yalnızca müşavirin oturumunda açılır ve orada ilk ekrandır.
+    setActiveView(data.owner ? "board" : "upload");
+    setClientId(null);
   }, []);
 
   useEffect(() => {
@@ -515,11 +527,11 @@ export default function AdminApp() {
   if (!session.authenticated) {
     return (
       <LoginScreen
-        subtitle="ÖKC fiş paneli"
+        subtitle="Müşavir paneli"
         eyebrow="Mali müşavir paneli"
-        title="Fişleri saniyeler içinde Excel’e aktarın"
-        description="ÖKC fişi ve fatura fotoğraflarını yükleyin, GİB işletme defteri şablonunu indirin."
-        formDescription="Fatura okuma paneline devam etmek için şifrenizi yazın."
+        title="Beyannameler ve fişler tek panelde"
+        description="Hangi ay hangi beyanname verilecek görün, fişleri Excel’e aktarın."
+        formDescription="Devam etmek için panel şifrenizi yazın."
         error={session.configured ? authError : "Sunucuda ADMIN_PASSWORD tanımlı değil."}
         busy={authBusy}
         disabled={!session.configured}
@@ -540,10 +552,14 @@ export default function AdminApp() {
 
   return (
     <PanelShell
-      subtitle="ÖKC fiş paneli"
-      items={NAV_ITEMS}
+      subtitle={session.owner ? "Müşavir paneli" : "ÖKC fiş paneli"}
+      items={session.owner ? [...OFFICE_ITEMS, ...NAV_ITEMS] : NAV_ITEMS}
       active={activeView}
-      onSelect={setActiveView}
+      pageKey={activeView === "clients" ? "board" : activeView}
+      onSelect={(view) => {
+        setClientId(null);
+        setActiveView(view);
+      }}
       onLogout={() => void handleLogout()}
     >
       <AnimatePresence>
@@ -595,6 +611,17 @@ export default function AdminApp() {
       )}
       </AnimatePresence>
 
+        {session.owner && (activeView === "board" || activeView === "clients") ? (
+          <OfficeApp
+            view={activeView}
+            clientId={clientId}
+            onClient={(id) => {
+              setClientId(id);
+              window.scrollTo({ top: 0 });
+            }}
+            onExpired={refreshSession}
+          />
+        ) : null}
         {activeView === "compare" ? <InvoiceCompareView /> : null}
         {activeView === "upload" ? (
           <>

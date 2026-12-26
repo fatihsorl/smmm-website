@@ -1,0 +1,86 @@
+import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
+import type { ImportPreview, OfficeClient, OfficeData, Secrets } from "@/lib/office/types";
+
+export class SessionExpired extends Error {}
+
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    const isForm = body instanceof FormData;
+    response = await fetch(`/api/admin/office${path}`, {
+      method,
+      cache: "no-store",
+      headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
+      body: isForm ? body : body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error("Bağlantı kurulamadı, internetinizi kontrol edin.");
+  }
+  const data = (await response.json().catch(() => ({}))) as { message?: string };
+  if (response.ok) {
+    return data as T;
+  }
+  if (response.status === 401) {
+    throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
+  }
+  throw new Error(data.message ?? "İşlem yapılamadı, tekrar deneyin.");
+}
+
+export const loadOffice = () => call<OfficeData>("");
+export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
+export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
+  call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });
+export const loadSecrets = (id: string) => call<Secrets>(`/clients/${id}/secrets`);
+export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id}/secrets`, "PUT", secrets);
+export const changePassword = (current: string, next: string) =>
+  call("/password", "POST", { current, next });
+
+export function sendWorkbook(file: File, commit: boolean) {
+  const body = new FormData();
+  body.append("file", file);
+  if (commit) {
+    body.append("commit", "1");
+  }
+  return call<ImportPreview>("/import", "POST", body);
+}
+
+const LOCATIVE = [
+  "Ocak’ta", "Şubat’ta", "Mart’ta", "Nisan’da", "Mayıs’ta", "Haziran’da",
+  "Temmuz’da", "Ağustos’ta", "Eylül’de", "Ekim’de", "Kasım’da", "Aralık’ta",
+];
+export const inMonth = (month: string) => LOCATIVE[Number(month.slice(5)) - 1];
+
+const dayMonth = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
+export const shortDate = (iso: string) => dayMonth.format(new Date(iso));
+export const longDate = (iso: string) => weekday.format(new Date(iso));
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+export const daysLeft = (today: string, date: string) => {
+  const days = daysBetween(today, date);
+  return days === 0 ? "bugün son gün" : days > 0 ? `${days} gün kaldı` : `${-days} gün geçti`;
+};
+
+/** Bu aydan başlayan 12 ay; seçilen ay dışarıdaysa onu içeren 12'lik dilim. */
+export function planMonths(month: string, today: string) {
+  const index = (value: string) => splitMonth(value)[0] * 12 + splitMonth(value)[1];
+  const current = today.slice(0, 7);
+  const start = addMonths(current, Math.floor((index(month) - index(current)) / 12) * 12);
+  return Array.from({ length: 12 }, (_, step) => addMonths(start, step));
+}
+
+/** "28 Aralık" ya da aynı aydaki iki gün için "10 ve 14 Aralık". */
+export function joinDates(dates: string[]) {
+  const sameMonth = dates.every((date) => date.slice(0, 7) === dates[0].slice(0, 7));
+  return sameMonth && dates.length > 1
+    ? `${dates.slice(0, -1).map((date) => Number(date.slice(8))).join(", ")} ve ${shortDate(dates[dates.length - 1])}`
+    : dates.map(shortDate).join(", ");
+}
+
+export const TYPE_LABELS = { LTD: "Limited şirket", AŞ: "Anonim şirket", ŞAHIS: "Şahıs" } as const;
+
+/** Listede aranan metin; büyük küçük harf ve boşluk farkı önemsenmez. */
+export const matches = (client: OfficeClient, query: string) => {
+  const fold = (value: string) => value.toLocaleLowerCase("tr").replace(/\s+/g, " ");
+  return fold([client.name, client.fullName, client.taxNo, client.tckn].join(" ")).includes(fold(query.trim()));
+};

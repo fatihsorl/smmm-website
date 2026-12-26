@@ -196,6 +196,59 @@ export function PasswordField({
   );
 }
 
+export function TextAreaField({
+  label,
+  optional,
+  hint,
+  ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & Omit<FieldProps, "icon" | "flash">) {
+  const id = useId();
+  return (
+    <FieldFrame id={id} label={label} optional={optional} hint={hint}>
+      <textarea
+        id={id}
+        rows={3}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className={`${CONTROL} h-auto resize-y px-4 py-3`}
+        {...props}
+      />
+    </FieldFrame>
+  );
+}
+
+/** Açık / kapalı seçimi; satırın tamamına dokunulabilir. */
+export function SwitchField({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4 py-2">
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-slate-800">{label}</span>
+        {hint ? <span className="block text-xs text-slate-500">{hint}</span> : null}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className="relative h-7 w-12 shrink-0 rounded-full bg-slate-300 transition-colors duration-200 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-200 peer-checked:bg-[#21579f] peer-checked:after:translate-x-5 peer-focus-visible:ring-4 peer-focus-visible:ring-[#21579f]/25"
+      />
+    </label>
+  );
+}
+
 export function SelectField({
   label,
   optional,
@@ -413,11 +466,13 @@ export function Toast({ message, onDone }: { message: string; onDone: () => void
 export function Modal({
   title,
   description,
+  wide = false,
   onClose,
   children,
 }: {
   title: string;
   description?: string;
+  wide?: boolean;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -467,7 +522,7 @@ export function Modal({
           exit={{ ...hidden, transition: { duration: 0.2, ease: "easeIn" } }}
           // Alttan açılan pencere yaylanırsa altında boşluk görünür.
           transition={sheet ? { duration: 0.42, ease: [0.32, 0.72, 0, 1] } : SPRING}
-          className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-full sm:max-w-lg sm:rounded-3xl"
+          className={`max-h-[92dvh] w-full overflow-y-auto [scrollbar-width:thin] overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-full sm:rounded-3xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
         >
           <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
             <div>

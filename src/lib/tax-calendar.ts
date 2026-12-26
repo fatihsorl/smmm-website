@@ -64,11 +64,9 @@ export function toDeadlines(items: CalendarItem[], today: string, limit: number)
   return result.slice(0, limit);
 }
 
-export async function getUpcomingDeadlines(limit = 5): Promise<Deadline[]> {
-  const now = new Date();
-  const today = isoDay(now);
-  const from = isoDay(new Date(now.getTime() - 86_400_000));
-  const to = isoDay(new Date(now.getTime() + WINDOW_DAYS * 86_400_000));
+/** GİB takvimindeki kayıtlar; tarihler "2026-12-28" biçiminde ve uçlar dahildir. */
+export async function fetchTaxCalendar(from: string, to: string, size = 400): Promise<CalendarItem[]> {
+  const dayBefore = isoDay(new Date(Date.parse(`${from}T12:00:00Z`) - 86_400_000));
   const filter = (value: string, operation: string) => ({
     column: "stopdate",
     value,
@@ -77,25 +75,31 @@ export async function getUpcomingDeadlines(limit = 5): Promise<Deadline[]> {
     formatDate: true,
     formatBoolean: false,
   });
+  const response = await fetch(API_URL.replace("size=400", `size=${size}`), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      globalOperator: "AND",
+      searchRequestListDTOS: [
+        filter(`${dayBefore}T00:00:00`, "GREATER_THAN"),
+        filter(`${to}T23:59:59`, "LESS_THAN"),
+      ],
+    }),
+    signal: AbortSignal.timeout(10_000),
+    next: { revalidate: 21_600 },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = (await response.json()) as { resultContainer?: CalendarItem[] };
+  if (!Array.isArray(data.resultContainer)) throw new Error("Beklenmeyen yanıt");
+  return data.resultContainer;
+}
 
+export async function getUpcomingDeadlines(limit = 5): Promise<Deadline[]> {
+  const now = new Date();
+  const today = isoDay(now);
   try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        globalOperator: "AND",
-        searchRequestListDTOS: [
-          filter(`${from}T00:00:00`, "GREATER_THAN"),
-          filter(`${to}T23:59:59`, "LESS_THAN"),
-        ],
-      }),
-      signal: AbortSignal.timeout(10_000),
-      next: { revalidate: 21_600 },
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = (await response.json()) as { resultContainer?: CalendarItem[] };
-    if (!Array.isArray(data.resultContainer)) throw new Error("Beklenmeyen yanıt");
-    return toDeadlines(data.resultContainer, today, limit);
+    const to = isoDay(new Date(now.getTime() + WINDOW_DAYS * 86_400_000));
+    return toDeadlines(await fetchTaxCalendar(today, to), today, limit);
   } catch (error) {
     console.error("[vergi-takvimi]", error instanceof Error ? error.message : error);
     return [];
