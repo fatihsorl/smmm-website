@@ -181,6 +181,7 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         phone: "",
         email: "",
         fee: parseAmount(get("ÜCRET")),
+        ledgerFee: null,
         note: [get("NOT1"), get("NOT2")].filter(Boolean).join("\n"),
         endMonth: null,
         duties: [duties],

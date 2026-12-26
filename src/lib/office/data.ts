@@ -38,7 +38,7 @@ export async function loadOfficeData(): Promise<OfficeData> {
     people: people.map((row) => ({ ...(row.data as Person), id: row.id as string })),
     receipts,
     clients: clients
-      .map((row) => ({ ...(row.data as OfficeClient), id: row.id as string }))
+      .map((row) => ({ ledgerFee: null, ...(row.data as Omit<OfficeClient, "id" | "ledgerFee">), id: row.id as string }))
       .sort((a, b) => a.name.localeCompare(b.name, "tr")),
     marks,
     ...calendar,

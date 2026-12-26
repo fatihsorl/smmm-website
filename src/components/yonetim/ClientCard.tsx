@@ -368,10 +368,14 @@ export default function ClientCard({ client, data, month, onMonth, onBack, onPic
         <YearPlan client={client} data={data} month={month} onSelect={onMonth} />
       </div>
       <Access key={`${client.id}-${secretsVersion}`} client={client} onCopy={copy} onEdit={onEditSecrets} onExpired={onExpired} />
-      <Card className="grid gap-5 p-5 sm:grid-cols-[auto_auto_1fr] sm:gap-10 sm:p-6">
+      <Card className="grid gap-5 p-5 sm:grid-cols-[auto_auto_auto_1fr] sm:gap-10 sm:p-6">
         <div>
           <h2 className="text-sm text-slate-500">Aylık ücret</h2>
           <p className="mt-1 text-xl font-semibold tabular-nums">{client.fee ? formatAmount(client.fee) : "Yazılmamış"}</p>
+        </div>
+        <div>
+          <h2 className="text-sm text-slate-500">Yıllık e-Defter ücreti</h2>
+          <p className="mt-1 text-xl font-semibold tabular-nums">{client.ledgerFee ? formatAmount(client.ledgerFee) : "Yazılmamış"}</p>
         </div>
         <div>
           <h2 className="text-sm text-slate-500">Sermaye</h2>

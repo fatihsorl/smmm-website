@@ -10,18 +10,19 @@ import {
   StatTile, SwitchField, TextAreaField, TextField,
 } from "@/components/panel/ui";
 import {
-  deleteEntry, loadCari, matches, saveAccount, saveCariSettings, saveEntry, savePastMonths, sendReminder, startAccounts,
+  deleteEntry, loadCari, matches, saveAccount, saveCariSettings, saveEntry, saveLedgerFees, savePast, sendReminder, startAccounts,
 } from "@/components/yonetim/store";
 import {
   isDue, isEmail, isLate, reminderMail, statementOf, type Account, type CariData, type CariSettings, type Entry, type Statement,
 } from "@/lib/office/cari";
-import { addMonths, monthLabel, MONTHS } from "@/lib/office/rules";
+import { addMonths, dutiesAt, monthLabel, MONTHS } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 
 type Row = { client: OfficeClient; account: Account; statement: Statement };
 type Dialog =
   | { type: "start" }
   | { type: "settings" }
+  | { type: "ledger" }
   | { type: "detail" | "remind" | "past"; id: string }
   | { type: "account"; client: OfficeClient }
   | { type: "entry"; id: string; kind: Entry["kind"] }
@@ -113,7 +114,12 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
       <PageHeader
         title="Cari Hesap"
         description="Aylık ücret her ayın başında borca yazılır, ödeme en eski borçtan düşer."
-        actions={<Button variant="outline" icon={FiSettings} onClick={() => setDialog({ type: "settings" })}>Hatırlatma ayarları</Button>}
+        actions={
+          <>
+            <Button variant="outline" icon={FiEdit2} onClick={() => setDialog({ type: "ledger" })}>e-Defter ücretleri</Button>
+            <Button variant="outline" icon={FiSettings} onClick={() => setDialog({ type: "settings" })}>Hatırlatma ayarları</Button>
+          </>
+        }
       />
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
       {failed.length ? (
@@ -202,6 +208,9 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
           {dialog?.type === "settings" ? (
             <SettingsForm key="settings" settings={cari.settings} due={due} onClose={close} onFail={onFail} onDone={() => done("Hatırlatma ayarları kaydedildi")} />
           ) : null}
+          {dialog?.type === "ledger" ? (
+            <LedgerFeesForm key="ledger" clients={data.clients} today={data.today} onClose={close} onFail={onFail} onDone={() => { done("e-Defter ücretleri kaydedildi"); void onReload(); }} />
+          ) : null}
           {dialog?.type === "account" ? (
             <AccountForm
               key="account"
@@ -235,7 +244,7 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
             />
           ) : null}
           {dialog?.type === "past" && selected ? (
-            <PastForm key="past" row={selected} today={data.today} onClose={close} onFail={onFail} onDone={() => done(`${selected.client.name}: ödenmeyen aylar kaydedildi`, { type: "detail", id: selected.client.id })} />
+            <PastForm key="past" row={selected} today={data.today} onClose={close} onFail={onFail} onDone={() => done(`${selected.client.name}: eski borçlar kaydedildi`, { type: "detail", id: selected.client.id })} />
           ) : null}
           {dialog?.type === "remind" && selected ? (
             <RemindForm key="remind" row={selected} settings={cari.settings} onClose={close} onFail={(cause) => { onFail(cause); void load(); }} onDone={() => done(`${selected.client.name}: hatırlatma gönderildi`)} />
@@ -426,7 +435,87 @@ function EntryForm({ row, kind, today, onDone, onClose, onFail }: FormProps & {
   );
 }
 
-/** Takip başlamadan önceki ödenmemiş aylar. İşaretlenen ay borç olur, işareti kalkan silinir. */
+/** e-Defter tutan mükelleflerin yıllık ücreti tek pencerede yazılır. */
+function LedgerFeesForm({ clients, today, onDone, onClose, onFail }: FormProps & { clients: OfficeClient[]; today: string; onDone: () => void }) {
+  const list = clients.filter((client) => !client.endMonth && (client.ledgerFee || dutiesAt(client, today.slice(0, 7))?.defter));
+  const [texts, setTexts] = useState<Record<string, string>>(() => Object.fromEntries(list.map((client) => [client.id, toText(client.ledgerFee ?? 0)])));
+  const { busy, error, setError, run } = useSubmit(onFail);
+
+  function submit() {
+    const fees: Record<string, number | null> = {};
+    for (const client of list) {
+      const text = texts[client.id].trim();
+      const amount = text ? parseAmount(text) : null;
+      if (text && !amount) {
+        setError(`${client.name} tutarını rakamla yazın, örneğin 8.500`);
+        return;
+      }
+      if (amount !== client.ledgerFee) {
+        fees[client.id] = amount;
+      }
+    }
+    if (Object.keys(fees).length) {
+      void run(() => saveLedgerFees(fees), onDone);
+    } else {
+      onClose();
+    }
+  }
+
+  return (
+    <Modal wide title="Yıllık e-Defter ücretleri" description="Yılda bir alınan ücreti mükellefin yanına yazın, bilmediğinizi boş bırakın." onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
+        {list.length ? (
+          <ul className="overflow-hidden rounded-lg border border-slate-300">
+            {list.map((client) => (
+              <li key={client.id} className="border-b border-slate-200 last:border-b-0">
+                <label className="flex min-h-10 items-stretch">
+                  <span className="flex min-w-0 flex-1 items-center px-3 text-sm font-medium">{client.name}</span>
+                  <AmountInput label={`${client.name} yıllık e-Defter ücreti`} value={texts[client.id]} onChange={(value) => { setError(""); setTexts({ ...texts, [client.id]: value }); }} />
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-slate-600">e-Defter tutan mükellef yok. Mükellefin kartında e-Defter beratını açın.</p>}
+        <div className="mt-4 space-y-4">
+          {error ? <Alert tone="err">{error}</Alert> : null}
+          <Button type="submit" busy={busy} disabled={!list.length} className="h-12 w-full text-base">Kaydet</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function AmountInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <input
+      inputMode="decimal"
+      aria-label={label}
+      placeholder="Tutar"
+      value={value}
+      onFocus={(event) => event.target.select()}
+      onChange={(event) => onChange(event.target.value)}
+      className="w-32 border-l border-slate-200 bg-white px-3 text-right text-base tabular-nums outline-none focus:ring-2 focus:ring-inset focus:ring-[#21579f] sm:text-sm"
+    />
+  );
+}
+
+/** İşaretlenince yanında tutar kutusu açılan satır; metin yoksa işaretsizdir. */
+function CheckAmount({ label, name, value, onToggle, onChange }: {
+  label: string; name: string; value: string | undefined; onToggle: () => void; onChange: (value: string) => void;
+}) {
+  const on = value !== undefined;
+  return (
+    <>
+      <button type="button" role="checkbox" aria-checked={on} aria-label={`${name} ödenmedi`} onClick={onToggle} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm hover:bg-[#21579f]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
+        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] ${on ? "border-amber-600 bg-amber-600 text-white" : "border-slate-400 bg-white"}`} aria-hidden>{on ? <FiCheck className="h-4 w-4" strokeWidth={3} /> : null}</span>
+        <span className={on ? "font-medium" : ""}>{label}</span>
+      </button>
+      {on ? <AmountInput label={`${name} ödenmeyen tutar`} value={value} onChange={onChange} /> : null}
+    </>
+  );
+}
+
+/** Takip başlamadan önceki ödenmemiş aylar ve yıllık e-Defter ücretleri. İşaretlenen borç olur, işareti kalkan silinir. */
 function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Row; today: string; onDone: () => void }) {
   const { client, account } = row;
   const current = today.slice(0, 7);
@@ -435,13 +524,17 @@ function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Ro
   const [year, setYear] = useState(Number(lastMonth.slice(0, 4)));
   const [texts, setTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(account.past).map(([month, amount]) => [month, toText(amount)])));
+  const [ledgers, setLedgers] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(account.ledgers).map(([item, amount]) => [item, toText(amount)])));
   const { busy, error, setError, run } = useSubmit(onFail);
 
   const months = MONTHS.map((name, index) => ({ name, month: `${year}-${String(index + 1).padStart(2, "0")}` }));
   const open = months.filter(({ month }) => month <= lastMonth).map(({ month }) => month);
   const all = open.length > 0 && open.every((month) => month in texts);
   const chosen = Object.keys(texts).filter((month) => month <= lastMonth);
-  const total = chosen.reduce((sum, month) => sum + (parseAmount(texts[month]) ?? 0), 0);
+  const chosenYears = Object.keys(ledgers);
+  const total = [...chosen.map((month) => texts[month]), ...Object.values(ledgers)].reduce((sum, text) => sum + (parseAmount(text) ?? 0), 0);
+  const summary = [chosen.length ? `${chosen.length} ay` : "", chosenYears.length ? `${chosenYears.length} e-Defter` : ""].filter(Boolean).join(" ve ");
 
   function toggle(list: string[], on: boolean) {
     setTexts((value) => {
@@ -457,24 +550,36 @@ function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Ro
     });
   }
 
+  function toggleLedger() {
+    setError("");
+    setLedgers(({ [year]: current, ...rest }) => (current === undefined ? { ...rest, [year]: toText(client.ledgerFee ?? 0) } : rest));
+  }
+
   function submit() {
+    const wrongYear = chosenYears.find((item) => !parseAmount(ledgers[item]));
+    if (wrongYear) {
+      setYear(Number(wrongYear));
+      setError(`${wrongYear} e-Defter tutarını rakamla yazın, örneğin 8.500`);
+      return;
+    }
     const wrong = chosen.sort().find((month) => !parseAmount(texts[month]));
     if (wrong) {
       setYear(Number(wrong.slice(0, 4)));
       setError(`${monthLabel(wrong)} tutarını rakamla yazın, örneğin 8.500`);
       return;
     }
-    void run(() => savePastMonths(client.id, Object.fromEntries(chosen.map((month) => [month, parseAmount(texts[month]) as number]))), onDone);
+    const amounts = (keys: string[], from: Record<string, string>) => Object.fromEntries(keys.map((key) => [key, parseAmount(from[key]) as number]));
+    void run(() => savePast(client.id, amounts(chosen, texts), amounts(chosenYears, ledgers)), onDone);
   }
 
   return (
-    <Modal wide title="Ödenmeyen eski aylar" description={`${client.name}. Ödenmeyen ayları işaretleyin, tutar farklıysa değiştirin.`} onClose={onClose}>
+    <Modal wide title="Eski borçlar" description={`${client.name}. Ödenmeyenleri işaretleyin, tutar farklıysa değiştirin.`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center">
             <IconButton icon={FiChevronLeft} label="Önceki yıl" disabled={year <= 2015} onClick={() => setYear(year - 1)} />
             <span className="w-14 text-center font-semibold tabular-nums">{year}</span>
-            <IconButton icon={FiChevronRight} label="Sonraki yıl" disabled={year >= Number(lastMonth.slice(0, 4))} onClick={() => setYear(year + 1)} />
+            <IconButton icon={FiChevronRight} label="Sonraki yıl" disabled={year >= Number(current.slice(0, 4))} onClick={() => setYear(year + 1)} />
           </div>
           {open.length ? (
             <button type="button" onClick={() => toggle(open, !all)} className="min-h-10 rounded-lg px-3 text-sm font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
@@ -484,7 +589,6 @@ function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Ro
         </div>
         <ul className="mt-3 grid overflow-hidden rounded-lg border border-slate-300 sm:grid-cols-2">
           {months.map(({ name, month }) => {
-            const on = month <= lastMonth && month in texts;
             if (month > lastMonth) {
               return (
                 <li key={month} className="-mb-px flex min-h-11 items-center justify-between gap-3 border-b border-r border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
@@ -493,28 +597,29 @@ function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Ro
               );
             }
             return (
-              <li key={month} className={`-mb-px flex min-h-11 items-stretch border-b border-r border-slate-200 ${on ? "bg-amber-50" : ""}`}>
-                <button type="button" role="checkbox" aria-checked={on} aria-label={`${monthLabel(month)} ödenmedi`} onClick={() => toggle([month], !on)} className="flex min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm hover:bg-[#21579f]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
-                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] ${on ? "border-amber-600 bg-amber-600 text-white" : "border-slate-400 bg-white"}`} aria-hidden>{on ? <FiCheck className="h-4 w-4" strokeWidth={3} /> : null}</span>
-                  <span className={on ? "font-medium" : ""}>{name}</span>
-                </button>
-                {on ? (
-                  <input
-                    inputMode="decimal"
-                    aria-label={`${monthLabel(month)} ödenmeyen tutar`}
-                    placeholder="0,00"
-                    value={texts[month]}
-                    onFocus={(event) => event.target.select()}
-                    onChange={(event) => { setError(""); setTexts({ ...texts, [month]: event.target.value }); }}
-                    className="w-32 border-l border-amber-200 bg-white px-3 text-right text-base tabular-nums outline-none focus:ring-2 focus:ring-inset focus:ring-[#21579f] sm:text-sm"
-                  />
-                ) : null}
+              <li key={month} className={`-mb-px flex items-stretch border-b border-r border-slate-200 ${month in texts ? "bg-amber-50" : ""}`}>
+                <CheckAmount
+                  label={name}
+                  name={monthLabel(month)}
+                  value={texts[month]}
+                  onToggle={() => { setError(""); toggle([month], !(month in texts)); }}
+                  onChange={(value) => { setError(""); setTexts({ ...texts, [month]: value }); }}
+                />
               </li>
             );
           })}
         </ul>
+        <div className={`mt-3 flex items-stretch overflow-hidden rounded-lg border border-slate-300 ${String(year) in ledgers ? "bg-amber-50" : ""}`}>
+          <CheckAmount
+            label={`${year} e-Defter ücreti (yılda bir)`}
+            name={`${year} e-Defter ücreti`}
+            value={ledgers[year]}
+            onToggle={toggleLedger}
+            onChange={(value) => { setError(""); setLedgers({ ...ledgers, [year]: value }); }}
+          />
+        </div>
         <p className="mt-4 flex items-baseline justify-between gap-3 text-sm text-slate-600">
-          <span>{chosen.length ? `Bütün yıllarda ${chosen.length} ay işaretli` : "Hiç ay işaretli değil"}</span>
+          <span>{summary ? `Bütün yıllarda ${summary} işaretli` : "Hiçbir şey işaretli değil"}</span>
           <span className="text-lg font-semibold tabular-nums text-[#0f2a4d]">{formatAmount(total)}</span>
         </p>
         <div className="mt-4 space-y-4">

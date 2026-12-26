@@ -4,20 +4,27 @@ import { isMonth } from "@/lib/office/rules";
 import { withOwner } from "@/lib/office/server";
 import { isoDay } from "@/lib/tax-calendar";
 
-/** Takip başlamadan önceki ödenmemiş ayları topluca yazar; gönderilmeyen ay silinir. */
+const readAmounts = (value: unknown, isKey: (key: string) => boolean): Record<string, number> | null => {
+  const rows = value && typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : null;
+  return rows && rows.length <= 240 && rows.every(([key, amount]) =>
+    isKey(key) && Number.isSafeInteger(amount) && Number(amount) > 0 && Number(amount) < 1e12)
+    ? Object.fromEntries(rows)
+    : null;
+};
+
+/** Ödenmemiş eski ayları ve yıllık e-Defter ücretlerini topluca yazar; gönderilmeyen silinir. */
 export async function PUT(request: Request) {
   return withOwner(request, async () => {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    const { clientId, months } = body ?? {};
-    const rows = months && typeof months === "object" && !Array.isArray(months) ? Object.entries(months) : null;
+    const clientId = body?.clientId;
     const current = isoDay(new Date()).slice(0, 7);
-    const valid = rows && rows.length <= 240 && rows.every(([month, amount]) =>
-      isMonth(month) && month <= current && Number.isSafeInteger(amount) && Number(amount) > 0 && Number(amount) < 1e12);
-    if (!isUuid(clientId) || !valid) {
+    const months = readAmounts(body?.months, (key) => isMonth(key) && key <= current);
+    const ledgers = readAmounts(body?.ledgers, (key) => /^20\d\d$/.test(key) && key <= current.slice(0, 4));
+    if (!isUuid(clientId) || !months || !ledgers) {
       return fail("Bilgiler eksik ya da geçersiz.", 400);
     }
     const saved = await db()`
-      update office_accounts set past = ${JSON.stringify(Object.fromEntries(rows))}::jsonb
+      update office_accounts set past = ${JSON.stringify(months)}::jsonb, ledgers = ${JSON.stringify(ledgers)}::jsonb
       where client_id = ${clientId} returning 1`;
     return saved.length ? NextResponse.json({ ok: true }) : fail("Önce bu mükellefin takibini başlatın.", 404);
   });

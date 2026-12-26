@@ -35,7 +35,9 @@ export const loadCari = () => call<CariData>("/cari");
 export const startAccounts = (clientIds: string[], startMonth: string) => call("/cari", "POST", { clientIds, startMonth });
 export const saveAccount = (account: { clientId: string; startMonth: string; opening: number; fee: number; feeFrom: string; remind: boolean }) =>
   call("/cari", "PUT", account);
-export const savePastMonths = (clientId: string, months: Record<string, number>) => call("/cari/past", "PUT", { clientId, months });
+export const savePast = (clientId: string, months: Record<string, number>, ledgers: Record<string, number>) =>
+  call("/cari/past", "PUT", { clientId, months, ledgers });
+export const saveLedgerFees = (fees: Record<string, number | null>) => call("/clients/ledger", "PUT", { fees });
 export const saveEntry = (entry: Entry) => call("/cari/entries", "POST", entry);
 export const deleteEntry = (id: string) => call(`/cari/entries?id=${id}`, "DELETE");
 export const saveCariSettings = (settings: CariSettings) => call("/cari/settings", "PUT", settings);

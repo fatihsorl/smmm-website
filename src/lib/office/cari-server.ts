@@ -10,7 +10,7 @@ import { isoDay } from "@/lib/tax-calendar";
 export async function loadCari(): Promise<CariData> {
   const sql = db();
   const [accounts, entries, reminders, [settings]] = await Promise.all([
-    sql`select client_id, start_month, opening, past, fees, remind from office_accounts`,
+    sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts`,
     sql`select id, client_id, kind, date::text as date, amount, note from office_entries order by date, id`,
     sql`select client_id, day::text as day, amount, status, auto from office_reminders order by day desc`,
     sql`select auto, payment_info from office_cari_settings`,
@@ -18,7 +18,7 @@ export async function loadCari(): Promise<CariData> {
   return {
     accounts: accounts.map((row): Account => ({
       clientId: row.client_id, startMonth: row.start_month, opening: Number(row.opening),
-      past: row.past as Record<string, number>, fees: row.fees as Fee[], remind: row.remind,
+      past: row.past as Record<string, number>, ledgers: row.ledgers as Record<string, number>, fees: row.fees as Fee[], remind: row.remind,
     })),
     entries: entries.map((row): Entry => ({
       id: row.id, clientId: row.client_id, kind: row.kind, date: row.date, amount: Number(row.amount), note: row.note,

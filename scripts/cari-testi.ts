@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { isDue, reminderMail, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
 
 const client = { name: "DENEME", fullName: "Deneme Ltd. Şti.", email: "a@example.test", endMonth: null as string | null };
-const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, past: {}, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
+const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, past: {}, ledgers: {}, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
 let next = 0;
 const entry = (kind: Entry["kind"], date: string, amount: number): Entry => ({ id: String(next++), clientId: "x", kind, date, amount, note: "" });
 const run = (entries: Entry[] = [], change: Partial<Account> = {}, today = "2026-12-26", end: string | null = null) =>
@@ -38,6 +38,12 @@ assert.deepEqual(s.unpaid, ["Kasım 2025", "Mart 2026", "Temmuz 2026"], "eski ay
 s = run([entry("odeme", "2026-12-05", 150_000)], old);
 assert.deepEqual([s.unpaid, s.lateAmount], [["Mart 2026", "Temmuz 2026"], 100_000], "ödeme önce en eski aydan düşer");
 assert.equal(run([], { past: { "2026-10": 100_000, "2026-08": 100_000 } }).balance, 500_000, "takip edilen ay iki kez yazılmaz");
+
+s = run([], { startMonth: "2026-12", ledgers: { "2025": 300_000, "2026": 300_000 } });
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [700_000, 600_000, 0], "yıllık e-Defter ücreti borçtur, aylık gecikme sayılmaz");
+assert.deepEqual(s.unpaid, ["2025 e-Defter ücreti", "2026 e-Defter ücreti"]);
+s = run([entry("odeme", "2026-12-05", 600_000)], { startMonth: "2026-12", ledgers: { "2025": 300_000, "2026": 300_000 } });
+assert.deepEqual([s.balance, s.unpaid], [100_000, []], "e-Defter ücreti ödenince kapanır");
 
 const raised = withFee(account.fees, "2026-11", 150_000);
 assert.deepEqual(raised, [{ from: "2026-09", amount: 100_000 }, { from: "2026-11", amount: 150_000 }]);

@@ -19,6 +19,8 @@ export type Account = {
   opening: number;
   /** Takip başlamadan önceki ödenmemiş aylar: ay ve kalan tutar (kuruş). */
   past: Record<string, number>;
+  /** Ödenmemiş yıllık e-Defter ücretleri: yıl ve kalan tutar (kuruş). */
+  ledgers: Record<string, number>;
   /** Ücret değişince eski aylar bozulmasın diye başlangıç ayıyla saklanır. */
   fees: Fee[];
   /** Kapalıysa bu mükellefe otomatik hatırlatma gitmez. */
@@ -64,6 +66,9 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
     if (month < account.startMonth) {
       charges.push({ date: `${month}-01`, label: `${monthLabel(month)} ücreti`, amount, month, opening: false, entry: null });
     }
+  }
+  for (const [year, amount] of Object.entries(account.ledgers)) {
+    charges.push({ date: `${year}-01-01`, label: `${year} e-Defter ücreti`, amount, month: null, opening: false, entry: null });
   }
   if (account.opening) {
     charges.push({ date: `${account.startMonth}-01`, label: "Önceki dönemden devir", amount: account.opening, month: null, opening: true, entry: null });

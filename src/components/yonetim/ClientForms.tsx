@@ -52,6 +52,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
     phone: client?.phone ?? "",
     email: client?.email ?? "",
     fee: client?.fee ? (client.fee / 100).toFixed(2).replace(".", ",") : "",
+    ledgerFee: client?.ledgerFee ? (client.ledgerFee / 100).toFixed(2).replace(".", ",") : "",
     note: client?.note ?? "",
     ended: Boolean(client?.endMonth),
   });
@@ -74,7 +75,8 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
 
   function submit() {
     const fee = form.fee.trim() ? parseAmount(form.fee) : null;
-    if (form.fee.trim() && fee === null) {
+    const ledgerFee = form.ledgerFee.trim() ? parseAmount(form.ledgerFee) : null;
+    if ((form.fee.trim() && fee === null) || (form.ledgerFee.trim() && ledgerFee === null)) {
       setError("Ücreti rakamla yazın, örneğin 8.500");
       return;
     }
@@ -93,6 +95,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
       taxNo: form.taxNo.replace(/\s/g, ""),
       tckn: form.tckn.replace(/\s/g, ""),
       fee,
+      ledgerFee,
       endMonth: ended ? (client?.endMonth ?? current) : null,
       duties: nextDuties,
     };
@@ -147,6 +150,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
           <TextField label="Mersis numarası" optional placeholder="16 hane" maxLength={40} {...text("mersis")} />
           <TextField label="Sermaye" optional placeholder="50000" maxLength={40} {...text("capital")} />
           <TextField label="Aylık ücret" optional placeholder="0,00" suffix="TL" inputMode="decimal" {...text("fee")} />
+          <TextField label="e-Defter ücreti (yıllık)" optional placeholder="0,00" suffix="TL" inputMode="decimal" {...text("ledgerFee")} />
           <div className="sm:col-span-2"><TextAreaField label="Not" optional placeholder="Bu mükellefle ilgili hatırlamak istedikleriniz" maxLength={2000} {...text("note")} /></div>
         </section>
 

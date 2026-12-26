@@ -152,6 +152,9 @@ function readDuties(value: unknown): Duties | null {
 }
 
 /** İstekten gelen mükellefi denetler; eksik ya da hatalıysa hata metni döner. */
+export const isFee = (value: unknown): value is number | null =>
+  value === null || (Number.isSafeInteger(value) && Number(value) > 0 && Number(value) < 1e12);
+
 export function readClient(body: Record<string, unknown> | null): OfficeClient | string {
   const type = CLIENT_TYPES.find((item) => item === body?.type);
   if (!body || !isUuid(body.id) || !type) {
@@ -165,8 +168,8 @@ export function readClient(body: Record<string, unknown> | null): OfficeClient |
   if (!duties.length || duties.some((item) => !item)) {
     return "Beyanname bilgileri eksik.";
   }
-  const fee = body.fee;
-  if (fee !== null && !(Number.isSafeInteger(fee) && Number(fee) > 0 && Number(fee) < 1e12)) {
+  const { fee, ledgerFee = null } = body;
+  if (!isFee(fee) || !isFee(ledgerFee)) {
     return "Ücret geçersiz.";
   }
   if (body.endMonth !== null && !isMonth(body.endMonth)) {
@@ -185,7 +188,8 @@ export function readClient(body: Record<string, unknown> | null): OfficeClient |
     address: cleanText(body.address, 500),
     phone: cleanText(body.phone, 40),
     email: cleanText(body.email, 120),
-    fee: fee as number | null,
+    fee,
+    ledgerFee,
     note: cleanText(body.note, 2000),
     endMonth: body.endMonth as string | null,
     duties: (duties as Duties[]).sort((a, b) => a.from.localeCompare(b.from)),
