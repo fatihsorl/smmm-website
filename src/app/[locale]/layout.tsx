@@ -32,6 +32,9 @@ export async function generateMetadata({
       siteName: tSeo("siteName"),
       type: "website",
     },
+    verification: {
+      google: "gwZQctZE_0QZu2te_W-JARjlDMUBIionvPiT4C4IfJo",
+    },
     other: {
       "scroll-behavior": "manual",
     },
