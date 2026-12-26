@@ -6,10 +6,10 @@ import { FiChevronRight, FiLock, FiSearch, FiUpload, FiUserPlus, FiUsers } from 
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/masraf/visuals";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
-import ClientCard from "@/components/admin/office/ClientCard";
-import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/admin/office/ClientForms";
-import OfficeBoard, { type CellTarget } from "@/components/admin/office/OfficeBoard";
-import { loadOffice, matches, saveMark, SessionExpired, TYPE_LABELS } from "@/components/admin/office/store";
+import ClientCard from "@/components/yonetim/ClientCard";
+import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/yonetim/ClientForms";
+import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
+import { loadOffice, matches, saveMark, SessionExpired, TYPE_LABELS } from "@/components/yonetim/store";
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, Toast } from "@/components/panel/ui";
 import { isOpen, KIND_LABELS, markKey, monthLabel, type MarkStatus } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";

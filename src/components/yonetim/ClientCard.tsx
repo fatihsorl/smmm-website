@@ -6,8 +6,8 @@ import type { IconType } from "react-icons";
 import { FiArrowLeft, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiEdit2, FiExternalLink, FiEye, FiEyeOff, FiKey, FiMail, FiMapPin, FiPhone } from "react-icons/fi";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
 import { Button, buttonClass, Card, IconButton } from "@/components/panel/ui";
-import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/admin/office/store";
-import type { CellTarget } from "@/components/admin/office/OfficeBoard";
+import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
+import type { CellTarget } from "@/components/yonetim/OfficeBoard";
 import {
   addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths, periodLabel,
 } from "@/lib/office/rules";

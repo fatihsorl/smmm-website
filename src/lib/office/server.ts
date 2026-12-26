@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { applySessionCookie, createSessionToken, isAllowedOrigin } from "@/lib/admin-auth";
+import { isAllowedOrigin } from "@/lib/admin-auth";
 import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
 import { CLIENT_TYPES, isMonth, type Duties } from "@/lib/office/rules";
 import { EMPTY_SECRETS, type OfficeClient, type Secrets } from "@/lib/office/types";
@@ -43,8 +43,6 @@ export async function startOwnerSession(response: NextResponse) {
         values (${sha256(token)}, now() + make_interval(secs => ${SESSION_SEC}))`,
   ]);
   setCookie(response, token, SESSION_SEC);
-  // Fatura ekranları da aynı anda açılır ve aynı anda kapanır.
-  applySessionCookie(response, createSessionToken(SESSION_SEC), SESSION_SEC);
 }
 
 function setCookie(response: NextResponse, value: string, maxAge: number) {
@@ -75,7 +73,7 @@ export async function endOwnerSession(response: NextResponse) {
   }
 }
 
-/** Yalnızca müşavirin kendi oturumunda çalışır; ortak panel şifresi yetmez. */
+/** Yalnızca /yonetim oturumunda çalışır; /admin ve /masraf oturumları yetmez. */
 export async function withOwner(request: Request, handler: () => Promise<Response>) {
   if (!isAllowedOrigin(request)) {
     return fail("Geçersiz istek.", 403);

@@ -43,8 +43,8 @@ export function verifyPassword(password: string) {
   return candidates.some((expected) => safeEqual(given, expected));
 }
 
-export function createSessionToken(maxAge = SESSION_MAX_AGE_SEC) {
-  const expiresAt = Date.now() + maxAge * 1000;
+export function createSessionToken() {
+  const expiresAt = Date.now() + SESSION_MAX_AGE_SEC * 1000;
   const nonce = randomBytes(16).toString("hex");
   const payload = `${expiresAt}.${nonce}`;
   return `${payload}.${sign(payload)}`;
@@ -69,17 +69,13 @@ export function readSessionToken(token: string | undefined) {
   return Number(expiresAt) > Date.now();
 }
 
-export function applySessionCookie(
-  response: NextResponse,
-  token: string,
-  maxAge = SESSION_MAX_AGE_SEC,
-) {
+export function applySessionCookie(response: NextResponse, token: string) {
   response.cookies.set(ADMIN_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge,
+    maxAge: SESSION_MAX_AGE_SEC,
   });
 }
 

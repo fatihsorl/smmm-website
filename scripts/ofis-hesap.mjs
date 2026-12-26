@@ -54,5 +54,5 @@ await sql.transaction([
       on conflict (id) do update set password_hash = excluded.password_hash`,
   sql`delete from office_sessions`,
 ]);
-writeFileSync(file, `Adres: https://soraldanismanlik.com/admin\r\nŞifre: ${password}\r\n`);
+writeFileSync(file, `Adres: https://soraldanismanlik.com/yonetim\r\nŞifre: ${password}\r\n`);
 console.log("Hesap hazır.");

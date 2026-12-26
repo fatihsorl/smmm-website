@@ -6,7 +6,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/masraf", "/api/admin", "/api/masraf", "/*/admin", "/*/masraf"],
+      disallow: [
+        "/admin", "/masraf", "/yonetim",
+        "/api/admin", "/api/masraf", "/api/yonetim",
+        "/*/admin", "/*/masraf", "/*/yonetim",
+      ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };

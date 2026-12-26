@@ -7,7 +7,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   let response: Response;
   try {
     const isForm = body instanceof FormData;
-    response = await fetch(`/api/admin/office${path}`, {
+    response = await fetch(`/api/yonetim${path}`, {
       method,
       cache: "no-store",
       headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,
@@ -20,12 +20,15 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   if (response.ok) {
     return data as T;
   }
-  if (response.status === 401) {
+  if (response.status === 401 && path !== "/login") {
     throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
   }
   throw new Error(data.message ?? "İşlem yapılamadı, tekrar deneyin.");
 }
 
+export const hasSession = async () => (await call<{ authenticated: boolean }>("/session")).authenticated;
+export const login = (password: string) => call("/login", "POST", { password });
+export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>

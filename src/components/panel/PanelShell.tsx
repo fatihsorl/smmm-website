@@ -40,6 +40,7 @@ export function LoginScreen({
   busy,
   disabled = false,
   footer,
+  scene = <ReceiptScene />,
   onSubmit,
   children,
 }: {
@@ -52,6 +53,8 @@ export function LoginScreen({
   busy: boolean;
   disabled?: boolean;
   footer?: string;
+  /** Geniş ekranda sol tarafta duran canlandırma. */
+  scene?: React.ReactNode;
   onSubmit: () => void;
   children: React.ReactNode;
 }) {
@@ -67,7 +70,7 @@ export function LoginScreen({
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-200">{eyebrow}</p>
           <h1 className="mt-4 text-4xl font-semibold leading-tight">{title}</h1>
           <p className="mt-4 text-base leading-relaxed text-white/75">{description}</p>
-          <ReceiptScene />
+          {scene}
         </div>
       </aside>
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { FiFileText, FiLock, FiUpload } from "react-icons/fi";
 import { messageOf, parseAmount } from "@/lib/masraf-store";
 import { Alert, Button, Modal, PasswordField, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
-import { changePassword, loadSecrets, saveClient, saveSecrets, sendWorkbook, TYPE_LABELS } from "@/components/admin/office/store";
+import { changePassword, loadSecrets, saveClient, saveSecrets, sendWorkbook, TYPE_LABELS } from "@/components/yonetim/store";
 import { addMonths, CLIENT_TYPES, monthLabel, type ClientType, type Duties } from "@/lib/office/rules";
 import type { ImportPreview, OfficeClient, Secrets } from "@/lib/office/types";
 import { isValidTaxId } from "@/lib/tax-id";

@@ -6,56 +6,55 @@ import {
   isAllowedOrigin,
   verifyPassword,
 } from "@/lib/admin-auth";
-import { cleanText, passwordMatches } from "@/lib/masraf/server";
-import {
-  clearAttempts,
-  endOwnerSession,
-  ownerHash,
-  startOwnerSession,
-  takeAttempt,
-} from "@/lib/office/server";
 
-const message = (text: string, status: number) => NextResponse.json({ message: text }, { status });
+const attempts = new Map<string, { count: number; resetAt: number }>();
 
-/**
- * Tek şifre alanı iki kapıyı açar: ortak şifre yalnızca fatura ekranlarını,
- * müşavirin kendi şifresi ek olarak beyanname takibini.
- */
-export async function POST(request: Request) {
-  if (!isAllowedOrigin(request)) {
-    return message("Geçersiz istek.", 403);
-  }
-  if (!isAdminConfigured()) {
-    return message("ADMIN_PASSWORD ortam değişkeni tanımlı değil.", 500);
-  }
-
-  const ip =
+function clientKey(request: Request) {
+  return (
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
-    "local";
-  const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
-  const password = cleanText(body?.password, 200);
+    "local"
+  );
+}
 
-  try {
-    // Veritabanı yanıt vermezse fatura ekranları yine açılabilsin.
-    if (!(await takeAttempt(ip).catch(() => true))) {
-      return message("Çok fazla deneme. 15 dakika sonra tekrar deneyin.", 429);
-    }
-    const response = NextResponse.json({ ok: true });
-    if (verifyPassword(password)) {
-      await endOwnerSession(response).catch(() => undefined);
-      applySessionCookie(response, createSessionToken());
-    } else {
-      const stored = await ownerHash();
-      if (!stored || !(await passwordMatches(password, stored))) {
-        return message("Şifre hatalı.", 401);
-      }
-      await startOwnerSession(response);
-    }
-    await clearAttempts(ip).catch(() => undefined);
-    return response;
-  } catch (error) {
-    console.error("Admin login error:", error instanceof Error ? error.message : "bilinmeyen");
-    return message("Giriş yapılamadı, biraz sonra tekrar deneyin.", 500);
+function tooManyAttempts(key: string) {
+  const now = Date.now();
+  const current = attempts.get(key);
+  if (!current || current.resetAt < now) {
+    attempts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    return false;
   }
+  current.count += 1;
+  return current.count > 8;
+}
+
+export async function POST(request: Request) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json({ message: "Geçersiz istek." }, { status: 403 });
+  }
+
+  if (!isAdminConfigured()) {
+    return NextResponse.json(
+      { message: "ADMIN_PASSWORD ortam değişkeni tanımlı değil." },
+      { status: 500 },
+    );
+  }
+
+  const key = clientKey(request);
+  if (tooManyAttempts(key)) {
+    return NextResponse.json(
+      { message: "Çok fazla deneme. 15 dakika sonra tekrar deneyin." },
+      { status: 429 },
+    );
+  }
+
+  const body = (await request.json()) as { password?: string };
+  if (!verifyPassword(body.password ?? "")) {
+    return NextResponse.json({ message: "Şifre hatalı." }, { status: 401 });
+  }
+
+  attempts.delete(key);
+  const response = NextResponse.json({ ok: true });
+  applySessionCookie(response, createSessionToken());
+  return response;
 }

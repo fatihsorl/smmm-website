@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { FiAlertCircle, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiPlus, FiSearch, FiShield, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
 import { Avatar } from "@/components/masraf/visuals";
 import { Alert, Button, Card, EmptyState, IconButton, PageHeader } from "@/components/panel/ui";
-import { daysBetween, daysLeft, inMonth, joinDates, longDate, matches, planMonths, shortDate, TYPE_LABELS } from "@/components/admin/office/store";
+import { daysBetween, daysLeft, inMonth, joinDates, longDate, matches, planMonths, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import {
   addMonths, dutiesAt, expectedKeys, isOpen, KIND_LABELS, KINDS, monthLabel, MONTHS, nextOpening,
   obligationsOf, splitMonth, type Kind, type Obligation,
