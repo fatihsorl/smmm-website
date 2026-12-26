@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { FiCreditCard, FiList, FiLock, FiPlus, FiSettings, FiUser, FiUserPlus, FiUsers } from "react-icons/fi";
 import ClientDetail from "@/components/masraf/ClientDetail";
@@ -9,6 +10,8 @@ import { entryDetail, entryTitle } from "@/components/masraf/statement";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import {
   Alert,
+  AnimatedNumber,
+  BalanceCard,
   Button,
   Card,
   EmptyState,
@@ -17,6 +20,7 @@ import {
   PasswordField,
   StatTile,
   TextField,
+  Toast,
 } from "@/components/panel/ui";
 import {
   api,
@@ -77,11 +81,6 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
       eyebrow="Avukat paneli"
       title="Müvekkil masraflarınız tek yerde"
       description="Fişi yükleyin, müvekkile yazın, alacağınızı her an görün."
-      steps={[
-        "Müvekkilinizi ekleyin",
-        "Fişin fotoğrafını çekin, bilgiler kendiliğinden dolsun",
-        "Dökümü fişlerle birlikte müvekkilinize gönderin",
-      ]}
       formDescription="Masraflarınıza ulaşmak için kullanıcı adınızı ve şifrenizi yazın."
       footer="Şifrenizi unuttuysanız Soral Danışmanlık ile iletişime geçin."
       error={error}
@@ -123,9 +122,11 @@ export default function MasrafApp() {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const clearToast = useCallback(() => setToast(""), []);
 
   /** İşlemi yapar, listeyi tazeler; başarısızsa pencereyi açık bırakır. */
-  const run = useCallback(async (action?: () => Promise<unknown>) => {
+  const run = useCallback(async (action?: () => Promise<unknown>, doneMessage = "") => {
     setBusy(true);
     setError("");
     try {
@@ -136,6 +137,7 @@ export default function MasrafApp() {
       setEntries(data.entries);
       setAuthenticated(true);
       setDialog(null);
+      setToast(doneMessage);
       return true;
     } catch (cause) {
       if (cause instanceof SessionExpired) {
@@ -223,10 +225,12 @@ export default function MasrafApp() {
   const formProps = { busy, error, onCancel: () => openDialog(null) };
 
   return (
+    <>
     <PanelShell
       subtitle={SUBTITLE}
       items={NAV_ITEMS}
       active={view}
+      pageKey={`${view}-${selected?.id ?? ""}`}
       onSelect={(key) => navigate(key)}
       onLogout={() => void logout()}
     >
@@ -269,11 +273,17 @@ export default function MasrafApp() {
             }
           />
           {clients.length > 0 ? (
-            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatTile highlight label="Toplam alacağınız" value={formatAmount(totalDue)} />
-              <StatTile label="Toplam masraf" value={formatAmount(totals.spent)} />
-              <StatTile label="Alınan" value={formatAmount(totals.paid)} />
-              <StatTile label="Müvekkil" value={String(clients.length)} />
+            <div className="mb-4 grid gap-3 lg:grid-cols-[1fr_14rem]">
+              <BalanceCard
+                label="Toplam alacağınız"
+                value={<AnimatedNumber value={totalDue} format={formatAmount} />}
+                ratio={totals.spent ? (totals.spent - totalDue) / totals.spent : 0}
+                caption={totalDue > 0 ? `${rows.filter((row) => row.due > 0).length} müvekkilden alacağınız var` : "Bekleyen alacağınız yok"}
+              />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <StatTile label="Toplam masraf" value={<AnimatedNumber value={totals.spent} format={formatAmount} />} />
+                <StatTile label="Alınan" value={<AnimatedNumber value={totals.paid} format={formatAmount} />} />
+              </div>
             </div>
           ) : null}
           <Card className="overflow-hidden">
@@ -329,12 +339,15 @@ export default function MasrafApp() {
         </>
       ) : null}
 
+    </PanelShell>
+
+    <AnimatePresence>
       {dialog?.kind === "client" ? (
-        <Modal title="Yeni müvekkil" onClose={() => openDialog(null)}>
+        <Modal key="client" title="Yeni müvekkil" onClose={() => openDialog(null)}>
           <ClientForm
             {...formProps}
             onSave={(client) =>
-              void run(() => saveClient(client)).then((done) => done && navigate("clients", client.id))
+              void run(() => saveClient(client), "Müvekkil eklendi").then((done) => done && navigate("clients", client.id))
             }
           />
         </Modal>
@@ -342,6 +355,7 @@ export default function MasrafApp() {
 
       {dialog?.kind === "entry" ? (
         <Modal
+          key="entry"
           title={dialog.type === "masraf" ? "Masraf ekle" : "Ödeme aldım"}
           description={dialog.type === "odeme" ? "Müvekkilden alınan avans veya ödeme alacağınızdan düşülür." : undefined}
           onClose={() => openDialog(null)}
@@ -352,7 +366,7 @@ export default function MasrafApp() {
             clients={clients}
             clientId={selected?.id ?? ""}
             onSave={(entry, receipt) =>
-              void run(() => saveEntry(entry, receipt)).then(
+              void run(() => saveEntry(entry, receipt), entry.type === "masraf" ? "Masraf kaydedildi" : "Ödeme kaydedildi").then(
                 (done) => done && view === "clients" && navigate("clients", entry.clientId),
               )
             }
@@ -362,6 +376,7 @@ export default function MasrafApp() {
 
       {dialog?.kind === "deleteEntry" || dialog?.kind === "deleteClient" ? (
         <Modal
+          key="delete"
           title={dialog.kind === "deleteEntry" ? "Kayıt silinsin mi?" : "Müvekkil silinsin mi?"}
           onClose={() => openDialog(null)}
         >
@@ -381,6 +396,7 @@ export default function MasrafApp() {
               onClick={() =>
                 void run(() =>
                   dialog.kind === "deleteEntry" ? deleteEntry(dialog.entry.id) : deleteClient(dialog.client.id),
+                  dialog.kind === "deleteEntry" ? "Kayıt silindi" : "Müvekkil silindi",
                 )
               }
             >
@@ -389,6 +405,8 @@ export default function MasrafApp() {
           </div>
         </Modal>
       ) : null}
-    </PanelShell>
+    </AnimatePresence>
+    <Toast message={toast} onDone={clearToast} />
+    </>
   );
 }

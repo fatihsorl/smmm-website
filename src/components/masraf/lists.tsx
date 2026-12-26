@@ -1,7 +1,9 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { FiChevronRight, FiFileText, FiSearch, FiTrash2 } from "react-icons/fi";
 import { entryDetail, entryTitle } from "@/components/masraf/statement";
+import { Avatar, EntryIcon } from "@/components/masraf/visuals";
 import { IconButton } from "@/components/panel/ui";
 import {
   formatAmount,
@@ -12,6 +14,13 @@ import {
 } from "@/lib/masraf-store";
 
 const TH = "whitespace-nowrap px-4 py-3 font-medium";
+
+/** Satırlar sırayla belirir; uzun listede bekletmemek için gecikme sınırlı. */
+const rowMotion = (index: number) => ({
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.3, delay: Math.min(index, 8) * 0.04 },
+});
 
 export type ClientRow = { client: Client; spent: number; paid: number; due: number };
 
@@ -53,13 +62,14 @@ export function ClientList({ rows, onSelect }: { rows: ClientRow[]; onSelect: (i
   return (
     <>
       <ul className="divide-y divide-slate-100 md:hidden">
-        {rows.map(({ client, due }) => (
-          <li key={client.id}>
+        {rows.map(({ client, due }, index) => (
+          <motion.li key={client.id} {...rowMotion(index)}>
             <button
               type="button"
               onClick={() => onSelect(client.id)}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50"
+              className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 active:bg-slate-100"
             >
+              <Avatar name={client.name} />
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-medium">{client.name}</span>
                 <span className="block text-sm text-slate-500">{client.caseNo || "Dosya no yok"}</span>
@@ -70,7 +80,7 @@ export function ClientList({ rows, onSelect }: { rows: ClientRow[]; onSelect: (i
               </span>
               <FiChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </button>
-          </li>
+          </motion.li>
         ))}
       </ul>
       <div className="hidden overflow-x-auto md:block">
@@ -86,14 +96,16 @@ export function ClientList({ rows, onSelect }: { rows: ClientRow[]; onSelect: (i
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ client, spent, paid, due }) => (
-              <tr
+            {rows.map(({ client, spent, paid, due }, index) => (
+              <motion.tr
                 key={client.id}
+                {...rowMotion(index)}
                 onClick={() => onSelect(client.id)}
-                className="cursor-pointer border-t border-slate-100 transition even:bg-slate-50/60 hover:bg-sky-50"
+                className="group cursor-pointer border-t border-slate-100 transition-colors even:bg-slate-50/60 hover:bg-sky-50"
               >
                 <td className="px-4 py-3">
-                  <button type="button" className="text-left font-medium text-[#21579f] hover:underline">
+                  <button type="button" className="flex items-center gap-3 text-left font-medium transition-colors group-hover:text-[#21579f]">
+                    <Avatar name={client.name} />
                     {client.name}
                   </button>
                 </td>
@@ -104,7 +116,7 @@ export function ClientList({ rows, onSelect }: { rows: ClientRow[]; onSelect: (i
                   {formatAmount(Math.abs(due))}
                 </td>
                 <td className="px-4 py-3"><DueBadge due={due} /></td>
-              </tr>
+              </motion.tr>
             ))}
           </tbody>
         </table>
@@ -155,10 +167,18 @@ export function EntryList({
   return (
     <>
       <ul className="divide-y divide-slate-100 md:hidden">
-        {entries.map((entry) => (
-          <li key={entry.id} className="px-4 pb-1.5 pt-3.5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+        <AnimatePresence initial>
+        {entries.map((entry, index) => (
+          <motion.li
+            key={entry.id}
+            {...rowMotion(index)}
+            exit={{ opacity: 0, x: -60, height: 0, transition: { duration: 0.28 } }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-1.5 pt-3.5">
+            <div className="flex items-start gap-3">
+              <EntryIcon entry={entry} />
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">{entryTitle(entry)}</p>
                 {clientName ? <p className="break-words text-sm text-slate-700">{clientName(entry)}</p> : null}
                 <p className="break-words text-sm text-slate-500">
@@ -168,8 +188,10 @@ export function EntryList({
               <EntryAmount entry={entry} />
             </div>
             <EntryActions entry={entry} onDelete={onDelete} />
-          </li>
+            </div>
+          </motion.li>
         ))}
+        </AnimatePresence>
       </ul>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
@@ -184,16 +206,27 @@ export function EntryList({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.id} className="border-t border-slate-100 even:bg-slate-50/60">
+            <AnimatePresence initial>
+            {entries.map((entry, index) => (
+              <motion.tr
+                key={entry.id}
+                {...rowMotion(index)}
+                exit={{ opacity: 0, x: -40, transition: { duration: 0.22 } }}
+                className="border-t border-slate-100 even:bg-slate-50/60">
                 <td className="whitespace-nowrap px-4 py-2">{formatDate(entry.date)}</td>
                 {clientName ? <td className="px-4 py-2 font-medium">{clientName(entry)}</td> : null}
-                <td className="px-4 py-2">{entryTitle(entry)}</td>
+                <td className="px-4 py-2">
+                  <span className="flex items-center gap-3 font-medium">
+                    <EntryIcon entry={entry} />
+                    {entryTitle(entry)}
+                  </span>
+                </td>
                 <td className="px-4 py-2 text-slate-600">{entryDetail(entry) || "—"}</td>
                 <td className="px-4 py-2 text-right"><EntryAmount entry={entry} /></td>
                 <td className="px-2 py-2"><EntryActions entry={entry} onDelete={onDelete} /></td>
-              </tr>
+              </motion.tr>
             ))}
+            </AnimatePresence>
           </tbody>
         </table>
       </div>

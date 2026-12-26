@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import type { IconType } from "react-icons";
 import { FiLogOut } from "react-icons/fi";
+import ReceiptScene from "@/components/panel/ReceiptScene";
 import { Alert, Button, Spinner } from "@/components/panel/ui";
 
 function BrandMark({ subtitle, light = false }: { subtitle: string; light?: boolean }) {
@@ -33,7 +35,6 @@ export function LoginScreen({
   eyebrow,
   title,
   description,
-  steps,
   formDescription,
   error,
   busy,
@@ -46,7 +47,6 @@ export function LoginScreen({
   eyebrow: string;
   title: string;
   description: string;
-  steps: string[];
   formDescription: string;
   error: string;
   busy: boolean;
@@ -56,7 +56,7 @@ export function LoginScreen({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-[#0f2a4d]">
       <aside className="relative hidden h-screen w-1/2 overflow-hidden bg-[#0f2a4d] px-12 py-10 text-white lg:flex lg:flex-col">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#21579f]/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 left-10 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
@@ -67,43 +67,38 @@ export function LoginScreen({
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-sky-200">{eyebrow}</p>
           <h1 className="mt-4 text-4xl font-semibold leading-tight">{title}</h1>
           <p className="mt-4 text-base leading-relaxed text-white/75">{description}</p>
-          <ol className="mt-10 space-y-4 text-sm text-white/85">
-            {steps.map((step, index) => (
-              <li key={step} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs">
-                  {index + 1}
-                </span>
-                <span className="mt-0.5">{step}</span>
-              </li>
-            ))}
-          </ol>
+          <ReceiptScene />
         </div>
       </aside>
 
-      <main className="flex min-h-screen flex-1 items-center justify-center px-4 py-12">
-        <form
+      <main className="flex min-h-dvh flex-1 flex-col lg:items-center lg:justify-center lg:bg-[#f6f9ff] lg:px-4 lg:py-12">
+        <div className="px-6 pb-8 pt-10 lg:hidden">
+          <BrandMark subtitle={subtitle} light />
+          <p className="mt-8 text-2xl font-semibold leading-tight text-white">{title}</p>
+        </div>
+        <motion.form
+          initial={{ opacity: 0, y: 48 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 200, damping: 24 }}
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit();
           }}
-          className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_20px_60px_rgba(15,42,77,0.08)] sm:p-8"
+          className="w-full flex-1 rounded-t-3xl bg-white px-6 pb-10 pt-8 sm:px-8 lg:max-w-md lg:flex-none lg:rounded-3xl lg:border lg:border-slate-200/80 lg:p-8 lg:shadow-[0_20px_60px_rgba(15,42,77,0.08)]"
         >
-          <div className="mb-6 lg:hidden">
-            <BrandMark subtitle={subtitle} />
-          </div>
           <h2 className="text-2xl font-semibold text-slate-900">Giriş yapın</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-500">{formDescription}</p>
           <div className="mt-7 space-y-5">{children}</div>
           {error ? (
-            <div className="mt-4">
+            <motion.div className="mt-4" animate={{ x: [0, -8, 8, -5, 5, 0] }} transition={{ duration: 0.4 }}>
               <Alert tone="err">{error}</Alert>
-            </div>
+            </motion.div>
           ) : null}
           <Button type="submit" busy={busy} disabled={disabled} className="mt-6 h-12 w-full text-base">
             {busy ? "Giriş yapılıyor" : "Panele gir"}
           </Button>
           {footer ? <p className="mt-5 text-center text-xs text-slate-500">{footer}</p> : null}
-        </form>
+        </motion.form>
       </main>
     </div>
   );
@@ -113,6 +108,7 @@ export function PanelShell<Key extends string>({
   subtitle,
   items,
   active,
+  pageKey = active,
   onSelect,
   onLogout,
   children,
@@ -120,6 +116,8 @@ export function PanelShell<Key extends string>({
   subtitle: string;
   items: Array<{ key: Key; label: string; icon: IconType }>;
   active: Key;
+  /** Değişince sayfa yumuşakça yenilenir; verilmezse menü seçimi kullanılır. */
+  pageKey?: string;
   onSelect: (key: Key) => void;
   onLogout: () => void;
   children: React.ReactNode;
@@ -137,14 +135,21 @@ export function PanelShell<Key extends string>({
               type="button"
               aria-current={active === item.key ? "page" : undefined}
               onClick={() => onSelect(item.key)}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
+              className={`relative flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors duration-200 ${
                 active === item.key
-                  ? "bg-white text-[#0f2a4d] shadow-lg shadow-black/10"
+                  ? "text-[#0f2a4d]"
                   : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
-              <item.icon className="h-5 w-5 shrink-0" aria-hidden />
-              {item.label}
+              {active === item.key ? (
+                <motion.span
+                  layoutId="panel-nav-side"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-white shadow-lg shadow-black/10"
+                />
+              ) : null}
+              <item.icon className="relative h-5 w-5 shrink-0" aria-hidden />
+              <span className="relative">{item.label}</span>
             </button>
           ))}
         </nav>
@@ -179,17 +184,33 @@ export function PanelShell<Key extends string>({
                 type="button"
                 aria-current={active === item.key ? "page" : undefined}
                 onClick={() => onSelect(item.key)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
-                  active === item.key ? "bg-[#21579f] text-white" : "text-slate-600 hover:bg-slate-100"
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-200 ${
+                  active === item.key ? "text-white" : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
-                <item.icon className="h-4 w-4" aria-hidden />
-                {item.label}
+                {active === item.key ? (
+                  <motion.span
+                    layoutId="panel-nav-top"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-lg bg-[#21579f]"
+                  />
+                ) : null}
+                <item.icon className="relative h-4 w-4" aria-hidden />
+                <span className="relative">{item.label}</span>
               </button>
             ))}
           </nav>
         </header>
-        <main className="min-w-0 px-4 py-6 lg:px-10 lg:py-10 print:p-0">{children}</main>
+        <main className="min-w-0 px-4 py-6 lg:px-10 lg:py-10 print:p-0">
+          <motion.div
+            key={pageKey}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {children}
+          </motion.div>
+        </main>
       </div>
     </div>
   );

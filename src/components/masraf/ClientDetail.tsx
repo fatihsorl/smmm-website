@@ -5,7 +5,8 @@ import { FiArrowLeft, FiCreditCard, FiFileText, FiPlus, FiPrinter, FiShare2, FiT
 import { FaWhatsapp } from "react-icons/fa";
 import { EntryList } from "@/components/masraf/lists";
 import { Statement, statementText, whatsappUrl } from "@/components/masraf/statement";
-import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, StatTile } from "@/components/panel/ui";
+import { Avatar } from "@/components/masraf/visuals";
+import { Alert, AnimatedNumber, BalanceCard, Button, buttonClass, Card, EmptyState } from "@/components/panel/ui";
 import {
   fetchReceipt,
   formatAmount,
@@ -71,28 +72,28 @@ export default function ClientDetail({
           <FiArrowLeft className="h-4 w-4" aria-hidden />
           Müvekkiller
         </button>
-        <PageHeader
-          title={client.name}
-          description={[client.caseNo && `Dosya no ${client.caseNo}`, client.phone].filter(Boolean).join(" · ")}
-          actions={
-            <>
-              <Button icon={FiPlus} onClick={() => onAdd("masraf")}>Masraf ekle</Button>
-              <Button variant="outline" icon={FiCreditCard} onClick={() => onAdd("odeme")}>Ödeme aldım</Button>
-            </>
-          }
-        />
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="col-span-2 sm:col-span-1">
-            <StatTile
-              highlight
-              label={due < 0 ? "Kalan avans" : "Alacağınız"}
-              value={formatAmount(Math.abs(due))}
-            />
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar name={client.name} large />
+            <div className="min-w-0">
+              <h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{client.name}</h1>
+              <p className="mt-0.5 text-sm text-slate-500">
+                {[client.caseNo && `Dosya no ${client.caseNo}`, client.phone].filter(Boolean).join(" · ")}
+              </p>
+            </div>
           </div>
-          <StatTile label="Toplam masraf" value={formatAmount(spent)} />
-          <StatTile label="Alınan" value={formatAmount(paid)} />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+            <Button icon={FiPlus} onClick={() => onAdd("masraf")}>Masraf ekle</Button>
+            <Button variant="outline" icon={FiCreditCard} onClick={() => onAdd("odeme")}>Ödeme aldım</Button>
+          </div>
         </div>
+
+        <BalanceCard
+          label={due < 0 ? "Kalan avans" : "Alacağınız"}
+          value={<AnimatedNumber value={Math.abs(due)} format={formatAmount} />}
+          ratio={spent ? paid / spent : due < 0 ? 1 : 0}
+          caption={`Masraf ${formatAmount(spent)} · Alınan ${formatAmount(paid)}`}
+        />
 
         {entries.length > 0 ? (
           <Card className="mt-4 flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">

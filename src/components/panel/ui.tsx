@@ -4,9 +4,12 @@
  * Panellerin (/admin ve /masraf) ortak tasarım seti. Yeni bir panel ekranı yazarken
  * renk, köşe ve boşlukları elle vermek yerine buradaki bileşenleri kullanın.
  */
+import { animate, AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion";
 import { useEffect, useId, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import { FiAlertCircle, FiCheckCircle, FiChevronDown, FiEye, FiEyeOff, FiInfo, FiX } from "react-icons/fi";
+
+const SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 
 export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -18,7 +21,7 @@ export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
 }
 
 const BUTTON_VARIANTS = {
-  primary: "bg-[#21579f] text-white shadow-md shadow-[#21579f]/20 hover:bg-[#1a4785]",
+  primary: "bg-[#21579f] text-white shadow-md shadow-[#21579f]/20 hover:bg-[#1a4785] hover:shadow-lg hover:shadow-[#21579f]/30",
   outline: "border border-[#21579f] bg-white text-[#21579f] hover:bg-[#21579f]/5",
   neutral: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
   danger: "bg-red-600 text-white shadow-md shadow-red-600/20 hover:bg-red-700",
@@ -28,7 +31,7 @@ type ButtonVariant = keyof typeof BUTTON_VARIANTS;
 
 /** Düğme gibi görünen bağlantılar da aynı sınıfı kullanır. */
 export function buttonClass(variant: ButtonVariant = "primary") {
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]}`;
+  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition duration-200 enabled:hover:-translate-y-0.5 enabled:active:translate-y-0 enabled:active:scale-[0.96] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_VARIANTS[variant]}`;
 }
 
 export function Button({
@@ -73,7 +76,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 ${
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 transition duration-200 hover:scale-110 active:scale-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 ${
         tone === "danger" ? "hover:bg-red-50 hover:text-red-600" : "hover:bg-slate-100 hover:text-[#21579f]"
       }`}
       {...props}
@@ -87,7 +90,14 @@ export function IconButton({
 const CONTROL =
   "h-12 w-full rounded-xl border border-slate-200 bg-white text-base text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#21579f] focus:ring-4 focus:ring-[#21579f]/15 disabled:bg-slate-50 sm:text-sm";
 
-type FieldProps = { label: string; optional?: boolean; hint?: string; icon?: IconType };
+type FieldProps = {
+  label: string;
+  optional?: boolean;
+  hint?: string;
+  icon?: IconType;
+  /** Değeri artınca alan kısa süre parlar (ör. fişten otomatik dolduğunda). */
+  flash?: number;
+};
 
 function FieldFrame({
   id,
@@ -95,6 +105,7 @@ function FieldFrame({
   optional,
   hint,
   icon: Icon,
+  flash = 0,
   children,
 }: FieldProps & { id: string; children: React.ReactNode }) {
   return (
@@ -103,11 +114,21 @@ function FieldFrame({
         {label}
         {optional ? <span className="text-xs font-normal text-slate-500">İsteğe bağlı</span> : null}
       </label>
-      <div className="relative mt-1.5">
+      <div className="group relative mt-1.5">
         {Icon ? (
-          <Icon className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" aria-hidden />
+          <Icon className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400 transition-colors duration-200 group-focus-within:text-[#21579f]" aria-hidden />
         ) : null}
         {children}
+        {flash ? (
+          <motion.span
+            key={flash}
+            aria-hidden
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 0 }}
+            transition={{ duration: 1.4, ease: "easeOut" }}
+            className="pointer-events-none absolute inset-0 rounded-xl bg-emerald-400/20 ring-2 ring-emerald-500"
+          />
+        ) : null}
       </div>
       {hint ? <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}
     </div>
@@ -119,12 +140,13 @@ export function TextField({
   optional,
   hint,
   icon,
+  flash,
   suffix,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & FieldProps & { suffix?: string }) {
   const id = useId();
   return (
-    <FieldFrame id={id} label={label} optional={optional} hint={hint} icon={icon}>
+    <FieldFrame id={id} label={label} optional={optional} hint={hint} icon={icon} flash={flash}>
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
@@ -166,7 +188,9 @@ export function PasswordField({
         aria-label={visible ? "Şifreyi gizle" : "Şifreyi göster"}
         className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25"
       >
-        <Icon className="h-5 w-5" aria-hidden />
+        <motion.span key={String(visible)} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING}>
+          <Icon className="h-5 w-5" aria-hidden />
+        </motion.span>
       </button>
     </FieldFrame>
   );
@@ -205,10 +229,16 @@ const ALERTS = {
 export function Alert({ tone, children }: { tone: keyof typeof ALERTS; children: React.ReactNode }) {
   const { className, icon: Icon } = ALERTS[tone];
   return (
-    <div role={tone === "err" ? "alert" : "status"} className={`flex gap-2.5 rounded-2xl px-4 py-3 text-sm ${className}`}>
+    <motion.div
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      role={tone === "err" ? "alert" : "status"}
+      className={`flex gap-2.5 rounded-2xl px-4 py-3 text-sm ${className}`}
+    >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div className="min-w-0">{children}</div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -232,24 +262,73 @@ export function PageHeader({
   );
 }
 
-export function StatTile({
-  label,
-  value,
-  highlight = false,
-}: {
-  label: string;
-  value: string;
-  highlight?: boolean;
-}) {
+/** Değer değişince eski sayıdan yenisine sayarak geçer. */
+export function AnimatedNumber({ value, format }: { value: number; format: (value: number) => string }) {
+  const reduced = useReducedMotion();
+  const shown = useRef(0);
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const controls = animate(shown.current, value, {
+      duration: reduced ? 0 : 0.8,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (next) => {
+        shown.current = next;
+        setCurrent(next);
+      },
+      onComplete: () => setCurrent(value),
+    });
+    return () => controls.stop();
+  }, [value, reduced]);
+
   return (
-    <div
-      className={`rounded-2xl border px-4 py-3 shadow-sm ${
-        highlight ? "border-[#0f2a4d] bg-[#0f2a4d] text-white" : "border-slate-200 bg-white"
-      }`}
-    >
-      <p className={`text-xs ${highlight ? "text-white/75" : "text-slate-500"}`}>{label}</p>
+    <>
+      <span aria-hidden>{format(Math.round(current))}</span>
+      <span className="sr-only">{format(value)}</span>
+    </>
+  );
+}
+
+export function StatTile({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <p className="text-xs text-slate-500">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
     </div>
+  );
+}
+
+/** Sayfanın ana rakamı: büyük tutar ve altında ne kadarının karşılandığını gösteren çubuk. */
+export function BalanceCard({
+  label,
+  value,
+  ratio,
+  caption,
+}: {
+  label: string;
+  value: React.ReactNode;
+  /** 0 ile 1 arası. */
+  ratio: number;
+  caption: string;
+}) {
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-[#0f2a4d] p-5 text-white shadow-xl shadow-[#0f2a4d]/20 sm:p-7">
+      <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[28px] border-white/5" />
+      <div className="pointer-events-none absolute -bottom-28 right-24 h-56 w-56 rounded-full border-[28px] border-white/5" />
+      <div className="relative">
+        <p className="text-sm text-white/75">{label}</p>
+        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{value}</p>
+        <div className="mt-6 h-2 overflow-hidden rounded-full bg-white/15">
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: Math.min(1, Math.max(0, ratio)) }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            className="h-full origin-left rounded-full bg-emerald-400"
+          />
+        </div>
+        <p className="mt-2.5 text-sm text-white/75">{caption}</p>
+      </div>
+    </section>
   );
 }
 
@@ -272,9 +351,14 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#21579f]/10 text-[#21579f]">
-        <Icon className="h-6 w-6" aria-hidden />
-      </span>
+      <motion.span
+        initial={{ scale: 0.4, rotate: -12, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.1 }}
+        className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#21579f]/10 text-[#21579f]"
+      >
+        <Icon className="h-7 w-7" aria-hidden />
+      </motion.span>
       <h2 className="mt-4 text-lg font-medium">{title}</h2>
       {description ? <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p> : null}
       {action ? <div className="mt-5">{action}</div> : null}
@@ -282,7 +366,50 @@ export function EmptyState({
   );
 }
 
-/** Masaüstünde ortada, telefonda alttan açılan pencere. */
+/** İşlem bitince kısa süre görünen bildirim. */
+export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+  useEffect(() => {
+    if (!message) {
+      return;
+    }
+    const timer = setTimeout(onDone, 3200);
+    return () => clearTimeout(timer);
+  }, [message, onDone]);
+
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center print:hidden">
+      <AnimatePresence>
+        {message ? (
+          <motion.div
+            key={message}
+            initial={{ opacity: 0, y: 40, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95, transition: { duration: 0.18 } }}
+            transition={SPRING}
+            className="flex items-center gap-3 rounded-2xl bg-[#102033] py-3 pl-3 pr-5 text-sm font-medium text-white shadow-2xl"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <motion.path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ delay: 0.18, duration: 0.3 }}
+                />
+              </svg>
+            </span>
+            {message}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Masaüstünde ortada yaylanarak, telefonda alttan kayarak açılır.
+ * Kapanış animasyonu için AnimatePresence içinde kullanın.
+ */
 export function Modal({
   title,
   description,
@@ -296,17 +423,24 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const open = useIsPresent();
+  const [sheet] = useState(() => window.matchMedia("(max-width: 639px)").matches);
+  const hidden = sheet ? { y: "100%" } : { opacity: 0, scale: 0.92, y: 28 };
 
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Telefonda klavye pencereyle birlikte fırlamasın; masaüstünde ilk alana yazılabilsin.
+    if (!sheet) {
+      dialog?.querySelector<HTMLElement>("input:not([type=file]), select")?.focus({ preventScroll: true });
+    }
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = overflow;
       dialog?.close();
     };
-  }, []);
+  }, [sheet]);
 
   return (
     <dialog
@@ -316,16 +450,35 @@ export function Modal({
         event.preventDefault();
         onClose();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-0 text-[#102033] shadow-2xl backdrop:bg-[#0f2a4d]/55 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-clip bg-transparent p-0 text-[#102033] backdrop:bg-transparent"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
-        <div>
-          <h2 id={id} className="text-lg font-semibold">{title}</h2>
-          {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
-        </div>
-        <IconButton icon={FiX} label="Kapat" onClick={onClose} />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.22 }}
+        className="absolute inset-0 bg-[#0f2a4d]/60 backdrop-blur-sm"
+      />
+      {/* Kapanırken içerik tekrar tıklanamaz. */}
+      <div inert={!open} className="relative flex h-full items-end justify-center sm:items-center sm:p-6">
+        <motion.div
+          initial={hidden}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ ...hidden, transition: { duration: 0.2, ease: "easeIn" } }}
+          // Alttan açılan pencere yaylanırsa altında boşluk görünür.
+          transition={sheet ? { duration: 0.42, ease: [0.32, 0.72, 0, 1] } : SPRING}
+          className="max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-full sm:max-w-lg sm:rounded-3xl"
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">
+            <div>
+              <h2 id={id} className="text-lg font-semibold">{title}</h2>
+              {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
+            </div>
+            <IconButton icon={FiX} label="Kapat" onClick={onClose} />
+          </div>
+          <div className="px-5 py-5 sm:px-6">{children}</div>
+        </motion.div>
       </div>
-      <div className="px-5 py-5 sm:px-6">{children}</div>
     </dialog>
   );
 }

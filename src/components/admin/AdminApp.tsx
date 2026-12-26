@@ -16,6 +16,7 @@ import {
   rememberSellers,
 } from "@/lib/tax-id";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
+import { AnimatePresence, motion } from "framer-motion";
 import { FiLock, FiRepeat, FiUpload } from "react-icons/fi";
 import InvoiceCompareView from "@/components/admin/InvoiceCompareView";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
@@ -518,11 +519,6 @@ export default function AdminApp() {
         eyebrow="Mali müşavir paneli"
         title="Fişleri saniyeler içinde Excel’e aktarın"
         description="ÖKC fişi ve fatura fotoğraflarını yükleyin, GİB işletme defteri şablonunu indirin."
-        steps={[
-          "Fiş fotoğraflarını yükleyin",
-          "Faturaları oku butonuna basın ve bekleyin",
-          "Listeyi kontrol edip Excel indir butonuna basın",
-        ]}
         formDescription="Fatura okuma paneline devam etmek için şifrenizi yazın."
         error={session.configured ? authError : "Sunucuda ADMIN_PASSWORD tanımlı değil."}
         busy={authBusy}
@@ -550,9 +546,20 @@ export default function AdminApp() {
       onSelect={setActiveView}
       onLogout={() => void handleLogout()}
     >
+      <AnimatePresence>
       {(extracting || exporting) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2a4d]/55 backdrop-blur-sm">
-          <div className="mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2a4d]/55 backdrop-blur-sm"
+        >
+          <motion.div
+            initial={{ scale: 0.9, y: 24 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            className="mx-4 w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#21579f]/10 text-[#21579f]">
               <Spinner className="h-7 w-7" />
             </div>
@@ -583,9 +590,10 @@ export default function AdminApp() {
                 }}
               />
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
         {activeView === "compare" ? <InvoiceCompareView /> : null}
         {activeView === "upload" ? (

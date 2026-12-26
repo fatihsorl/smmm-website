@@ -1,9 +1,11 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useState } from "react";
-import { FiBriefcase, FiFileText, FiLock, FiPhone, FiTag, FiUploadCloud, FiUser } from "react-icons/fi";
+import { FiBriefcase, FiFileText, FiLock, FiPhone, FiUploadCloud, FiUser } from "react-icons/fi";
 import { readReceipt } from "@/components/masraf/read-receipt";
 import { ReceiptImage } from "@/components/masraf/statement";
+import { CATEGORIES } from "@/components/masraf/visuals";
 import { Alert, Button, Card, PasswordField, SelectField, Spinner, TextField } from "@/components/panel/ui";
 import {
   messageOf,
@@ -14,17 +16,6 @@ import {
   type Entry,
 } from "@/lib/masraf-store";
 import { compressImage, isPdfFile } from "@/lib/upload-files";
-
-const CATEGORIES = [
-  "Yol / yakıt",
-  "Otopark / köprü",
-  "Konaklama",
-  "Yemek",
-  "Harç / noter",
-  "Posta / kargo",
-  "Bilirkişi / keşif",
-  "Diğer",
-];
 
 type FormProps = { busy: boolean; error: string; onCancel: () => void };
 
@@ -69,7 +60,6 @@ export function ClientForm({ onSave, ...props }: FormProps & { onSave: (client: 
         label="Ad soyad veya unvan"
         icon={FiUser}
         placeholder="Örn. Ayşe Yılmaz"
-        autoFocus
         required
         maxLength={300}
         value={name}
@@ -124,6 +114,7 @@ export function EntryForm({
   const [seller, setSeller] = useState("");
   const [receiptNo, setReceiptNo] = useState("");
   const [note, setNote] = useState("");
+  const [filled, setFilled] = useState(0);
   const [amountError, setAmountError] = useState("");
   const isExpense = type === "masraf";
 
@@ -142,6 +133,7 @@ export function EntryForm({
       setDate(result.date);
       setSeller(result.seller);
       setReceiptNo(result.receiptNo);
+      setFilled((count) => count + 1);
       setMessage(
         result.warnings.length
           ? { tone: "warn", text: `Fiş okundu, şunlara bakın: ${result.warnings.join(" · ")}` }
@@ -197,15 +189,32 @@ export function EntryForm({
               setDragOver(false);
               void pickReceipt(event.dataTransfer.files[0]);
             }}
-            className={`flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-4 transition focus-within:border-[#21579f] focus-within:ring-4 focus-within:ring-[#21579f]/15 hover:border-[#21579f] ${
-              dragOver ? "border-[#21579f] bg-sky-50" : "border-slate-200 bg-slate-50"
+            className={`group flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed p-4 transition duration-200 focus-within:border-[#21579f] focus-within:ring-4 focus-within:ring-[#21579f]/15 hover:border-[#21579f] ${
+              dragOver ? "scale-[1.02] border-[#21579f] bg-sky-50" : "border-slate-200 bg-slate-50"
             }`}
           >
             {receipt && !isPdfFile(receipt) ? (
-              <ReceiptImage file={receipt} alt="Eklenen fiş" className="h-20 w-16 shrink-0 rounded-lg border border-slate-200 object-cover" />
+              <motion.span
+                layout
+                initial={{ opacity: 0, scale: 0.6, rotate: -10 }}
+                animate={{ opacity: 1, scale: 1, rotate: reading ? 0 : -3 }}
+                transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                className={`relative shrink-0 overflow-hidden rounded-xl bg-white shadow-lg ${reading ? "h-40 w-28" : "h-24 w-[4.5rem]"}`}
+              >
+                <ReceiptImage file={receipt} alt="Eklenen fiş" className="h-full w-full object-cover object-top" />
+                {reading ? (
+                  <motion.span
+                    aria-hidden
+                    initial={{ top: "-35%" }}
+                    animate={{ top: "100%" }}
+                    transition={{ duration: 1.3, ease: "easeInOut", repeat: Infinity, repeatType: "reverse" }}
+                    className="absolute inset-x-0 h-1/3 border-y border-sky-400 bg-sky-400/30"
+                  />
+                ) : null}
+              </motion.span>
             ) : (
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#21579f]/10 text-[#21579f]">
-                {receipt ? <FiFileText className="h-5 w-5" aria-hidden /> : <FiUploadCloud className="h-5 w-5" aria-hidden />}
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#21579f] text-white shadow-lg shadow-[#21579f]/30 transition duration-200 group-hover:-translate-y-1">
+                {receipt ? <FiFileText className="h-6 w-6" aria-hidden /> : <FiUploadCloud className="h-6 w-6" aria-hidden />}
               </span>
             )}
             <span className="min-w-0 text-sm">
@@ -214,7 +223,7 @@ export function EntryForm({
                 {reading ? "Fiş okunuyor" : receipt ? "Fişi değiştir" : "Fiş fotoğrafı çekin veya dosya seçin"}
               </span>
               <span className="mt-0.5 block truncate text-slate-500">
-                {receipt ? receipt.name : "Tutar, tarih ve satıcı kendiliğinden dolar"}
+                {reading ? "Birkaç saniye sürer" : receipt ? receipt.name : "Tutar, tarih ve satıcı kendiliğinden dolar"}
               </span>
             </span>
             <input
@@ -250,6 +259,7 @@ export function EntryForm({
       <div className="grid grid-cols-2 gap-3">
         <TextField
           label="Tutar"
+          flash={filled}
           suffix="TL"
           required
           inputMode="decimal"
@@ -263,6 +273,7 @@ export function EntryForm({
         />
         <TextField
           label="Tarih"
+          flash={filled}
           type="date"
           required
           value={date}
@@ -272,19 +283,38 @@ export function EntryForm({
 
       {isExpense ? (
         <>
-          <SelectField
-            label="Masraf türü"
-            icon={FiTag}
-            required
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-          >
-            <option value="">Masraf türü seçin</option>
-            {CATEGORIES.map((item) => <option key={item}>{item}</option>)}
-          </SelectField>
+          <fieldset>
+            <legend className="text-sm font-medium text-slate-700">Masraf türü</legend>
+            <div className="mt-1.5 grid grid-cols-4 gap-2">
+              {CATEGORIES.map(({ name, icon: Icon }) => (
+                <label
+                  key={name}
+                  className={`relative flex min-h-[4.75rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-center text-xs leading-tight transition duration-200 active:scale-95 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#21579f]/25 ${
+                    category === name
+                      ? "border-[#21579f] bg-[#21579f] font-medium text-white shadow-md shadow-[#21579f]/25"
+                      : "border-slate-200 text-slate-600 hover:-translate-y-0.5 hover:border-[#21579f]/50"
+                  }`}
+                >
+                  {/* Görünmez ama yerinde: tarayıcının "birini seçin" uyarısı doğru yerde çıkar. */}
+                  <input
+                    type="radio"
+                    name="category"
+                    required
+                    value={name}
+                    checked={category === name}
+                    onChange={() => setCategory(name)}
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="grid grid-cols-[1fr_7rem] gap-3">
             <TextField
               label="Satıcı"
+              flash={filled}
               placeholder="Firma adı"
               maxLength={300}
               value={seller}
@@ -292,6 +322,7 @@ export function EntryForm({
             />
             <TextField
               label="Fiş no"
+              flash={filled}
               placeholder="Örn. 0047"
               maxLength={60}
               value={receiptNo}
