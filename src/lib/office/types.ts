@@ -22,16 +22,27 @@ export type Secrets = {
   gibUser: string;
   gibPassword: string;
   sgkUser: string;
-  sgkCode: string;
   sgkSystem: string;
   sgkWorkplace: string;
 };
 
+/** Müşavirin kendi şifre defteri. */
+export type VaultSection = { title: string; rows: Array<{ label: string; value: string }> };
+
 export const EMPTY_SECRETS: Secrets = {
-  gibUser: "", gibPassword: "", sgkUser: "", sgkCode: "", sgkSystem: "", sgkWorkplace: "",
+  gibUser: "", gibPassword: "", sgkUser: "", sgkSystem: "", sgkWorkplace: "",
 };
 
+/** Beyannamesi takip edilmeyen ama makbuz kesilen kişi. */
+export type Person = { id: string; name: string; taxNo: string; tckn: string; note: string };
+
+/** Anahtar: mükellef ya da kişi kimliği ve makbuz ayı; değer kuruş. Kayıt yoksa makbuz kesilmemiştir. */
+export type Receipts = Record<string, number>;
+export const receiptKey = (ownerId: string, month: string) => `${ownerId}|${month}`;
+
 export type OfficeData = {
+  people: Person[];
+  receipts: Receipts;
   clients: OfficeClient[];
   marks: Marks;
   official: Record<string, string>;

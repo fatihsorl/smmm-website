@@ -169,7 +169,6 @@ const SECRET_FIELDS: Array<[keyof Secrets, string, string, boolean]> = [
   ["gibUser", "Vergi dairesi kullanıcı kodu", "Kullanıcı kodu", false],
   ["gibPassword", "Vergi dairesi şifresi", "Şifre", true],
   ["sgkUser", "SGK kullanıcı adı", "Kullanıcı adı", false],
-  ["sgkCode", "SGK işyeri kodu", "Kod", false],
   ["sgkSystem", "SGK sistem şifresi", "Sistem şifresi", true],
   ["sgkWorkplace", "SGK işyeri şifresi", "İşyeri şifresi", true],
 ];

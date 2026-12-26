@@ -10,6 +10,7 @@ import {
   addMonths, dutiesAt, expectedKeys, isOpen, KIND_LABELS, KINDS, monthLabel, MONTHS, nextOpening,
   obligationsOf, splitMonth, type Kind, type Obligation,
 } from "@/lib/office/rules";
+import { useCentered } from "@/components/yonetim/use-centered";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 
 export type CellTarget = { client: OfficeClient; month: string; kind: Kind; obligation: Obligation | null };
@@ -20,16 +21,23 @@ function periodicOf(clients: OfficeClient[], month: string) {
   if (clients.some((client) => dutiesAt(client, month)?.muhtasar === "uc" && isOpen(client, "muhtasar", month))) {
     labels.push("3 aylık muhtasar");
   }
-  for (const [kind, label] of [["gecici", "Geçici vergi"], ["gelir", "Gelir vergisi"], ["kurumlar", "Kurumlar"], ["defter", "e-Defter"]] as const) {
+  for (const [kind, label] of [["gecici", "Geçici vergi"], ["gelir", "Gelir vergisi"], ["kurumlar", "Kurumlar"]] as const) {
     if (clients.some((client) => isOpen(client, kind, month))) {
       labels.push(label);
     }
+  }
+  // Yılın son e-Defter dönemi şahısta Nisan'da, şirkette Mayıs'ta; kimin için olduğu yazılır.
+  const ledger = clients.filter((client) => isOpen(client, "defter", month));
+  if (ledger.length) {
+    const people = ledger.filter((client) => client.type === "ŞAHIS").length;
+    labels.push(people === ledger.length ? "e-Defter (şahıs)" : people ? "e-Defter" : "e-Defter (şirket)");
   }
   return labels;
 }
 
 function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string; onSelect: (month: string) => void }) {
   const months = planMonths(month, data.today);
+  const strip = useCentered<HTMLDivElement>(month);
   const current = data.today.slice(0, 7);
   return (
     <Card className="mb-5 overflow-hidden">
@@ -41,7 +49,7 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
           <IconButton icon={FiChevronRight} label="Sonraki 12 ay" onClick={() => onSelect(addMonths(month, 12))} />
         </div>
       </div>
-      <div className="flex snap-x gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] xl:grid xl:grid-cols-12">
+      <div ref={strip} className="flex snap-x gap-1.5 overflow-x-auto p-3 [scrollbar-width:thin] xl:grid xl:grid-cols-12">
         {months.map((value) => {
           const [year, number] = splitMonth(value);
           const all = data.clients.flatMap((client) => obligationsOf(client, value, data.marks, data.official));
@@ -52,8 +60,7 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
             <button
               key={value}
               type="button"
-              // Seçili ay telefonda şeridin dışında kalmasın.
-              ref={selected ? (node) => node?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
+              data-selected={selected}
               aria-current={selected ? "date" : undefined}
               onClick={() => onSelect(value)}
               className={`relative flex min-h-32 w-28 shrink-0 snap-center flex-col rounded-xl px-2.5 py-2.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 xl:w-auto ${
@@ -70,7 +77,8 @@ function YearStrip({ data, month, onSelect }: { data: OfficeData; month: string;
               <span className="relative flex items-center justify-between text-sm font-semibold">
                 <span>
                   {MONTHS[number - 1]}
-                  {number === 1 ? <span className="block text-xs font-medium opacity-70">{year}</span> : null}
+                  {number === 1 ? <span className="font-medium opacity-70"> {year}</span> : null}
+                  <span className="block text-xs font-normal opacity-70">{MONTHS[(number + 10) % 12]} dönemi</span>
                 </span>
                 {value === current ? <span className={`h-2 w-2 rounded-full ${selected ? "bg-amber-300" : "bg-amber-500"}`} title="Bu ay" /> : null}
               </span>
@@ -109,15 +117,11 @@ const PENDING = {
   calm: "border-slate-300 bg-white text-slate-500 hover:border-[#21579f] hover:bg-[#21579f]/5",
 };
 
-function Cell({ target, today, onPick, withLabel = false }: {
-  target: CellTarget;
-  today: string;
-  onPick: (target: CellTarget) => void;
-  withLabel?: boolean;
-}) {
+/** Excel hücresi gibi: tıklanan yer hücrenin tamamı. */
+function GridCell({ target, today, onPick }: { target: CellTarget; today: string; onPick: (target: CellTarget) => void }) {
   const { client, kind, obligation, month } = target;
   const name = `${client.name}, ${KIND_LABELS[kind]}`;
-  const base = `inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium transition duration-200 active:scale-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 ${withLabel ? "px-3" : "w-11"}`;
+  const base = "flex h-8 w-full items-center justify-center text-sm transition-colors focus-visible:relative focus-visible:z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]";
   if (!obligation) {
     return (
       <button
@@ -134,27 +138,47 @@ function Cell({ target, today, onPick, withLabel = false }: {
   }
   if (obligation.state === "yok") {
     return (
-      <button type="button" onClick={() => onPick(target)} aria-label={`${name}: bu ay verilmeyecek`} title="Bu ay verilmeyecek" className={`${base} bg-slate-100 text-slate-500`}>
-        <span className="line-through">{withLabel ? KIND_LABELS[kind] : "yok"}</span>
+      <button type="button" onClick={() => onPick(target)} aria-label={`${name}: bu ay verilmeyecek`} title="Bu ay verilmeyecek" className={`${base} bg-slate-100 text-slate-500 line-through`}>
+        yok
       </button>
     );
   }
   const done = obligation.state === "onay";
+  const tone = { late: "bg-red-100 text-red-700 hover:bg-red-200", soon: "bg-amber-100 text-amber-900 hover:bg-amber-200", calm: "bg-white text-slate-500 hover:bg-[#21579f]/10" };
   return (
     <button
       type="button"
       onClick={() => onPick(target)}
       aria-label={`${name}: ${done ? "onaylandı" : `bekliyor, son gün ${shortDate(obligation.deadline)}. Onaylandı yap`}`}
-      className={`${base} ${done ? "bg-emerald-600 text-white hover:bg-emerald-700" : `border-2 ${PENDING[urgency(obligation, today)]}`}`}
+      className={`${base} ${done ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : tone[urgency(obligation, today)]}`}
     >
-      {done ? (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28 }} />
-        </svg>
-      ) : withLabel ? null : (
-        <FiCheck className="h-4 w-4 opacity-0 transition-opacity group-hover/row:opacity-40" aria-hidden />
-      )}
-      {withLabel ? KIND_LABELS[kind] : null}
+      {done ? <FiCheck className="h-[18px] w-[18px]" strokeWidth={3} aria-hidden /> : <span className="h-4 w-4 rounded-[3px] border-[1.5px] border-current" aria-hidden />}
+    </button>
+  );
+}
+
+/** Telefonda beyannamenin adını taşıyan düğme. */
+function Chip({ client, obligation, month, today, onPick }: {
+  client: OfficeClient;
+  obligation: Obligation;
+  month: string;
+  today: string;
+  onPick: (target: CellTarget) => void;
+}) {
+  const { kind, state } = obligation;
+  const tone = state === "yok"
+    ? "bg-slate-100 text-slate-500 line-through"
+    : state === "onay" ? "bg-emerald-100 text-emerald-900" : `border-2 ${PENDING[urgency(obligation, today)]}`;
+  const status = state === "yok" ? "bu ay verilmeyecek" : state === "onay" ? "onaylandı" : `bekliyor, son gün ${shortDate(obligation.deadline)}. Onaylandı yap`;
+  return (
+    <button
+      type="button"
+      onClick={() => onPick({ client, month, kind, obligation })}
+      aria-label={`${client.name}, ${KIND_LABELS[kind]}: ${status}`}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25 ${tone}`}
+    >
+      {state === "onay" ? <FiCheck className="h-4 w-4" strokeWidth={3} aria-hidden /> : null}
+      {KIND_LABELS[kind]}
     </button>
   );
 }
@@ -178,15 +202,15 @@ function KindHead({ kind, data, month, active, onToggle }: {
       aria-pressed={active}
       disabled={!items.length}
       onClick={onToggle}
-      className={`flex h-full w-full min-w-28 flex-col rounded-xl px-2 py-2 text-left font-normal transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 lg:min-w-0 lg:items-center lg:text-center ${
+      className={`flex h-full w-full min-w-28 flex-col rounded-md px-1.5 py-1.5 text-left font-normal transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 lg:min-w-0 lg:items-center lg:text-center ${
         active ? "bg-white text-[#0f2a4d]" : items.length ? "text-white hover:bg-white/10" : "text-white/60"
       }`}
     >
       <span className="text-sm font-medium leading-tight">{KIND_LABELS[kind]}</span>
       {items.length ? (
         <>
-          <span className="mt-0.5 text-xs tabular-nums opacity-80">{done}/{items.length}</span>
-          <span className="mt-0.5 text-xs opacity-80">{joinDates(dates)}</span>
+          <span className="text-xs tabular-nums opacity-80">{done}/{items.length}</span>
+          <span className="text-xs opacity-80">{joinDates(dates)}</span>
         </>
       ) : (
         <span className="mt-0.5 text-xs">{next ? `${inMonth(next)} açılır` : "Tabi olan yok"}</span>
@@ -257,11 +281,15 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
       const relevant = kindFilter ? items.filter((item) => item.kind === kindFilter) : items;
       return (
         matches(client, query) &&
-        Boolean(dutiesAt(client, month) || items.length) &&
+        // Bu ay beyannamesi olmayan mükellef listeyi doldurmaz; adıyla aranınca çıkar.
+        (items.length > 0 || Boolean(query.trim() && dutiesAt(client, month))) &&
         (!kindFilter || relevant.length > 0) &&
         (!onlyOpen || relevant.some((item) => item.state === "bekliyor"))
       );
     });
+  const idle = data.clients.filter(
+    (client) => dutiesAt(client, month) && !obligationsOf(client, month, data.marks, data.official).length,
+  ).length;
   const expected = [...expectedKeys(month)];
   const checked = data.calendarOk && expected.every(([key]) => data.official[key]);
   const heads = (kind: Kind) => (
@@ -278,7 +306,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
     <>
       <PageHeader
         title={`${monthLabel(month)} beyannameleri`}
-        description="Onaylanan beyannamenin kutusuna dokunun."
+        description={`${monthLabel(addMonths(month, -1))} dönemi işaretleniyor. Onaylanan beyannamenin kutusuna dokunun.`}
         actions={<Button variant="outline" icon={FiUserPlus} onClick={onAdd}>Mükellef ekle</Button>}
       />
 
@@ -364,31 +392,30 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
         {KINDS.map((kind) => <div key={kind} className="shrink-0">{heads(kind)}</div>)}
       </div>
 
-      <Card>
-        <table className="hidden w-full table-fixed border-collapse lg:table">
+      <section className="rounded-lg border border-slate-300 bg-white">
+        <table className="hidden w-full table-fixed border-separate border-spacing-0 lg:table">
           <thead className="sticky top-0 z-10">
             <tr className="bg-[#0f2a4d] text-white">
-              <th scope="col" className="w-[27%] rounded-tl-3xl px-4 py-3 text-left text-sm font-medium">Mükellef</th>
+              <th scope="col" className="w-10 rounded-tl-[7px] border-r border-white/15 text-xs font-normal text-white/60">No</th>
+              <th scope="col" className="w-[25%] border-r border-white/15 px-3 text-left text-sm font-medium">Mükellef</th>
               {KINDS.map((kind, index) => (
-                <th key={kind} scope="col" className={`px-0.5 py-1.5 align-top ${index === KINDS.length - 1 ? "rounded-tr-3xl" : ""}`}>{heads(kind)}</th>
+                <th key={kind} scope="col" className={`p-0.5 align-top ${index === KINDS.length - 1 ? "rounded-tr-[7px]" : "border-r border-white/15"}`}>{heads(kind)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ client, items }) => (
-              <tr key={client.id} className="group/row border-b border-slate-100 last:border-0 hover:bg-[#21579f]/[0.04]">
-                <th scope="row" className="px-2 py-1 text-left font-normal">
-                  <button type="button" onClick={() => onOpenClient(client.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
-                    <Avatar name={client.name} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{client.name}</span>
-                      <span className="block text-xs text-slate-500">{TYPE_LABELS[client.type]}</span>
-                    </span>
+            {rows.map(({ client, items }, index) => (
+              <tr key={client.id} className="group/row hover:bg-[#21579f]/[0.06]">
+                <td className="border-b border-r border-slate-200 bg-slate-50 text-center text-xs tabular-nums text-slate-500">{index + 1}</td>
+                <th scope="row" className="border-b border-r border-slate-200 p-0 text-left font-normal">
+                  <button type="button" title={client.fullName || TYPE_LABELS[client.type]} onClick={() => onOpenClient(client.id)} className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
+                    <span className="truncate text-sm font-medium">{client.name}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{client.type === "ŞAHIS" ? "Şahıs" : client.type === "LTD" ? "Ltd" : "AŞ"}</span>
                   </button>
                 </th>
                 {KINDS.map((kind) => (
-                  <td key={kind} className={`py-1 text-center transition-opacity ${kindFilter && kindFilter !== kind ? "opacity-30" : ""}`}>
-                    <Cell today={today} onPick={onPick} target={{ client, month, kind, obligation: items.find((item) => item.kind === kind) ?? null }} />
+                  <td key={kind} className={`border-b border-r border-slate-200 p-0 last:border-r-0 ${kindFilter && kindFilter !== kind ? "opacity-30" : ""}`}>
+                    <GridCell today={today} onPick={onPick} target={{ client, month, kind, obligation: items.find((item) => item.kind === kind) ?? null }} />
                   </td>
                 ))}
               </tr>
@@ -410,7 +437,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
                 </button>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {items.filter((item) => !kindFilter || item.kind === kindFilter).map((item) => (
-                    <Cell key={item.kind} withLabel today={today} onPick={onPick} target={{ client, month, kind: item.kind, obligation: item }} />
+                    <Chip key={item.kind} client={client} obligation={item} month={month} today={today} onPick={onPick} />
                   ))}
                   {items.length ? null : <p className="text-sm text-slate-500">Bu ay beyannamesi yok.</p>}
                 </div>
@@ -425,8 +452,9 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
             description={onlyOpen && !query ? `${monthLabel(month)} listesinde hepsi onaylandı.` : "Aramayı ya da ayı değiştirin."}
           />
         )}
-      </Card>
+      </section>
 
+      {idle ? <p className="mt-4 text-sm text-slate-600">{idle} mükellefin bu ay beyannamesi yok, listede gösterilmiyor. Adıyla arayınca çıkar.</p> : null}
       <p className="mt-4 flex gap-2 text-sm text-slate-600">
         <FiShield className={`mt-0.5 h-4 w-4 shrink-0 ${checked ? "text-emerald-600" : "text-amber-600"}`} aria-hidden />
         {checked

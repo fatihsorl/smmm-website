@@ -2,11 +2,11 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
-import { FiCheckSquare, FiLock, FiUsers } from "react-icons/fi";
+import { FiArchive, FiCheckSquare, FiFileText, FiKey, FiLock, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { PasswordField } from "@/components/panel/ui";
-import OfficeApp from "@/components/yonetim/OfficeApp";
+import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
 import { hasSession, login, logout } from "@/components/yonetim/store";
 
 const SUBTITLE = "Beyanname takip paneli";
@@ -14,6 +14,9 @@ const SUBTITLE = "Beyanname takip paneli";
 const NAV_ITEMS = [
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare },
   { key: "clients" as const, label: "Mükellefler", icon: FiUsers },
+  { key: "receipts" as const, label: "E-SMM", icon: FiFileText },
+  { key: "vault" as const, label: "Şifreler", icon: FiKey },
+  { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
 ];
 
 /** Giriş ekranındaki örnek ay listesi; kutular sırayla onaylanır. */
@@ -89,7 +92,7 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
 export default function YonetimApp() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [notice, setNotice] = useState("");
-  const [view, setView] = useState<"board" | "clients">("board");
+  const [view, setView] = useState<OfficeView>("board");
   const [clientId, setClientId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,7 +121,7 @@ export default function YonetimApp() {
       subtitle={SUBTITLE}
       items={NAV_ITEMS}
       active={view}
-      // İki menü aynı veriyi kullanır; geçişte yeniden yüklenmesin.
+      // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
       pageKey="office"
       onSelect={(next) => {
         setClientId(null);

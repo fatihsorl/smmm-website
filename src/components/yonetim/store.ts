@@ -1,5 +1,5 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
-import type { ImportPreview, OfficeClient, OfficeData, Secrets } from "@/lib/office/types";
+import type { ImportPreview, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
 
@@ -38,6 +38,24 @@ export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id
 export const changePassword = (current: string, next: string) =>
   call("/password", "POST", { current, next });
 
+export const saveReceipt = (ownerId: string, month: string, amount: number | null) =>
+  call("/smm", "POST", { ownerId, month, amount });
+export const savePerson = (person: Person) => call("/smm/people", "POST", person);
+export const deletePerson = (id: string) => call(`/smm/people?id=${id}`, "DELETE");
+export function sendReceiptSheet(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return call<{ people: number; receipts: number; different: string[] }>("/smm/import", "POST", body);
+}
+
+export const loadVault = (show: boolean) => call<VaultSection[]>(show ? "/vault?goster=1" : "/vault");
+export const saveVault = (sections: VaultSection[]) => call("/vault", "PUT", sections);
+export function sendVaultSheet(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+  return call<{ added: number }>("/vault/import", "POST", body);
+}
+
 export function sendWorkbook(file: File, commit: boolean) {
   const body = new FormData();
   body.append("file", file);
@@ -45,6 +63,23 @@ export function sendWorkbook(file: File, commit: boolean) {
     body.append("commit", "1");
   }
   return call<ImportPreview>("/import", "POST", body);
+}
+
+/** Ayın listesini Excel yedeği olarak indirir. */
+export async function downloadMonth(month: string) {
+  const response = await fetch(`/api/yonetim/export?month=${month}`, { cache: "no-store" }).catch(() => null);
+  if (response?.status === 401) {
+    throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
+  }
+  if (!response?.ok) {
+    throw new Error("Excel hazırlanamadı, tekrar deneyin.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `beyannameler-${month}.xlsx`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 const LOCATIVE = [

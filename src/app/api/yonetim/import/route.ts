@@ -71,7 +71,7 @@ export async function POST(request: Request) {
           duties: [
             duties.kdv ? KIND_LABELS.kdv : "",
             duties.kdv2 ? KIND_LABELS.kdv2 : "",
-            duties.muhtasar === "uc" ? "Muhtasar (3 aylık)" : "Muhtasar",
+            duties.muhtasar === "yok" ? "" : duties.muhtasar === "uc" ? "Muhtasar (3 aylık)" : "Muhtasar",
             duties.sgk ? KIND_LABELS.sgk : "",
             duties.defter ? "e-Defter" : "",
           ].filter(Boolean),

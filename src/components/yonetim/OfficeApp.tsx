@@ -8,6 +8,9 @@ import { Avatar } from "@/components/masraf/visuals";
 import { formatAmount, messageOf } from "@/lib/masraf-store";
 import ClientCard from "@/components/yonetim/ClientCard";
 import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/yonetim/ClientForms";
+import OfficeArchive from "@/components/yonetim/OfficeArchive";
+import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
+import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
 import { loadOffice, matches, saveMark, SessionExpired, TYPE_LABELS } from "@/components/yonetim/store";
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, Toast } from "@/components/panel/ui";
@@ -21,8 +24,10 @@ type Dialog =
   | { type: "password" }
   | ({ type: "cell" } & CellTarget);
 
+export type OfficeView = "board" | "clients" | "receipts" | "vault" | "archive";
+
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
-  view: "board" | "clients";
+  view: OfficeView;
   /** Kartı açık olan mükellef. */
   clientId: string | null;
   onClient: (id: string | null) => void;
@@ -137,6 +142,12 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onImport={() => setDialog({ type: "import" })}
           onAdd={() => setDialog({ type: "client", client: null })}
         />
+      ) : view === "receipts" ? (
+        <OfficeReceipts data={data} onData={setData} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
+      ) : view === "vault" ? (
+        <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
+      ) : view === "archive" ? (
+        <OfficeArchive data={data} onOpenClient={onClient} onExpired={onExpired} />
       ) : (
         <ClientList data={data} onOpen={onClient} onDialog={setDialog} />
       )}

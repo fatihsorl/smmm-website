@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { parseAmount } from "@/lib/masraf-store";
 import { isOpen, KIND_LABELS, KINDS, MONTHS, type ClientType, type Duties, type Kind } from "@/lib/office/rules";
-import { EMPTY_SECRETS, type OfficeClient, type Secrets } from "@/lib/office/types";
+import { EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
 import { isValidTaxId } from "@/lib/tax-id";
 
 export type ImportedClient = {
@@ -165,7 +165,8 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         warnings.push(`${KIND_LABELS[kind]} işaretli ama bu ay açılmıyor`);
       }
     }
-    const [sgkUser = "", ...sgkCode] = get("KULLANICIADI").split(" ");
+    // Hücrede kullanıcı adından sonra yazan işyeri kodu kullanılmıyor.
+    const [sgkUser = ""] = get("KULLANICIADI").split(" ");
     clients.push({
       client: {
         type,
@@ -189,7 +190,6 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         gibUser: get("KULLKODU"),
         gibPassword: get("ŞİFRE"),
         sgkUser,
-        sgkCode: sgkCode.join(" "),
         sgkSystem: get("SİSTEMŞİFRE"),
         sgkWorkplace: get("İŞYERİŞİFRE"),
       },
@@ -201,6 +201,88 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
     throw new ImportError("Ana listede mükellef bulunamadı.");
   }
   return { month, clients };
+}
+
+export type ReceiptRow = { name: string; taxNo: string; tckn: string; note: string; amounts: Array<{ month: string; amount: number }> };
+
+/** "SMM" sayfasındaki serbest makbuz listesini okur; boş aylar makbuz kesilmemiş demektir. */
+export async function readReceiptSheet(file: ArrayBuffer): Promise<ReceiptRow[]> {
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(file);
+  } catch {
+    throw new ImportError("Dosya açılamadı. Excel (.xlsx) dosyası seçin.");
+  }
+  const sheet = workbook.getWorksheet("SMM");
+  const header = sheet && headerOf(sheet, ["UNVAN", "OCAK", "ARALIK", "TC", "VKN"]);
+  const feeColumn = (header?.columns.get("UNVAN") ?? 0) + 1;
+  const year = sheet && header ? /20\d\d/.exec(text(sheet.getCell(header.row, feeColumn)))?.[0] : undefined;
+  if (!sheet || !header || !year) {
+    throw new ImportError("Bu dosyada “SMM” makbuz sayfası bulunamadı.");
+  }
+  const result: ReceiptRow[] = [];
+  for (let row = header.row + 1; row <= header.row + 300; row += 1) {
+    const at = (key: string) => text(sheet.getCell(row, header.columns.get(key) ?? 1));
+    const name = at("UNVAN").slice(0, 80);
+    if (!name || name.includes("@")) {
+      continue;
+    }
+    // TC ve VKN sütunları bazı satırlarda yer değiştirmiş; hane sayısına göre ayrılır.
+    const ids = [at("TC"), at("VKN")].map((value) => value.replace(/\D/g, ""));
+    const fee = text(sheet.getCell(row, feeColumn));
+    result.push({
+      name,
+      tckn: ids.find((value) => value.length === 11) ?? "",
+      taxNo: ids.find((value) => value.length === 10) ?? "",
+      note: fee && !/^\d+$/.test(fee) ? fee : "",
+      amounts: MONTHS.flatMap((label, index) => {
+        const raw = at(fold(label));
+        const amount = Math.round(Number(raw) * 100);
+        return raw && amount > 0 ? [{ month: `${year}-${String(index + 1).padStart(2, "0")}`, amount }] : [];
+      }),
+    });
+  }
+  return result;
+}
+
+/** "ŞİFRELER" sayfasının soldaki tablosunu okur; ilk boş satırda durur, altındaki notlar alınmaz. */
+export async function readVaultSheet(file: ArrayBuffer): Promise<VaultSection[]> {
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(file);
+  } catch {
+    throw new ImportError("Dosya açılamadı. Excel (.xlsx) dosyası seçin.");
+  }
+  const sheet = workbook.worksheets.find((item) => fold(item.name) === "ŞİFRELER");
+  const sections: VaultSection[] = [];
+  let started = false;
+  for (let row = 1; sheet && row <= 300; row += 1) {
+    const cell = sheet.getCell(row, 2);
+    const label = text(cell);
+    const value = cell.isMerged ? "" : text(sheet.getCell(row, 3));
+    if (!label && !value) {
+      if (started) {
+        break;
+      }
+      continue;
+    }
+    started = true;
+    if (cell.isMerged) {
+      sections.push({ title: label, rows: [] });
+      continue;
+    }
+    let section = sections.at(-1);
+    // Numarayla giden listeden sonra gelen adlı satırlar o başlığa ait değildir.
+    if (!section || (/^\d+$/.test(section.rows[0]?.label ?? "") && !/^\d*$/.test(label))) {
+      section = { title: "Diğer girişler", rows: [] };
+      sections.push(section);
+    }
+    section.rows.push({ label: label || `${section.rows.at(-1)?.label ?? ""} (devamı)`, value });
+  }
+  if (!sections.some((section) => section.rows.length)) {
+    throw new ImportError("Bu dosyada “ŞİFRELER” sayfası bulunamadı.");
+  }
+  return sections;
 }
 
 export class ImportError extends Error {}

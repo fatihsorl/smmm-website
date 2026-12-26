@@ -11,7 +11,7 @@ import type { CellTarget } from "@/components/yonetim/OfficeBoard";
 import {
   addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths, periodLabel,
 } from "@/lib/office/rules";
-import type { OfficeClient, OfficeData, Secrets } from "@/lib/office/types";
+import { receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
 
 /** Şifreler ekranda açık unutulmasın. */
 const HIDE_AFTER_MS = 60_000;
@@ -124,7 +124,10 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{monthLabel(month)}</h2>
+        <div>
+          <h2 className="text-lg font-semibold">{monthLabel(month)}</h2>
+          <p className="text-sm text-slate-500">{monthLabel(addMonths(month, -1))} dönemi verilir</p>
+        </div>
         <div className="flex">
           <IconButton icon={FiChevronLeft} label="Önceki ay" onClick={() => onMonth(-1)} />
           <IconButton icon={FiChevronRight} label="Sonraki ay" onClick={() => onMonth(1)} />
@@ -133,6 +136,12 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
       <ul className="mt-3 divide-y divide-slate-100">
         {items.map((item) => {
           const target = { client, month, kind: item.kind, obligation: item };
+          // Muhtasarın döneminde bu mükellefe kesilen serbest meslek makbuzları.
+          const span = item.kind !== "muhtasar" ? 0 : dutiesAt(client, month)?.muhtasar === "uc" ? 3 : 1;
+          const slips = Array.from({ length: span }, (_, index) => addMonths(month, index - span)).flatMap((value) => {
+            const amount = data.receipts[receiptKey(client.id, value)];
+            return amount ? [`${MONTHS[Number(value.slice(5)) - 1]} ${formatAmount(amount)}`] : [];
+          });
           const late = item.state === "bekliyor" && item.deadline < data.today;
           return (
             <li key={item.kind} className="flex items-center justify-between gap-3 py-3">
@@ -141,6 +150,11 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
                 <p className="text-sm text-slate-500">
                   {item.extra ? "Bu ay için elle açıldı" : `${periodLabel(item.kind, client, month)} dönemi`}
                 </p>
+                {span ? (
+                  <p className={`text-sm ${slips.length ? "font-medium text-[#21579f]" : "text-slate-500"}`}>
+                    {slips.length ? `Kesilen makbuz: ${slips.join(", ")}` : "Bu dönemde makbuz kesilmemiş"}
+                  </p>
+                ) : null}
                 <p className={`text-sm ${late ? "font-medium text-red-700" : "text-slate-500"}`}>
                   {item.state === "onay" && item.approvedAt
                     ? `${shortDate(item.approvedAt)} günü işaretlendi`
@@ -256,7 +270,7 @@ const ACCESS: Array<{ title: string; url: string; link: string; fields: Array<[k
     title: "SGK e-Bildirge",
     url: "https://ebildirge.sgk.gov.tr/EBildirgeV2",
     link: "e-Bildirge’yi aç",
-    fields: [["sgkUser", "Kullanıcı adı", false], ["sgkCode", "İşyeri kodu", false], ["sgkSystem", "Sistem şifresi", true], ["sgkWorkplace", "İşyeri şifresi", true]],
+    fields: [["sgkUser", "Kullanıcı adı", false], ["sgkSystem", "Sistem şifresi", true], ["sgkWorkplace", "İşyeri şifresi", true]],
   },
 ];
 

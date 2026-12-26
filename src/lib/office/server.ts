@@ -4,7 +4,7 @@ import type { NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/admin-auth";
 import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
 import { CLIENT_TYPES, isMonth, type Duties } from "@/lib/office/rules";
-import { EMPTY_SECRETS, type OfficeClient, type Secrets } from "@/lib/office/types";
+import { EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
 
 const COOKIE = "soral_office_session";
 /** Şifre içeren bölüm olduğu için oturum bir gün sürer. */
@@ -96,24 +96,36 @@ function secretKey() {
 }
 
 /** Mükellef kimliği şifreye bağlanır; bir satırın şifresi başka satıra taşınırsa açılmaz. */
-export function sealSecrets(clientId: string, secrets: Secrets) {
+export const sealSecrets = (clientId: string, secrets: Secrets) => seal(clientId, secrets);
+
+function seal(owner: string, value: unknown) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv).setAAD(Buffer.from(clientId));
-  const body = Buffer.concat([cipher.update(JSON.stringify(secrets), "utf8"), cipher.final()]);
+  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv).setAAD(Buffer.from(owner));
+  const body = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64");
 }
 
 export function openSecrets(clientId: string, sealed: string | null): Secrets {
-  if (!sealed) {
-    return EMPTY_SECRETS;
-  }
+  return sealed ? readSecrets(open(clientId, sealed)) : EMPTY_SECRETS;
+}
+
+function open(owner: string, sealed: string) {
   const raw = Buffer.from(sealed, "base64");
   const decipher = createDecipheriv("aes-256-gcm", secretKey(), raw.subarray(0, 12))
-    .setAAD(Buffer.from(clientId))
+    .setAAD(Buffer.from(owner))
     .setAuthTag(raw.subarray(12, 28));
-  const text = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
-  return { ...EMPTY_SECRETS, ...(JSON.parse(text) as Partial<Secrets>) };
+  return JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8"));
 }
+
+/** Şifre defteri tek parça şifrelenir; başlıklar da veritabanında açık durmaz. */
+const VAULT = "sifre-defteri";
+export async function readVault(): Promise<VaultSection[]> {
+  const [row] = await db()`select sealed from office_vault`;
+  return row ? (open(VAULT, row.sealed) as VaultSection[]) : [];
+}
+export const writeVault = (sections: VaultSection[]) => db()`
+  insert into office_vault (id, sealed) values (1, ${seal(VAULT, sections)})
+  on conflict (id) do update set sealed = excluded.sealed`;
 
 export function readSecrets(body: Record<string, unknown> | null): Secrets {
   const result = { ...EMPTY_SECRETS };
