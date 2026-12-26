@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import type { InvoiceRow } from "@/lib/invoice-types";
 import {
+  api,
   deleteClient,
   deleteEntry,
+  fetchReceipt,
   formatAmount,
   formatDate,
   loadAll,
   parseAmount,
+  postJson,
+  receiptUrl,
   saveClient,
   saveEntry,
+  SessionExpired,
   totalsOf,
   type Client,
   type Entry,
@@ -35,6 +40,9 @@ const PRIMARY =
   "rounded-xl bg-[#21579f] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1a4783] disabled:opacity-50";
 const SECONDARY =
   "rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-[#21579f] hover:bg-slate-50";
+
+const messageOf = (cause: unknown) =>
+  cause instanceof Error ? cause.message : "İşlem yapılamadı, tekrar deneyin.";
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 
@@ -65,19 +73,12 @@ function summarize(rows: InvoiceRow[]) {
 
 async function readReceipt(file: File) {
   const body = new FormData();
-  body.append("files", file);
-  const response = await fetch("/api/admin/extract", { method: "POST", body });
-  if (response.status === 401) {
-    throw new Error("Oturum süresi doldu, sayfayı yenileyip tekrar girin.");
+  body.append("file", file);
+  const { rows } = await api<{ rows: InvoiceRow[] }>("/extract", { method: "POST", body });
+  if (!rows.length) {
+    throw new Error("Fiş okunamadı.");
   }
-  const data = (await response.json().catch(() => ({}))) as {
-    rows?: InvoiceRow[];
-    message?: string;
-  };
-  if (!response.ok || !data.rows?.length) {
-    throw new Error(data.message ?? "Fiş okunamadı.");
-  }
-  return summarize(data.rows);
+  return summarize(rows);
 }
 
 function useObjectUrl(file: File | null) {
@@ -94,20 +95,6 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
-function ReceiptLink({ file }: { file: File }) {
-  const url = useObjectUrl(file);
-  return (
-    <a
-      href={url || undefined}
-      target="_blank"
-      rel="noreferrer"
-      className="font-semibold text-[#21579f] underline"
-    >
-      Fişi aç
-    </a>
-  );
-}
-
 function ReceiptImage({ file, alt, className }: { file: File; alt: string; className: string }) {
   const url = useObjectUrl(file);
   // eslint-disable-next-line @next/next/no-img-element
@@ -115,6 +102,7 @@ function ReceiptImage({ file, alt, className }: { file: File; alt: string; class
 }
 
 function Login({ onDone }: { onDone: () => void }) {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -124,19 +112,10 @@ function Login({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      if (response.ok) {
-        onDone();
-        return;
-      }
-      const data = (await response.json()) as { message?: string };
-      setError(data.message ?? "Giriş başarısız.");
-    } catch {
-      setError("Bağlantı hatası.");
+      await postJson("/login", { username, password });
+      onDone();
+    } catch (cause) {
+      setError(messageOf(cause));
     } finally {
       setBusy(false);
     }
@@ -145,6 +124,17 @@ function Login({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className={`${CARD} mx-auto mt-10 max-w-sm space-y-4`}>
       <h1 className="text-xl font-bold">Müvekkil masraf takibi</h1>
+      <label className="block text-sm font-medium">
+        Kullanıcı adı
+        <input
+          autoComplete="username"
+          autoCapitalize="none"
+          required
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+          className={INPUT}
+        />
+      </label>
       <label className="block text-sm font-medium">
         Şifre
         <input
@@ -164,7 +154,71 @@ function Login({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ClientForm({ onSave, onCancel }: { onSave: (client: Client) => void; onCancel: () => void }) {
+function PasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await postJson("/password", { current, next });
+      onDone();
+    } catch (cause) {
+      setError(messageOf(cause));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className={`${CARD} space-y-3`}>
+      <h2 className="font-bold">Şifre değiştir</h2>
+      <label className="block text-sm font-medium">
+        Şu anki şifre
+        <input
+          type="password"
+          autoComplete="current-password"
+          required
+          value={current}
+          onChange={(event) => setCurrent(event.target.value)}
+          className={INPUT}
+        />
+      </label>
+      <label className="block text-sm font-medium">
+        Yeni şifre (en az 10 karakter)
+        <input
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={10}
+          value={next}
+          onChange={(event) => setNext(event.target.value)}
+          className={INPUT}
+        />
+      </label>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <div className="flex gap-2">
+        <button disabled={busy} className={PRIMARY}>Şifreyi değiştir</button>
+        <button type="button" onClick={onCancel} className={SECONDARY}>Vazgeç</button>
+      </div>
+    </form>
+  );
+}
+
+function ClientForm({
+  busy,
+  onSave,
+  onCancel,
+}: {
+  busy: boolean;
+  onSave: (client: Client) => void;
+  onCancel: () => void;
+}) {
+  // Kayıt tekrar denenirse aynı kimlik gider, sunucu ikinci kez eklemez.
+  const [id] = useState(() => crypto.randomUUID());
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [caseNo, setCaseNo] = useState("");
@@ -175,7 +229,7 @@ function ClientForm({ onSave, onCancel }: { onSave: (client: Client) => void; on
         event.preventDefault();
         if (name.trim()) {
           onSave({
-            id: crypto.randomUUID(),
+            id,
             name: name.trim(),
             phone: phone.trim(),
             caseNo: caseNo.trim(),
@@ -200,7 +254,7 @@ function ClientForm({ onSave, onCancel }: { onSave: (client: Client) => void; on
         </label>
       </div>
       <div className="flex gap-2">
-        <button className={PRIMARY}>Kaydet</button>
+        <button disabled={busy} className={PRIMARY}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>
         <button type="button" onClick={onCancel} className={SECONDARY}>Vazgeç</button>
       </div>
     </form>
@@ -211,15 +265,18 @@ function EntryForm({
   type,
   clients,
   clientId: initialClientId,
+  busy,
   onSave,
   onCancel,
 }: {
   type: Entry["type"];
   clients: Client[];
   clientId: string;
-  onSave: (entry: Entry) => void;
+  busy: boolean;
+  onSave: (entry: Entry, receipt: File | null) => void;
   onCancel: () => void;
 }) {
+  const [id] = useState(() => crypto.randomUUID());
   const [clientId, setClientId] = useState(initialClientId);
   const [receipt, setReceipt] = useState<File | null>(null);
   const [reading, setReading] = useState(false);
@@ -265,7 +322,7 @@ function EntryForm({
       return;
     }
     onSave({
-      id: crypto.randomUUID(),
+      id,
       clientId,
       type,
       date,
@@ -274,8 +331,9 @@ function EntryForm({
       seller: seller.trim(),
       receiptNo: receiptNo.trim(),
       note: note.trim(),
-      receipt,
-    });
+      receiptName: null,
+      receiptType: null,
+    }, receipt);
   }
 
   return (
@@ -369,7 +427,7 @@ function EntryForm({
       </label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex gap-2">
-        <button disabled={reading} className={PRIMARY}>Kaydet</button>
+        <button disabled={reading || busy} className={PRIMARY}>{busy ? "Kaydediliyor…" : "Kaydet"}</button>
         <button type="button" onClick={onCancel} className={SECONDARY}>Vazgeç</button>
       </div>
     </form>
@@ -412,10 +470,17 @@ function whatsappUrl(client: Client, text: string) {
 }
 
 /** Yalnızca yazdırırken / PDF alırken görünür. */
-function Statement({ client, entries }: { client: Client; entries: Entry[] }) {
+function Statement({
+  client,
+  entries,
+  receipts,
+}: {
+  client: Client;
+  entries: Entry[];
+  receipts: Map<string, File>;
+}) {
   const { spent, paid, due } = totalsOf(entries);
   const ordered = [...entries].reverse();
-  const withReceipt = ordered.filter((entry) => entry.receipt);
   return (
     <div className="hidden text-sm text-black print:block">
       <h1 className="text-xl font-bold">Masraf dökümü</h1>
@@ -452,8 +517,11 @@ function Statement({ client, entries }: { client: Client; entries: Entry[] }) {
           {due < 0 ? "Kalan avans" : "Ödenecek"}: {formatAmount(Math.abs(due))}
         </p>
       </div>
-      {withReceipt.map((entry) => {
-        const file = entry.receipt as File;
+      {ordered.map((entry) => {
+        const file = receipts.get(entry.id);
+        if (!file) {
+          return null;
+        }
         const caption = `${formatDate(entry.date)}, ${entryTitle(entry)}, ${formatAmount(entry.amount)}`;
         return (
           <figure key={entry.id} className="mt-6 break-inside-avoid">
@@ -482,14 +550,38 @@ function ClientDetail({
   onDeleteClient: () => void;
 }) {
   const { spent, paid, due } = totalsOf(entries);
-  const receipts = entries.flatMap((entry) => (entry.receipt ? [entry.receipt] : []));
+  const withReceipt = entries.filter((entry) => entry.receiptName);
+  const [receipts, setReceipts] = useState<Map<string, File>>(new Map());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const files = withReceipt.flatMap((entry) => receipts.get(entry.id) ?? []);
+  const ready = withReceipt.every((entry) => receipts.has(entry.id));
   const canShareReceipts =
-    receipts.length > 0 &&
+    files.length > 0 &&
+    ready &&
     typeof navigator.canShare === "function" &&
-    navigator.canShare({ files: receipts });
+    navigator.canShare({ files });
+
+  // Paylaşma penceresi yalnızca dokunuş anında açılabildiği için fişler önceden indirilir.
+  async function prepare() {
+    setLoading(true);
+    setError("");
+    try {
+      const loaded = new Map<string, File>();
+      for (const entry of withReceipt) {
+        loaded.set(entry.id, receipts.get(entry.id) ?? (await fetchReceipt(entry)));
+      }
+      setReceipts(loaded);
+    } catch (cause) {
+      setError(messageOf(cause));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <>
+      <div className="space-y-4 print:hidden">
       <div className={CARD}>
         <h1 className="text-xl font-bold">{client.name}</h1>
         <p className="text-sm text-slate-600">
@@ -515,16 +607,23 @@ function ClientDetail({
                 type="button"
                 className={SECONDARY}
                 // Kullanıcı paylaşımı kapatınca da hata döner; yapılacak bir şey yok.
-                onClick={() => void navigator.share({ files: receipts }).catch(() => {})}
+                onClick={() => void navigator.share({ files }).catch(() => {})}
               >
                 Fişleri paylaş
               </button>
             )}
-            <button type="button" className={SECONDARY} onClick={() => window.print()}>
-              Fişlerle PDF al / yazdır
-            </button>
+            {ready ? (
+              <button type="button" className={SECONDARY} onClick={() => window.print()}>
+                PDF al / yazdır
+              </button>
+            ) : (
+              <button type="button" disabled={loading} className={SECONDARY} onClick={() => void prepare()}>
+                {loading ? "Fişler hazırlanıyor…" : "Fişleri ve PDF’i hazırla"}
+              </button>
+            )}
           </div>
         )}
+        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       </div>
 
       <ul className="space-y-2">
@@ -544,8 +643,17 @@ function ClientDetail({
               </p>
             </div>
             <div className="mt-2 flex gap-4 text-sm">
-              {entry.receipt && <ReceiptLink file={entry.receipt} />}
-              {entry.type === "masraf" && !entry.receipt && (
+              {entry.receiptName && (
+                <a
+                  href={receiptUrl(entry)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-[#21579f] underline"
+                >
+                  Fişi aç
+                </a>
+              )}
+              {entry.type === "masraf" && !entry.receiptName && (
                 <span className="font-medium text-amber-800">Fiş eklenmedi</span>
               )}
               <button type="button" onClick={() => onDeleteEntry(entry)} className="text-red-700 underline">
@@ -561,52 +669,67 @@ function ClientDetail({
       <button type="button" onClick={onDeleteClient} className="text-sm text-red-700 underline">
         Müvekkili sil
       </button>
+      </div>
+      <Statement client={client} entries={entries} receipts={receipts} />
     </>
   );
 }
 
 export default function MasrafApp() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [userName, setUserName] = useState("");
   const [clients, setClients] = useState<Client[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [form, setForm] = useState<"" | "client" | Entry["type"]>("");
+  const [form, setForm] = useState<"" | "client" | "password" | Entry["type"]>("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  const checkSession = useCallback(async () => {
-    try {
-      const response = await fetch("/api/admin/session", { cache: "no-store" });
-      const data = (await response.json()) as { authenticated: boolean };
-      setAuthenticated(data.authenticated);
-    } catch {
-      setError("Bağlantı kurulamadı, sayfayı yenileyin.");
-    }
-  }, []);
+  const [notice, setNotice] = useState("");
 
   /** İşlemi yapar, listeyi tazeler; kayıt başarısızsa formu açık bırakır. */
-  const run = useCallback(async (action?: () => Promise<void>) => {
+  const run = useCallback(async (action?: () => Promise<unknown>) => {
+    setBusy(true);
     setError("");
+    setNotice("");
     try {
       await action?.();
       const data = await loadAll();
+      setUserName(data.name);
       setClients(data.clients);
       setEntries(data.entries);
+      setAuthenticated(true);
       return true;
-    } catch {
-      setError("Bu cihaza kaydedilemedi. Depolama dolu veya gizli sekme açık olabilir.");
+    } catch (cause) {
+      if (cause instanceof SessionExpired) {
+        setAuthenticated(false);
+        if (action) {
+          setError(cause.message);
+        }
+      } else {
+        setError(messageOf(cause));
+      }
       return false;
+    } finally {
+      setBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    void checkSession();
-  }, [checkSession]);
+    void run();
+  }, [run]);
 
-  useEffect(() => {
-    if (authenticated) {
-      void run();
+  async function logout() {
+    try {
+      await api("/logout", { method: "POST" });
+    } catch (cause) {
+      if (!(cause instanceof SessionExpired)) {
+        setError(messageOf(cause));
+        return;
+      }
     }
-  }, [authenticated, run]);
+    // Ekrandaki müvekkil bilgileri de bellekten gitsin.
+    window.location.reload();
+  }
 
   const selected = clients.find((client) => client.id === selectedId);
   const selectedEntries = entries.filter((entry) => entry.clientId === selectedId);
@@ -618,10 +741,8 @@ export default function MasrafApp() {
     .sort((a, b) => b.due - a.due);
   const totalDue = rows.reduce((sum, row) => sum + Math.max(0, row.due), 0);
 
-  async function addEntry(entry: Entry) {
-    // Tarayıcıdan, yer açmak için kayıtları kendiliğinden silmemesini ister.
-    void navigator.storage?.persist?.();
-    if (await run(() => saveEntry(entry))) {
+  async function addEntry(entry: Entry, receipt: File | null) {
+    if (await run(() => saveEntry(entry, receipt))) {
       setSelectedId(entry.clientId);
       setForm("");
     }
@@ -636,24 +757,29 @@ export default function MasrafApp() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-5 print:max-w-none print:p-0">
-      <div className="space-y-4 print:hidden">
-        <header className="flex items-center gap-3">
+      <div className="space-y-4">
+        <header className="print:hidden flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="Soral Danışmanlık" className="h-9 w-auto" />
           <p className="text-sm font-semibold text-[#21579f]">Müvekkil masraf takibi</p>
+          {authenticated && (
+            <button type="button" onClick={() => void logout()} className="ml-auto text-sm text-slate-600 underline">
+              Çıkış
+            </button>
+          )}
         </header>
 
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>
+          <p role="alert" className="print:hidden rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>
         )}
 
-        {authenticated === false && <Login onDone={() => void checkSession()} />}
+        {authenticated === false && <Login onDone={() => void run()} />}
 
         {authenticated && (
           <>
-            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-              Deneme sürümü: kayıtlar yalnızca bu cihazdaki tarayıcıda durur. Fişlerin aslını saklayın.
-            </p>
+            {notice && (
+              <p role="status" className="print:hidden rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>
+            )}
 
             {selected && (
               <button
@@ -662,14 +788,14 @@ export default function MasrafApp() {
                   setSelectedId("");
                   setForm("");
                 }}
-                className="text-sm font-semibold text-[#21579f]"
+                className="print:hidden text-sm font-semibold text-[#21579f]"
               >
                 ← Tüm müvekkiller
               </button>
             )}
 
             {form === "client" && (
-              <ClientForm onSave={(client) => void addClient(client)} onCancel={() => setForm("")} />
+              <ClientForm busy={busy} onSave={(client) => void addClient(client)} onCancel={() => setForm("")} />
             )}
             {(form === "masraf" || form === "odeme") && (
               <EntryForm
@@ -677,13 +803,14 @@ export default function MasrafApp() {
                 type={form}
                 clients={clients}
                 clientId={selectedId}
-                onSave={(entry) => void addEntry(entry)}
+                busy={busy}
+                onSave={(entry, receipt) => void addEntry(entry, receipt)}
                 onCancel={() => setForm("")}
               />
             )}
 
             {!form && (
-              <div className="flex flex-wrap gap-2">
+              <div className="print:hidden flex flex-wrap gap-2">
                 {clients.length > 0 && (
                   <button type="button" onClick={() => setForm("masraf")} className={PRIMARY}>
                     Masraf ekle
@@ -706,8 +833,19 @@ export default function MasrafApp() {
               </div>
             )}
 
+            {form === "password" && (
+              <PasswordForm
+                onDone={() => {
+                  setForm("");
+                  setNotice("Şifreniz değişti. Diğer cihazlarda yeniden giriş yapın.");
+                }}
+                onCancel={() => setForm("")}
+              />
+            )}
+
             {selected ? (
               <ClientDetail
+                key={selected.id}
                 client={selected}
                 entries={selectedEntries}
                 onDeleteEntry={(entry) => {
@@ -717,9 +855,12 @@ export default function MasrafApp() {
                 }}
                 onDeleteClient={() => {
                   if (window.confirm(`${selected.name} ve tüm kayıtları (${selectedEntries.length}) silinsin mi?`)) {
-                    void run(() => deleteClient(selected.id, selectedEntries.map((entry) => entry.id)));
-                    setSelectedId("");
-                    setForm("");
+                    void run(() => deleteClient(selected.id)).then((done) => {
+                      if (done) {
+                        setSelectedId("");
+                        setForm("");
+                      }
+                    });
                   }
                 }}
               />
@@ -759,12 +900,19 @@ export default function MasrafApp() {
                     </li>
                   ))}
                 </ul>
+                {form !== "password" && (
+                  <p className="text-sm text-slate-600">
+                    {userName} ·{" "}
+                    <button type="button" onClick={() => setForm("password")} className="underline">
+                      Şifre değiştir
+                    </button>
+                  </p>
+                )}
               </>
             )}
           </>
         )}
       </div>
-      {authenticated && selected && <Statement client={selected} entries={selectedEntries} />}
     </main>
   );
 }

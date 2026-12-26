@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "ai": "^7.1.4",
     "country-flag-icons": "^1.6.4",
     "exceljs": "^4.4.0",

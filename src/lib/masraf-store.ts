@@ -1,8 +1,3 @@
-/**
- * Prototip: müvekkil ve masraf kayıtları yalnızca kullanıcının tarayıcısında (IndexedDB)
- * tutulur. Kalıcı sürümde bu dosyanın yerini sunucudaki veritabanı alacak.
- */
-
 export type Client = {
   id: string;
   name: string;
@@ -22,76 +17,74 @@ export type Entry = {
   seller: string;
   receiptNo: string;
   note: string;
-  receipt: File | null;
+  receiptName: string | null;
+  receiptType: string | null;
 };
 
-type StoreName = "clients" | "entries";
+export class SessionExpired extends Error {}
 
-let connection: Promise<IDBDatabase> | null = null;
-
-function open() {
-  connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("soral-masraf", 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore("clients", { keyPath: "id" });
-      request.result.createObjectStore("entries", { keyPath: "id" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      connection = null;
-      reject(request.error);
-    };
-  });
-  return connection;
+export async function api<T = unknown>(path: string, init?: RequestInit) {
+  let response: Response;
+  try {
+    response = await fetch(`/api/masraf${path}`, { cache: "no-store", ...init });
+  } catch {
+    throw new Error("Bağlantı kurulamadı, internetinizi kontrol edin.");
+  }
+  if (response.ok) {
+    return (await response.json()) as T;
+  }
+  const data = (await response.json().catch(() => ({}))) as { message?: string };
+  if (response.status === 401 && path !== "/login") {
+    throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
+  }
+  if (response.status === 413) {
+    throw new Error("Dosya çok büyük, 4 MB altında bir dosya seçin.");
+  }
+  throw new Error(data.message ?? "İşlem yapılamadı, tekrar deneyin.");
 }
 
-async function write(stores: StoreName[], action: (tx: IDBTransaction) => void) {
-  const db = await open();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(stores, "readwrite");
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-    action(tx);
+export const postJson = (path: string, body: unknown) =>
+  api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
-}
-
-async function readAll<T>(store: StoreName) {
-  const db = await open();
-  return new Promise<T[]>((resolve, reject) => {
-    const request = db.transaction(store).objectStore(store).getAll();
-    request.onsuccess = () => resolve(request.result as T[]);
-    request.onerror = () => reject(request.error);
-  });
-}
 
 export async function loadAll() {
-  const [clients, entries] = await Promise.all([
-    readAll<Client>("clients"),
-    readAll<Entry>("entries"),
-  ]);
-  return {
-    clients: clients.sort((a, b) => a.name.localeCompare(b.name, "tr")),
-    entries: entries.sort((a, b) => b.date.localeCompare(a.date)),
-  };
+  const data = await api<{ name: string; clients: Client[]; entries: Entry[] }>("");
+  data.clients.sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  return data;
 }
 
-export const saveClient = (client: Client) =>
-  write(["clients"], (tx) => tx.objectStore("clients").put(client));
+export const saveClient = (client: Client) => postJson("/clients", client);
 
-export const saveEntry = (entry: Entry) =>
-  write(["entries"], (tx) => tx.objectStore("entries").put(entry));
+export function saveEntry(entry: Entry, receipt: File | null) {
+  const body = new FormData();
+  for (const key of ["id", "clientId", "type", "date", "category", "seller", "receiptNo", "note"] as const) {
+    body.append(key, entry[key]);
+  }
+  body.append("amount", String(entry.amount));
+  if (receipt) {
+    body.append("receipt", receipt);
+  }
+  return api("/entries", { method: "POST", body });
+}
 
-export const deleteEntry = (id: string) =>
-  write(["entries"], (tx) => tx.objectStore("entries").delete(id));
+export const deleteEntry = (id: string) => api(`/entries/${id}`, { method: "DELETE" });
 
-export const deleteClient = (id: string, entryIds: string[]) =>
-  write(["clients", "entries"], (tx) => {
-    tx.objectStore("clients").delete(id);
-    for (const entryId of entryIds) {
-      tx.objectStore("entries").delete(entryId);
-    }
+export const deleteClient = (id: string) => api(`/clients/${id}`, { method: "DELETE" });
+
+export const receiptUrl = (entry: Entry) => `/api/masraf/entries/${entry.id}/receipt`;
+
+export async function fetchReceipt(entry: Entry) {
+  const response = await fetch(receiptUrl(entry), { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Fişler indirilemedi, tekrar deneyin.");
+  }
+  return new File([await response.blob()], entry.receiptName ?? "fis", {
+    type: entry.receiptType ?? "",
   });
+}
 
 /** "1.250,50", "1250.50" ve "1.250" yazımlarını kuruşa çevirir; geçersizse null. */
 export function parseAmount(text: string) {
