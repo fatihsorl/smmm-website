@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import PanelMotion from "@/components/panel/PanelMotion";
+import { panelIcons } from "@/lib/panel-icons";
 import "../globals.css";
 
 const inter = Inter({
@@ -10,6 +11,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Müvekkil Masraf Takibi | Soral Danışmanlık",
+  icons: panelIcons,
   robots: { index: false, follow: false },
 };
 
