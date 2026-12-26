@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { parseAmount } from "@/lib/masraf-store";
 import { isOpen, KIND_LABELS, KINDS, MONTHS, type ClientType, type Duties, type Kind } from "@/lib/office/rules";
-import { EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
+import { defaultBook, EMPTY_SECRETS, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
 import { isValidTaxId } from "@/lib/tax-id";
 
 export type ImportedClient = {
@@ -172,6 +172,8 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         type,
         name: name.slice(0, 80),
         fullName: get("TAMUNVAN").slice(0, 300),
+        bookType: defaultBook(type),
+        invoiceType: "",
         taxNo,
         tckn,
         tradeNo: get("TİCARETSİCİLİNO").slice(0, 40) || get("TİCARETSİCİLNO").slice(0, 40),

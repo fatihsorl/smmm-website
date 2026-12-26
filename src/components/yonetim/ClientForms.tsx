@@ -7,7 +7,9 @@ import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Modal, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
 import { loadSecrets, saveClient, saveSecrets, sendWorkbook, TYPE_LABELS } from "@/components/yonetim/store";
 import { addMonths, CLIENT_TYPES, monthLabel, type ClientType, type Duties } from "@/lib/office/rules";
-import type { ImportPreview, OfficeClient, Secrets } from "@/lib/office/types";
+import {
+  BOOK_LABELS, defaultBook, INVOICE_LABELS, type BookType, type ImportPreview, type InvoiceType, type OfficeClient, type Secrets,
+} from "@/lib/office/types";
 import { isValidTaxId } from "@/lib/tax-id";
 
 /** Kaydetme düğmesi, hata iletisi ve bekleme durumu her formda aynı. */
@@ -44,6 +46,8 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
     name: client?.name ?? "",
     fullName: client?.fullName ?? "",
     type: client?.type ?? ("LTD" as ClientType),
+    bookType: client ? client.bookType : defaultBook("LTD"),
+    invoiceType: client?.invoiceType ?? ("" as InvoiceType),
     taxNo: client?.taxNo ?? "",
     tckn: client?.tckn ?? "",
     tradeNo: client?.tradeNo ?? "",
@@ -62,7 +66,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
   );
   const [from, setFrom] = useState(current);
   const { busy, error, setError, run } = useSubmit(onFail);
-  const text = (key: Exclude<keyof typeof form, "type" | "ended">) => ({
+  const text = (key: Exclude<keyof typeof form, "type" | "bookType" | "invoiceType" | "ended">) => ({
     value: form[key],
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((value) => ({ ...value, [key]: event.target.value })),
   });
@@ -112,8 +116,19 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
       <form onSubmit={(event) => { event.preventDefault(); submit(); }} className="space-y-6">
         <section className="grid gap-4 sm:grid-cols-2">
           <TextField label="Kısa ad" placeholder="Listede görünecek ad" required maxLength={80} {...text("name")} />
-          <SelectField label="Tür" value={form.type} onChange={(event) => setForm((value) => ({ ...value, type: event.target.value as ClientType }))} hint={form.type === "ŞAHIS" ? "Mart’ta gelir vergisi açılır" : "Nisan’da kurumlar vergisi açılır"}>
+          <SelectField label="Tür" value={form.type} onChange={(event) => {
+            const type = event.target.value as ClientType;
+            setForm((value) => ({ ...value, type, bookType: type === "ŞAHIS" && value.type === "ŞAHIS" ? value.bookType : defaultBook(type) }));
+          }} hint={form.type === "ŞAHIS" ? "Mart’ta gelir vergisi açılır" : "Nisan’da kurumlar vergisi açılır"}>
             {CLIENT_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
+          </SelectField>
+          <SelectField label="Defter türü" value={form.bookType} onChange={(event) => setForm((value) => ({ ...value, bookType: event.target.value as BookType }))}>
+            <option value="">Seçin</option>
+            {Object.entries(BOOK_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </SelectField>
+          <SelectField label="Fatura" value={form.invoiceType} onChange={(event) => setForm((value) => ({ ...value, invoiceType: event.target.value as InvoiceType }))}>
+            <option value="">Seçin</option>
+            {Object.entries(INVOICE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </SelectField>
           <div className="sm:col-span-2"><TextField label="Tam unvan" optional placeholder="Ticaret sicilindeki unvan" maxLength={300} {...text("fullName")} /></div>
           <TextField label="Vergi numarası" optional placeholder="10 hane" inputMode="numeric" maxLength={20} hint={badNumber(form.taxNo.replace(/\s/g, ""), 10)} {...text("taxNo")} />

@@ -1,10 +1,20 @@
-import type { Marks, Taxpayer } from "@/lib/office/rules";
+import type { ClientType, Marks, Taxpayer } from "@/lib/office/rules";
+
+/** Boş değer, bilginin henüz yazılmadığını gösterir. */
+export const BOOK_LABELS = { bilanco: "Bilanço", isletme: "İşletme" } as const;
+export const INVOICE_LABELS = { efatura: "e-Fatura", earsiv: "e-Arşiv", ikisi: "e-Fatura ve e-Arşiv" } as const;
+export type BookType = keyof typeof BOOK_LABELS | "";
+export type InvoiceType = keyof typeof INVOICE_LABELS | "";
+/** Şirketler her zaman bilanço esasına göre defter tutar; şahısta ikisi de olabilir. */
+export const defaultBook = (type: ClientType): BookType => (type === "ŞAHIS" ? "" : "bilanco");
 
 export type OfficeClient = Taxpayer & {
   id: string;
   /** Listede görünen kısa ad. */
   name: string;
   fullName: string;
+  bookType: BookType;
+  invoiceType: InvoiceType;
   taxNo: string;
   tckn: string;
   tradeNo: string;

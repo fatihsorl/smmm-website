@@ -12,7 +12,7 @@ import type { CellTarget } from "@/components/yonetim/OfficeBoard";
 import {
   addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths,
 } from "@/lib/office/rules";
-import { receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
+import { BOOK_LABELS, INVOICE_LABELS, receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
 
 type Copy = (label: string, value: string) => void;
 
@@ -35,6 +35,16 @@ function Fact({ label, value, onCopy, wide = false }: { label: string; value: st
           <span className="flex min-h-10 items-center text-sm text-slate-400">Yazılmamış</span>
         )}
       </dd>
+    </div>
+  );
+}
+
+/** Seçilerek girilen bilgi; kopyalanacak bir şey olmadığı için düz yazı. */
+function Choice({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className={`flex min-h-10 items-center ${value ? "font-semibold text-[#0f2a4d]" : "text-sm text-slate-400"}`}>{value || "Seçilmemiş"}</dd>
     </div>
   );
 }
@@ -62,7 +72,9 @@ function Plate({ client, data, onCopy, onEdit }: { client: OfficeClient; data: O
           <Button variant="outline" icon={FiEdit2} onClick={onEdit} className="shrink-0">Düzenle</Button>
         </div>
 
-        <dl className="mt-6 grid gap-x-8 gap-y-3 border-t border-[#0f2a4d]/15 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-6 grid gap-x-8 gap-y-3 border-t border-[#0f2a4d]/15 pt-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Choice label="Defter türü" value={client.bookType && BOOK_LABELS[client.bookType]} />
+          <Choice label="Fatura" value={client.invoiceType && INVOICE_LABELS[client.invoiceType]} />
           <Fact label="Vergi numarası" value={client.taxNo} onCopy={onCopy} />
           <Fact label="TC kimlik numarası" value={client.tckn} onCopy={onCopy} />
           <Fact label="Ticaret sicil numarası" value={client.tradeNo} onCopy={onCopy} />
