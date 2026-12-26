@@ -81,7 +81,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
   onFail: (cause: unknown) => void;
 }) {
   const [month, setMonth] = useState(data.today.slice(0, 7));
-  const [layout, setLayout] = useState<"month" | "year">("month");
+  const [layout, setLayout] = useState<"month" | "year">("year");
   const [show, setShow] = useState<"all" | "done" | "none">("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -250,7 +250,7 @@ export default function OfficeReceipts({ data, onData, onReload, onOpenClient, o
         {layout === "month" ? (
           <Segments id="receipt-show" value={show} onChange={setShow} options={[["all", "Hepsi"], ["done", "Kesilenler"], ["none", "Kesilmeyenler"]]} />
         ) : null}
-        <Segments id="receipt-layout" value={layout} onChange={setLayout} options={[["month", "Ay listesi"], ["year", "Yıl tablosu"]]} />
+        <Segments id="receipt-layout" value={layout} onChange={setLayout} options={[["year", "Yıl tablosu"], ["month", "Ay listesi"]]} />
       </div>
 
       <section className="rounded-lg border border-slate-300 bg-white">
