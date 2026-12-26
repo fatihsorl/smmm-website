@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { messageOf } from "@/lib/masraf-store";
 import ClientCard from "@/components/yonetim/ClientCard";
 import { ClientForm, ImportForm, PasswordForm, SecretsForm } from "@/components/yonetim/ClientForms";
+import OfficeCari from "@/components/yonetim/OfficeCari";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
 import OfficeClients from "@/components/yonetim/OfficeClients";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
@@ -24,7 +25,7 @@ type Dialog =
   | { type: "password" }
   | ({ type: "cell" } & CellTarget);
 
-export type OfficeView = "board" | "clients" | "receipts" | "vault" | "archive";
+export type OfficeView = "board" | "clients" | "receipts" | "cari" | "vault" | "archive";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -147,6 +148,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
         />
       ) : view === "receipts" ? (
         <OfficeReceipts data={data} onData={setData} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
+      ) : view === "cari" ? (
+        <OfficeCari data={data} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
       ) : view === "vault" ? (
         <OfficeVault clients={data.clients} onNotice={setNotice} onFail={fail} />
       ) : view === "archive" ? (

@@ -49,6 +49,34 @@ await sql.transaction([
     amount bigint not null check (amount > 0),
     primary key (owner_id, month)
   )`,
+  sql`create table if not exists office_accounts (
+    client_id uuid primary key references office_clients on delete cascade,
+    start_month text not null,
+    opening bigint not null default 0 check (opening >= 0),
+    fees jsonb not null,
+    remind boolean not null default true
+  )`,
+  sql`create table if not exists office_entries (
+    id uuid primary key,
+    client_id uuid not null references office_accounts on delete cascade,
+    kind text not null check (kind in ('odeme', 'borc')),
+    date date not null,
+    amount bigint not null check (amount > 0),
+    note text not null default ''
+  )`,
+  sql`create table if not exists office_reminders (
+    client_id uuid not null references office_clients on delete cascade,
+    day date not null,
+    amount bigint not null,
+    status text not null check (status in ('gonderiliyor', 'gonderildi', 'hata')),
+    auto boolean not null,
+    primary key (client_id, day)
+  )`,
+  sql`create table if not exists office_cari_settings (
+    id int primary key default 1 check (id = 1),
+    auto boolean not null default false,
+    payment_info text not null default ''
+  )`,
   sql`create table if not exists office_vault (
     id int primary key check (id = 1),
     sealed text not null

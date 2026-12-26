@@ -20,6 +20,10 @@
     {
       "path": "/api/cron/sigorta",
       "schedule": "0 9 27 12 *"
+    },
+    {
+      "path": "/api/cron/cari",
+      "schedule": "0 7 * * 1-5"
     }
   ]
 }

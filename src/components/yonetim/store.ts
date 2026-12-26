@@ -1,4 +1,5 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
+import type { CariData, CariSettings, Entry } from "@/lib/office/cari";
 import type { ImportPreview, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
@@ -30,6 +31,14 @@ export const hasSession = async () => (await call<{ authenticated: boolean }>("/
 export const login = (password: string) => call("/login", "POST", { password });
 export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
+export const loadCari = () => call<CariData>("/cari");
+export const startAccounts = (clientIds: string[], startMonth: string) => call("/cari", "POST", { clientIds, startMonth });
+export const saveAccount = (account: { clientId: string; startMonth: string; opening: number; fee: number; feeFrom: string; remind: boolean }) =>
+  call("/cari", "PUT", account);
+export const saveEntry = (entry: Entry) => call("/cari/entries", "POST", entry);
+export const deleteEntry = (id: string) => call(`/cari/entries?id=${id}`, "DELETE");
+export const saveCariSettings = (settings: CariSettings) => call("/cari/settings", "PUT", settings);
+export const sendReminder = (clientId: string) => call("/cari/remind", "POST", { clientId });
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
   call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });

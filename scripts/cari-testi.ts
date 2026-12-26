@@ -1,0 +1,56 @@
+/** Cari hesap kurallarını elle hesaplanmış örneklerle karşılaştırır: npx jiti scripts/cari-testi.ts */
+import assert from "node:assert/strict";
+import { isDue, reminderMail, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
+
+const client = { name: "DENEME", fullName: "Deneme Ltd. Şti.", email: "a@example.test", endMonth: null as string | null };
+const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
+let next = 0;
+const entry = (kind: Entry["kind"], date: string, amount: number): Entry => ({ id: String(next++), clientId: "x", kind, date, amount, note: "" });
+const run = (entries: Entry[] = [], change: Partial<Account> = {}, today = "2026-12-26", end: string | null = null) =>
+  statementOf({ ...client, endMonth: end }, { ...account, ...change }, entries, today);
+
+let s = run();
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [400_000, 300_000, 3], "bu ay borçta var, gecikmede yok");
+assert.deepEqual(s.unpaid, ["Eylül 2026", "Ekim 2026", "Kasım 2026"]);
+
+s = run([entry("odeme", "2026-12-05", 250_000)]);
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [150_000, 50_000, 0.5], "ödeme en eski borçtan düşer");
+assert.deepEqual(s.unpaid, ["Kasım 2026"]);
+s = run([entry("odeme", "2026-12-05", 100_000)]);
+assert.equal(s.lateMonths, 2);
+s = run([entry("odeme", "2026-12-05", 500_000)]);
+assert.deepEqual([s.balance, s.lateAmount], [-100_000, 0], "fazla ödeme alacak kalır");
+
+s = run([], { startMonth: "2026-12", opening: 200_000 });
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [300_000, 200_000, 2], "devreden borç gecikmiştir");
+s = run([], { startMonth: "2027-01" });
+assert.deepEqual([s.balance, s.lines.length], [0, 0], "ileri tarihli takip bugün borç yazmaz");
+s = run([], {}, "2026-12-26", "2026-10");
+assert.equal(s.balance, 200_000, "takibi biten mükellefe yeni borç yazılmaz");
+
+s = run([entry("borc", "2026-10-15", 30_000), entry("odeme", "2026-12-01", 210_000)]);
+assert.deepEqual([s.balance, s.lateAmount, s.lateMonths], [220_000, 120_000, 1], "ek borç sırasıyla kapanır");
+
+const raised = withFee(account.fees, "2026-11", 150_000);
+assert.deepEqual(raised, [{ from: "2026-09", amount: 100_000 }, { from: "2026-11", amount: 150_000 }]);
+assert.equal(run([], { fees: raised }).balance, 500_000, "zam eski ayları değiştirmez");
+assert.equal(withFee(raised, "2026-12", 150_000), raised, "aynı ücret yeni kayıt açmaz");
+assert.equal(run([], { startMonth: "2026-12" }, "2027-02-01").balance, 300_000, "yıl geçişi");
+
+s = run([entry("odeme", "2026-12-05", 70_000)]);
+assert.equal(s.lines.at(-1)?.balance, s.balance, "ekstrenin son bakiyesi ana bakiyeyle aynı");
+
+const sent = (day: string, status: Reminder["status"] = "gonderildi"): Reminder => ({ clientId: "x", day, amount: 1, status, auto: true });
+const due = (reminders: Reminder[], email = client.email, remind = true) => isDue({ ...client, email }, { ...account, remind }, run(), reminders, "2026-12-26");
+assert.equal(due([]), true);
+assert.equal(due([sent("2026-11-27")]), false, "30 gün dolmadan tekrar gitmez");
+assert.equal(due([sent("2026-11-26")]), true);
+assert.equal(due([sent("2026-12-25", "hata")]), true, "gidemeyen yeniden denenir");
+assert.equal(due([{ ...sent("2026-12-25"), clientId: "y" }]), true);
+assert.equal(due([], ""), false);
+assert.equal(due([], "a@example.test, b@example.test"), false);
+assert.equal(due([], client.email, false), false);
+const one = run([entry("odeme", "2026-12-05", 100_001)]);
+assert.equal(isDue(client, account, one, [], "2026-12-26"), false, "iki aydan azsa gitmez");
+assert.match(reminderMail(client, run(), "").text, /Geciken tutar: 3\.000,00 TL/);
+console.log("Cari hesap kuralları doğru.");
