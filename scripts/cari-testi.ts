@@ -45,6 +45,12 @@ assert.deepEqual(s.unpaid, ["2025 e-Defter ücreti", "2026 e-Defter ücreti"]);
 s = run([entry("odeme", "2026-12-05", 600_000)], { startMonth: "2026-12", ledgers: { "2025": 300_000, "2026": 300_000 } });
 assert.deepEqual([s.balance, s.unpaid], [100_000, []], "e-Defter ücreti ödenince kapanır");
 
+s = run([], { past: { "2026-10": 0, "2026-11": 40_000, "2027-03": 90_000 } });
+assert.deepEqual([s.balance, s.unpaid], [240_000, ["Eylül 2026", "Kasım 2026"]], "takip edilen ay elle silinir ya da değişir, gelecek ay yazılmaz");
+s = run([entry("odeme", "2026-12-05", 250_000)], { ...old, opening: 200_000 });
+assert.deepEqual([s.cells.acilis.rest, s.cells["2025-11"], s.cells["2026-03"].rest], [0, { amount: 100_000, rest: 50_000 }, 100_000], "ödeme önce açılış bakiyesinden düşer");
+assert.deepEqual([s.lines[0].label, s.lines.at(-1)?.balance], ["Açılış bakiyesi", s.balance]);
+
 const raised = withFee(account.fees, "2026-11", 150_000);
 assert.deepEqual(raised, [{ from: "2026-09", amount: 100_000 }, { from: "2026-11", amount: 150_000 }]);
 assert.equal(run([], { fees: raised }).balance, 500_000, "zam eski ayları değiştirmez");

@@ -1,19 +1,19 @@
 "use client";
 
-import { AnimatePresence } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiCalendar, FiCheck, FiChevronLeft, FiChevronRight, FiCreditCard, FiEdit2, FiMail, FiPlus, FiSearch, FiSettings, FiTrash2 } from "react-icons/fi";
+import { FiCalendar, FiChevronLeft, FiChevronRight, FiCreditCard, FiEdit2, FiMail, FiSearch, FiSettings, FiTrash2, FiX } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf, parseAmount } from "@/lib/masraf-store";
 import {
   Alert, AnimatedNumber, BalanceCard, Button, Card, EmptyState, IconButton, Modal, PageHeader, SelectField, Spinner,
   StatTile, SwitchField, TextAreaField, TextField,
 } from "@/components/panel/ui";
 import {
-  deleteEntry, loadCari, matches, saveAccount, saveCariSettings, saveEntry, saveLedgerFees, savePast, sendReminder, startAccounts,
+  deleteEntry, loadCari, matches, saveAccount, saveCariSettings, saveCell, saveEntry, saveLedgerFees, sendReminder, startAccounts,
 } from "@/components/yonetim/store";
 import {
-  isDue, isEmail, isLate, reminderMail, statementOf, type Account, type CariData, type CariSettings, type Entry, type Statement,
+  feeAt, isDue, isEmail, isLate, reminderMail, statementOf, type Account, type CariData, type CariSettings, type Entry, type Statement,
 } from "@/lib/office/cari";
 import { addMonths, dutiesAt, monthLabel, MONTHS } from "@/lib/office/rules";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
@@ -23,11 +23,14 @@ type Dialog =
   | { type: "start" }
   | { type: "settings" }
   | { type: "ledger" }
-  | { type: "detail" | "remind" | "past"; id: string }
-  | { type: "account"; client: OfficeClient }
-  | { type: "entry"; id: string; kind: Entry["kind"] }
+  | { type: "remind"; id: string }
   | { type: "delete"; entry: Entry };
 
+type Panel = { id: string; pay: boolean };
+
+const plain = (amount: number) =>
+  (amount / 100).toLocaleString("tr-TR", { minimumFractionDigits: amount % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const isZero = (text: string) => /^[0,.\s]*$/.test(text);
 const toText = (amount: number) => (amount ? (amount / 100).toFixed(2).replace(".", ",") : "");
 
 function statusOf({ statement }: Row) {
@@ -60,6 +63,8 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [year, setYear] = useState(data.today.slice(0, 4));
 
   const load = useCallback(async () => {
     try {
@@ -79,7 +84,8 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
         const account = accounts.get(client.id);
         return account ? [{ client, account, statement: statementOf(client, account, cari?.entries ?? [], data.today) }] : [];
       })
-      .sort((a, b) => b.statement.lateMonths - a.statement.lateMonths || b.statement.balance - a.statement.balance || a.client.name.localeCompare(b.client.name, "tr"));
+      // Sıra ada göredir; tutar yazınca satır yerinden oynamaz.
+      .sort((a, b) => a.client.name.localeCompare(b.client.name, "tr"));
   }, [cari, data.clients, data.today]);
 
   if (!cari) {
@@ -101,19 +107,57 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
   const failed = rows.filter((row) => cari.reminders.find((item) => item.clientId === row.client.id)?.status === "hata");
   const visible = rows.filter((row) => matches(row.client, query));
   const close = () => setDialog(null);
-  const rowOf = (id: string) => rows.find((row) => row.client.id === id);
-  const done = (message: string, next: Dialog | null = null) => {
-    setDialog(next);
+  const current = data.today.slice(0, 7);
+  const months = MONTHS.map((_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
+  const done = (message: string) => {
+    setDialog(null);
     onNotice(message);
     void load();
   };
-  const selected = dialog && "id" in dialog ? rowOf(dialog.id) : undefined;
+  const selected = dialog?.type === "remind" ? rows.find((row) => row.client.id === dialog.id) : undefined;
+  const open = panel ? data.clients.find((client) => client.id === panel.id) : undefined;
+
+  /** Hücre önce ekranda değişir, kaydedilemezse gerçek hali yeniden okunur. */
+  async function write({ client, account }: Row, key: string, typed: number | null) {
+    let amount = typed;
+    if (key >= account.startMonth && key.length === 7 && (!client.endMonth || key <= client.endMonth)) {
+      // Ücreti kendiliğinden yazılan ay: silinirse 0 kalır, ücretin aynısı yazılırsa elle kayda gerek yoktur.
+      amount = typed === feeAt(account.fees, key) ? null : typed ?? 0;
+    }
+    const change = (from: Record<string, number>) => {
+      const next = { ...from };
+      delete next[key];
+      return amount === null ? next : { ...next, [key]: amount };
+    };
+    setCari((value) => value && ({
+      ...value,
+      accounts: value.accounts.map((item) => item.clientId !== client.id ? item : key === "acilis"
+        ? { ...item, opening: amount ?? 0 }
+        : key.length === 4 ? { ...item, ledgers: change(item.ledgers) } : { ...item, past: change(item.past) }),
+    }));
+    try {
+      await saveCell(client.id, key, amount);
+      setError("");
+    } catch (cause) {
+      onFail(cause);
+      await load();
+      setError(`${client.name}: tutar kaydedilemedi. ${messageOf(cause)}`);
+    }
+  }
+
+  const cell = (row: Row, key: string, name: string, suggest: number) => (
+    <CariCell value={row.statement.cells[key]} now={key === current} suggest={suggest} label={`${row.client.name}, ${name}`} onSave={(amount) => void write(row, key, amount)} />
+  );
+  const sum = (key: string) => plain(visible.reduce((total, row) => total + (row.statement.cells[key]?.amount ?? 0), 0));
+  const TD = "border-b border-r border-slate-200 p-0";
+  const TH = "sticky top-0 z-10 border-b border-r border-slate-300 bg-slate-100 px-1 py-2 text-center font-medium";
+  const TF = "sticky bottom-0 border-r border-slate-300 bg-slate-100 px-1 py-2 text-right text-xs font-semibold tabular-nums";
 
   return (
-    <>
+    <div className={open ? "transition-[padding] duration-300 lg:pr-[360px]" : "transition-[padding] duration-300"}>
       <PageHeader
         title="Cari Hesap"
-        description="Aylık ücret her ayın başında borca yazılır, ödeme en eski borçtan düşer."
+        description="Tutarı doğrudan tabloya yazın. Boş aya tıklayıp Enter'a basınca aylık ücret yazılır."
         actions={
           <>
             <Button variant="outline" icon={FiEdit2} onClick={() => setDialog({ type: "ledger" })}>e-Defter ücretleri</Button>
@@ -140,36 +184,78 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
               <StatTile label="Bu ay alınan ödeme" value={formatAmount(collected)} />
             </div>
           </div>
-          <Card>
-            <label className="group relative block p-3">
-              <span className="sr-only">Mükellef ara</span>
-              <FiSearch className="pointer-events-none absolute left-7 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400 group-focus-within:text-[#21579f]" aria-hidden />
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Mükellef adı veya vergi no ara" className="h-12 w-full rounded-xl bg-slate-50 pl-11 pr-4 text-base outline-none transition focus:bg-white focus:ring-4 focus:ring-[#21579f]/15 sm:text-sm" />
-            </label>
-            <ul className="divide-y divide-slate-100 border-t border-slate-100">
-              {visible.map((row) => (
-                <li key={row.client.id} className="flex items-center gap-2 pr-3 transition hover:bg-[#21579f]/5 sm:pr-5">
-                  <button
-                    type="button"
-                    onClick={() => setDialog({ type: "detail", id: row.client.id })}
-                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#21579f]/25 sm:px-5"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{row.client.name}</span>
-                      <span className={`block text-sm ${isLate(row.statement) ? "text-red-700" : row.statement.lateAmount ? "text-amber-800" : "text-slate-500"}`}>{statusOf(row)}</span>
-                    </span>
-                    <span className={`shrink-0 text-right font-semibold tabular-nums ${isLate(row.statement) ? "text-red-700" : row.statement.balance <= 0 ? "text-emerald-700" : ""}`}>
-                      {formatAmount(Math.abs(row.statement.balance))}
-                    </span>
-                  </button>
-                  <span className="hidden lg:block"><Button variant="neutral" onClick={() => setDialog({ type: "past", id: row.client.id })}>Eski borç yaz</Button></span>
-                  <span className="hidden sm:block"><Button variant="outline" onClick={() => setDialog({ type: "entry", id: row.client.id, kind: "odeme" })}>Ödeme al</Button></span>
-                  <span className="sm:hidden"><IconButton icon={FiPlus} label={`${row.client.name}: ödeme al`} onClick={() => setDialog({ type: "entry", id: row.client.id, kind: "odeme" })} /></span>
-                </li>
-              ))}
-            </ul>
+          <section className="isolate rounded-lg border border-slate-300 bg-white">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-300 p-2">
+              <label className="group relative min-w-48 flex-1">
+                <span className="sr-only">Mükellef ara</span>
+                <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-focus-within:text-[#21579f]" aria-hidden />
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Mükellef adı veya vergi no ara" className="h-10 w-full rounded-lg bg-slate-50 pl-9 pr-3 text-base outline-none transition focus:bg-white focus:ring-2 focus:ring-[#21579f] sm:text-sm" />
+              </label>
+              <ul className="flex gap-3 text-xs text-slate-600">
+                {[["bg-red-200", "Ödenmedi"], ["bg-amber-200", "Bu ay ya da yarım"], ["bg-emerald-200", "Ödendi"]].map(([color, text]) => (
+                  <li key={text} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${color}`} aria-hidden />{text}</li>
+                ))}
+              </ul>
+              <div className="flex items-center">
+                <IconButton icon={FiChevronLeft} label="Önceki yıl" disabled={year <= "2015"} onClick={() => setYear(String(Number(year) - 1))} />
+                <span className="w-12 text-center font-semibold tabular-nums">{year}</span>
+                <IconButton icon={FiChevronRight} label="Sonraki yıl" disabled={year >= current.slice(0, 4)} onClick={() => setYear(String(Number(year) + 1))} />
+              </div>
+            </div>
+            <div className="max-h-[75vh] overflow-auto rounded-b-[7px]">
+              <table className="w-full min-w-[1230px] table-fixed border-separate border-spacing-0 text-[13px]">
+                <thead>
+                  <tr>
+                    <th scope="col" className={`${TH} left-0 z-20 w-36 text-left`}>Mükellef</th>
+                    <th scope="col" className={`${TH} w-20`}>Açılış bakiyesi</th>
+                    {months.map((month, index) => <th key={month} scope="col" className={`${TH} ${month === current ? "!bg-[#0f2a4d] text-white" : ""}`}>{MONTHS[index]}</th>)}
+                    <th scope="col" className={`${TH} w-[72px]`}>e-Defter {year}</th>
+                    <th scope="col" className={`${TH} w-24 text-right ${open ? "" : "lg:right-[120px] lg:z-20 lg:border-l"}`}>Kalan borç</th>
+                    <th scope="col" className={`${TH} w-[120px] ${open ? "" : "lg:right-0 lg:z-20"}`}><span className="sr-only">İşlemler</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visible.map((row) => {
+                    const { client, account, statement } = row;
+                    const active = panel?.id === client.id;
+                    const ground = active ? "bg-[#e8effa]" : "bg-white";
+                    return (
+                      <tr key={client.id}>
+                        <th scope="row" className={`${TD} sticky left-0 z-10 text-left ${ground}`}>
+                          <button type="button" title={statusOf(row)} onClick={() => setPanel({ id: client.id, pay: false })} className="block min-h-9 w-full break-words px-2 py-1 text-left font-medium hover:text-[#21579f] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">{client.name}</button>
+                        </th>
+                        <td className={TD}>{cell(row, "acilis", "açılış bakiyesi", 0)}</td>
+                        {months.map((month) => (
+                          <td key={month} className={`${TD} ${month > current ? "bg-slate-50" : ""}`}>
+                            {month > current ? null : cell(row, month, monthLabel(month), feeAt(account.fees, month))}
+                          </td>
+                        ))}
+                        <td className={TD}>{cell(row, year, `${year} e-Defter ücreti`, client.ledgerFee ?? 0)}</td>
+                        <td className={`${TD} px-2 text-right font-semibold tabular-nums ${open ? "" : "lg:sticky lg:right-[120px] lg:z-10 lg:border-l"} ${ground} ${isLate(statement) ? "text-red-700" : statement.balance <= 0 ? "text-emerald-700" : ""}`} title={statement.balance < 0 ? "Fazla ödeme" : undefined}>
+                          {statement.balance < 0 ? "+" : ""}{plain(Math.abs(statement.balance))}
+                        </td>
+                        <td className={`${TD} ${open ? "" : "lg:sticky lg:right-0 lg:z-10"} ${ground}`}>
+                          <span className="flex items-center justify-between pl-1">
+                            <button type="button" aria-label={`${client.name}: ödeme al`} onClick={() => setPanel({ id: client.id, pay: true })} className="h-8 rounded-md px-2 font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f]">Ödeme al</button>
+                            <button type="button" title="Ayarlar" aria-label={`${client.name}: ayarlar`} onClick={() => setPanel({ id: client.id, pay: false })} className="flex h-8 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-[#21579f]/10 hover:text-[#21579f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f]"><FiSettings className="h-4 w-4" aria-hidden /></button>
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" className={`${TF} left-0 z-20 !text-left`}>Toplam</th>
+                    {["acilis", ...months, year].map((key) => <td key={key} className={TF}>{sum(key)}</td>)}
+                    <td className={`${TF} ${open ? "" : "lg:right-[120px] lg:z-20 lg:border-l"}`}>{plain(visible.reduce((total, row) => total + Math.max(0, row.statement.balance), 0))}</td>
+                    <td className={`${TF} ${open ? "" : "lg:right-0 lg:z-20"}`} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
             {visible.length ? null : <EmptyState icon={FiCreditCard} title="Mükellef bulunamadı" description="Farklı bir ad ya da vergi no yazın." />}
-          </Card>
+          </section>
         </>
       ) : (
         <Card>
@@ -191,7 +277,7 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
           <ul className="mt-3 flex flex-wrap gap-2">
             {waiting.map((client) => (
               <li key={client.id}>
-                <button type="button" onClick={() => setDialog({ type: "account", client })} className="min-h-10 rounded-lg bg-slate-100 px-3 text-sm transition hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
+                <button type="button" onClick={() => setPanel({ id: client.id, pay: false })} className="min-h-10 rounded-lg bg-slate-100 px-3 text-sm transition hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
                   {client.name}{client.fee ? "" : ", ücret yazılmamış"}
                 </button>
               </li>
@@ -202,6 +288,21 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
 
       {createPortal(
         <AnimatePresence>
+          {open && panel ? (
+            <SidePanel
+              key="panel"
+              client={open}
+              row={rows.find((row) => row.client.id === open.id)}
+              pay={panel}
+              cari={cari}
+              today={data.today}
+              onClose={() => setPanel(null)}
+              onFail={onFail}
+              onDialog={setDialog}
+              onOpenClient={() => { setPanel(null); onOpenClient(open.id); }}
+              onDone={(message) => { onNotice(`${open.name}: ${message}`); void load(); void onReload(); }}
+            />
+          ) : null}
           {dialog?.type === "start" ? (
             <StartForm key="start" clients={waiting} today={data.today} onClose={close} onFail={onFail} onDone={(count) => done(`${count} mükellefin takibi başladı`)} />
           ) : null}
@@ -211,41 +312,6 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
           {dialog?.type === "ledger" ? (
             <LedgerFeesForm key="ledger" clients={data.clients} today={data.today} onClose={close} onFail={onFail} onDone={() => { done("e-Defter ücretleri kaydedildi"); void onReload(); }} />
           ) : null}
-          {dialog?.type === "account" ? (
-            <AccountForm
-              key="account"
-              client={dialog.client}
-              account={cari.accounts.find((item) => item.clientId === dialog.client.id) ?? null}
-              today={data.today}
-              onClose={close}
-              onFail={onFail}
-              onDone={() => { done(`${dialog.client.name}: hesap bilgileri kaydedildi`, { type: "detail", id: dialog.client.id }); void onReload(); }}
-            />
-          ) : null}
-          {dialog?.type === "detail" && selected ? (
-            <Detail
-              key="detail"
-              row={selected}
-              cari={cari}
-              onClose={close}
-              onDialog={setDialog}
-              onOpenClient={() => { close(); onOpenClient(selected.client.id); }}
-            />
-          ) : null}
-          {dialog?.type === "entry" && selected ? (
-            <EntryForm
-              key="entry"
-              row={selected}
-              kind={dialog.kind}
-              today={data.today}
-              onClose={close}
-              onFail={onFail}
-              onDone={(amount) => done(`${selected.client.name}: ${formatAmount(amount)} ${dialog.kind === "odeme" ? "ödeme alındı" : "borç yazıldı"}`)}
-            />
-          ) : null}
-          {dialog?.type === "past" && selected ? (
-            <PastForm key="past" row={selected} today={data.today} onClose={close} onFail={onFail} onDone={() => done(`${selected.client.name}: eski borçlar kaydedildi`, { type: "detail", id: selected.client.id })} />
-          ) : null}
           {dialog?.type === "remind" && selected ? (
             <RemindForm key="remind" row={selected} settings={cari.settings} onClose={close} onFail={(cause) => { onFail(cause); void load(); }} onDone={() => done(`${selected.client.name}: hatırlatma gönderildi`)} />
           ) : null}
@@ -254,16 +320,16 @@ export default function OfficeCari({ data, onReload, onOpenClient, onNotice, onF
               key="delete"
               title={dialog.entry.kind === "odeme" ? "Ödeme silinsin mi?" : "Ek borç silinsin mi?"}
               description={`${formatDate(dialog.entry.date)}, ${formatAmount(dialog.entry.amount)}. Bakiye yeniden hesaplanır.`}
-              onClose={() => setDialog({ type: "detail", id: dialog.entry.clientId })}
+              onClose={close}
               onFail={onFail}
               action={() => deleteEntry(dialog.entry.id)}
-              onDone={() => done("Kayıt silindi", { type: "detail", id: dialog.entry.clientId })}
+              onDone={() => done("Kayıt silindi")}
             />
           ) : null}
         </AnimatePresence>,
         document.body,
       )}
-    </>
+    </div>
   );
 }
 
@@ -280,57 +346,190 @@ function useSubmit(onFail: (cause: unknown) => void) {
     } catch (cause) {
       onFail(cause);
       setError(messageOf(cause));
-      setBusy(false);
     }
+    setBusy(false);
   }
   return { busy, error, setError, run };
 }
 
 type FormProps = { onClose: () => void; onFail: (cause: unknown) => void };
 
-function Detail({ row, cari, onClose, onDialog, onOpenClient }: {
-  row: Row; cari: CariData; onClose: () => void; onDialog: (dialog: Dialog) => void; onOpenClient: () => void;
+/** Excel hücresi gibi: yazıp çıkınca kaydeder, Enter sağdaki hücreye geçer, silinirse borç kalkar. */
+function CariCell({ value, now, suggest, label, onSave }: {
+  value: { amount: number; rest: number } | undefined; now: boolean; suggest: number; label: string; onSave: (amount: number | null) => void;
 }) {
-  const { client, account, statement } = row;
+  const shown = value ? plain(value.amount) : "";
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  /** Önerilen ücret yalnızca Enter'a basılırsa ya da üzerine yazılırsa kaydedilir. */
+  const accepted = useRef(false);
+
+  /** Tutar seçili gelir ki yazılan, eskisinin yanına eklenmesin; tıklamanın bırakılması seçimi bozmasın. */
+  const input = useRef<HTMLInputElement>(null);
+  const fresh = useRef(false);
+  const editing = draft !== null;
+  useLayoutEffect(() => {
+    if (editing) {
+      input.current?.select();
+    }
+  }, [editing]);
+
+  function commit() {
+    const text = draft?.trim() ?? "";
+    if (draft === null || text === shown || !accepted.current) {
+      setDraft(null);
+      setInvalid(false);
+      return;
+    }
+    const amount = isZero(text) ? null : parseAmount(text);
+    if (!isZero(text) && !amount) {
+      setInvalid(true);
+      return;
+    }
+    setDraft(null);
+    setInvalid(false);
+    if ((amount ?? 0) !== (value?.amount ?? 0)) {
+      onSave(amount);
+    }
+  }
+
+  function move(from: HTMLInputElement, key: string) {
+    const row = from.closest("tr");
+    const inputs = (line: Element | null | undefined) => [...(line?.querySelectorAll("input") ?? [])];
+    const at = inputs(row).indexOf(from);
+    const next = key === "Enter" ? inputs(row)[at + 1] : inputs(key === "ArrowUp" ? row?.previousElementSibling : row?.nextElementSibling)[at];
+    if (next) {
+      next.focus();
+    } else if (key === "Enter") {
+      from.blur();
+    }
+  }
+
+  const tone = !value ? "hover:bg-[#21579f]/5"
+    : !value.rest ? "bg-emerald-100 text-emerald-950"
+      : now || value.rest < value.amount ? "bg-amber-100 text-amber-950" : "bg-red-100 text-red-900";
+  return (
+    <input
+      ref={input}
+      inputMode="decimal"
+      enterKeyHint="next"
+      aria-label={label}
+      aria-invalid={invalid}
+      title={invalid ? "Tutarı rakamla yazın, örneğin 8.500" : value && value.rest && value.rest < value.amount ? `Kalan ${formatAmount(value.rest)}` : undefined}
+      value={draft ?? shown}
+      onFocus={() => {
+        fresh.current = true;
+        if (!invalid) {
+          accepted.current = false;
+          setDraft(shown || (suggest ? plain(suggest) : ""));
+        }
+      }}
+      onMouseUp={(event) => {
+        if (fresh.current && !accepted.current) {
+          event.currentTarget.select();
+        }
+        fresh.current = false;
+      }}
+      onChange={(event) => { accepted.current = true; setDraft(event.target.value); }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          accepted.current = true;
+        }
+        if (["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) {
+          event.preventDefault();
+          move(event.currentTarget, event.key);
+        } else if (event.key === "Escape") {
+          setDraft(null);
+          setInvalid(false);
+        }
+      }}
+      className={`block h-9 w-full px-1 text-right tabular-nums outline-none transition-colors focus:bg-white focus:text-[#102033] focus:ring-2 focus:ring-inset focus:ring-[#21579f] ${invalid ? "bg-red-200 ring-2 ring-inset ring-red-600" : tone}`}
+    />
+  );
+}
+
+/** Sağda açık duran bölüm: ayarlar, ödeme ve hesap dökümü. Kaydedince kapanmaz, tablo kullanılmaya devam eder. */
+function SidePanel({ client, row, pay, cari, today, onClose, onFail, onDialog, onOpenClient, onDone }: FormProps & {
+  client: OfficeClient; row: Row | undefined; pay: Panel; cari: CariData; today: string;
+  onDialog: (dialog: Dialog) => void; onOpenClient: () => void; onDone: (message: string) => void;
+}) {
+  const statement = row?.statement;
   const last = cari.reminders.find((item) => item.clientId === client.id);
   return (
-    <Modal wide title={client.name} description={statusOf(row)} onClose={onClose}>
-      <p className="text-3xl font-semibold tabular-nums">{formatAmount(Math.abs(statement.balance))}</p>
-      <p className="text-sm text-slate-600">
-        {statement.balance < 0 ? "fazla ödeme" : "kalan borç"}
-        {statement.lateAmount ? `, ${formatAmount(statement.lateAmount)} gecikti` : ""}
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button icon={FiPlus} onClick={() => onDialog({ type: "entry", id: client.id, kind: "odeme" })}>Ödeme al</Button>
-        <Button variant="outline" icon={FiCalendar} onClick={() => onDialog({ type: "past", id: client.id })}>Eski borç yaz</Button>
-        <Button variant="neutral" onClick={() => onDialog({ type: "entry", id: client.id, kind: "borc" })}>Ek borç yaz</Button>
-        <Button variant="neutral" icon={FiEdit2} onClick={() => onDialog({ type: "account", client })}>Ücret ve devir</Button>
-        {statement.lateAmount ? <Button variant="neutral" icon={FiMail} onClick={() => onDialog({ type: "remind", id: client.id })}>Hatırlat</Button> : null}
+    <motion.aside
+      aria-label={`${client.name} hesabı`}
+      initial={{ x: "100%" }}
+      animate={{ x: 0 }}
+      exit={{ x: "100%" }}
+      transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+      className="fixed inset-y-0 right-0 z-30 w-full overflow-y-auto overscroll-contain border-l border-slate-300 bg-white text-[#102033] shadow-2xl [scrollbar-width:thin] sm:w-[384px]"
+    >
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="min-w-0">
+          <h2 className="break-words text-lg font-semibold">{client.name}</h2>
+          <p className="text-sm text-slate-600">{row ? statusOf(row) : "Takip henüz başlamadı"}</p>
+        </div>
+        <IconButton icon={FiX} label="Paneli kapat" onClick={onClose} />
       </div>
-      <p className="mt-4 text-sm text-slate-600">
-        {last ? `Son hatırlatma ${formatDate(last.day)}${last.status === "hata" ? ", gönderilemedi" : ""}. ` : ""}
-        {account.remind ? "" : "Bu mükellefe otomatik hatırlatma kapalı. "}
-        {isEmail(client.email) ? client.email : (
-          <button type="button" onClick={onOpenClient} className="font-medium text-[#21579f] underline underline-offset-2">E-posta adresi yok, kartını açın</button>
-        )}
-      </p>
-      {statement.lines.length ? (
-        <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-200">
-          {[...statement.lines].reverse().map((line) => (
-            <li key={line.key} className="flex min-h-12 items-center gap-3 py-1.5 text-sm">
-              <span className="min-w-0 flex-1">
-                <span className="block break-words font-medium">{line.label}</span>
-                <span className="block text-xs text-slate-500">{formatDate(line.date)}, bakiye {formatAmount(line.balance)}</span>
-              </span>
-              <span className={`shrink-0 font-semibold tabular-nums ${line.credit ? "text-emerald-700" : ""}`}>
-                {line.credit ? `−${formatAmount(line.credit)}` : formatAmount(line.debit)}
-              </span>
-              {line.entry ? <IconButton icon={FiTrash2} tone="danger" label={`${line.label} kaydını sil`} onClick={() => onDialog({ type: "delete", entry: line.entry as Entry })} /> : <span className="w-10 shrink-0" />}
-            </li>
-          ))}
-        </ul>
-      ) : <p className="mt-4 text-sm text-slate-600">İlk ücret {monthLabel(account.startMonth)} başında yazılacak.</p>}
-    </Modal>
+      <div className="divide-y divide-slate-200 px-5">
+        {statement ? (
+          <section className="py-4">
+            <p className="text-2xl font-semibold tabular-nums">{formatAmount(Math.abs(statement.balance))}</p>
+            <p className="text-sm text-slate-600">
+              {statement.balance < 0 ? "fazla ödeme" : "kalan borç"}
+              {statement.lateAmount ? `, ${formatAmount(statement.lateAmount)} gecikti` : ""}
+            </p>
+          </section>
+        ) : null}
+        <section className="py-5">
+          <h3 className="mb-3 font-semibold">Ayarlar</h3>
+          <AccountForm
+            key={JSON.stringify([client.id, client.ledgerFee, row?.account.startMonth, row?.account.opening, row?.account.fees, row?.account.remind])}
+            client={client}
+            account={row?.account ?? null}
+            today={today}
+            onFail={onFail}
+            onDone={() => onDone("ayarlar kaydedildi")}
+          />
+        </section>
+        {row && statement ? (
+          <>
+            <section className="py-5">
+              <EntryForm key={client.id} row={row} pay={pay} today={today} onFail={onFail} onDone={onDone} />
+            </section>
+            <section className="py-5">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold">Hesap dökümü</h3>
+                {statement.lateAmount ? <Button variant="neutral" icon={FiMail} onClick={() => onDialog({ type: "remind", id: client.id })}>Hatırlat</Button> : null}
+              </div>
+              <p className="mt-1 text-sm text-slate-600">
+                {last ? `Son hatırlatma ${formatDate(last.day)}${last.status === "hata" ? ", gönderilemedi" : ""}. ` : ""}
+                {isEmail(client.email) ? client.email : (
+                  <button type="button" onClick={onOpenClient} className="font-medium text-[#21579f] underline underline-offset-2">E-posta adresi yok, kartını açın</button>
+                )}
+              </p>
+              {statement.lines.length ? (
+                <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-200">
+                  {[...statement.lines].reverse().map((line) => (
+                    <li key={line.key} className="flex min-h-12 items-center gap-2 py-1.5 text-sm">
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-medium">{line.label}</span>
+                        <span className="block text-xs text-slate-500">{formatDate(line.date)}, bakiye {formatAmount(line.balance)}</span>
+                      </span>
+                      <span className={`shrink-0 font-semibold tabular-nums ${line.credit ? "text-emerald-700" : ""}`}>
+                        {line.credit ? `−${formatAmount(line.credit)}` : formatAmount(line.debit)}
+                      </span>
+                      {line.entry ? <IconButton icon={FiTrash2} tone="danger" label={`${line.label} kaydını sil`} onClick={() => onDialog({ type: "delete", entry: line.entry as Entry })} /> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-3 text-sm text-slate-600">Henüz borç ya da ödeme yok.</p>}
+            </section>
+          </>
+        ) : null}
+      </div>
+    </motion.aside>
   );
 }
 
@@ -348,7 +547,7 @@ function StartForm({ clients, today, onDone, onClose, onFail }: FormProps & { cl
           void run(() => startAccounts(ready.map((client) => client.id), month), () => onDone(ready.length));
         }}
       >
-        <MonthSelect label="İlk borç yazılacak ay" hint="Önceki aylardan kalan borcu sonra mükellefin hesabına devir olarak yazabilirsiniz." value={month} today={today} onChange={setMonth} />
+        <MonthSelect label="İlk borç yazılacak ay" hint="Önceki aylardan kalan borcu sonra tabloda açılış bakiyesine yazabilirsiniz." value={month} today={today} onChange={setMonth} />
         {missing.length ? <Alert tone="info">Ücreti yazılmadığı için atlanacak: {missing.map((client) => client.name).join(", ")}</Alert> : null}
         {error ? <Alert tone="err">{error}</Alert> : null}
         <Button type="submit" busy={busy} disabled={!ready.length} className="h-12 w-full text-base">Takibi başlat</Button>
@@ -357,7 +556,7 @@ function StartForm({ clients, today, onDone, onClose, onFail }: FormProps & { cl
   );
 }
 
-function AccountForm({ client, account, today, onDone, onClose, onFail }: FormProps & {
+function AccountForm({ client, account, today, onDone, onFail }: Pick<FormProps, "onFail"> & {
   client: OfficeClient; account: Account | null; today: string; onDone: () => void;
 }) {
   const current = today.slice(0, 7);
@@ -365,6 +564,7 @@ function AccountForm({ client, account, today, onDone, onClose, onFail }: FormPr
   const [startMonth, setStartMonth] = useState(account?.startMonth ?? current);
   const [opening, setOpening] = useState(toText(account?.opening ?? 0));
   const [fee, setFee] = useState(toText(lastFee?.amount ?? client.fee ?? 0));
+  const [ledgerFee, setLedgerFee] = useState(toText(client.ledgerFee ?? 0));
   const [feeFrom, setFeeFrom] = useState(current);
   const [remind, setRemind] = useState(account?.remind ?? true);
   const { busy, error, setError, run } = useSubmit(onFail);
@@ -372,66 +572,83 @@ function AccountForm({ client, account, today, onDone, onClose, onFail }: FormPr
 
   function submit() {
     const amount = parseAmount(fee);
-    const debt = /^[0,.\s]*$/.test(opening) ? 0 : parseAmount(opening);
-    if (!amount || debt === null) {
-      setError(amount ? "Devreden borcu rakamla yazın, örneğin 8.500" : "Aylık ücreti rakamla yazın, örneğin 8.500");
+    const debt = isZero(opening) ? 0 : parseAmount(opening);
+    const ledger = isZero(ledgerFee) ? null : parseAmount(ledgerFee);
+    if (!amount || debt === null || (!isZero(ledgerFee) && !ledger)) {
+      setError(`${!amount ? "Aylık ücreti" : debt === null ? "Açılış bakiyesini" : "e-Defter ücretini"} rakamla yazın, örneğin 8.500`);
       return;
     }
     // Ücret aynıysa başlangıç ayı da aynı kalır, geçmiş ücretler değişmez.
     const from = !lastFee ? startMonth : changed ? feeFrom : lastFee.from;
-    void run(() => saveAccount({ clientId: client.id, startMonth, opening: debt, fee: amount, feeFrom: from, remind }), onDone);
+    void run(() => saveAccount({ clientId: client.id, startMonth, opening: debt, fee: amount, feeFrom: from, remind, ledgerFee: ledger }), onDone);
   }
 
   return (
-    <Modal title={client.name} description="Ücret, devir ve hatırlatma" onClose={onClose}>
-      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Aylık ücret" placeholder="0,00" suffix="TL" inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} />
-          {changed ? <MonthSelect label="Yeni ücretin ilk ayı" value={feeFrom} today={today} onChange={setFeeFrom} /> : null}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <MonthSelect label="İlk borç yazılan ay" value={startMonth} today={today} onChange={setStartMonth} />
-          <TextField label="Devreden borç" optional placeholder="0,00" suffix="TL" inputMode="decimal" value={opening} onChange={(event) => setOpening(event.target.value)} />
-        </div>
-        <SwitchField label="Otomatik hatırlatma gitsin" hint="Genel hatırlatma ayarı da açıksa geçerlidir." checked={remind} onChange={setRemind} />
-        {error ? <Alert tone="err">{error}</Alert> : null}
-        <Button type="submit" busy={busy} className="h-12 w-full text-base">{account ? "Değişiklikleri kaydet" : "Takibi başlat"}</Button>
-      </form>
-    </Modal>
+    <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <TextField label="Açılış bakiyesi" optional placeholder="0,00" suffix="TL" inputMode="decimal" hint="Eski borcun toplamı. Ay ay yazdığınız borcu buraya eklemeyin." value={opening} onChange={(event) => setOpening(event.target.value)} />
+      <TextField label="Aylık ücret" placeholder="0,00" suffix="TL" inputMode="decimal" value={fee} onChange={(event) => setFee(event.target.value)} />
+      {changed ? <MonthSelect label="Yeni ücretin ilk ayı" value={feeFrom} today={today} onChange={setFeeFrom} /> : null}
+      <TextField label="Yıllık e-Defter ücreti" optional placeholder="0,00" suffix="TL" inputMode="decimal" value={ledgerFee} onChange={(event) => setLedgerFee(event.target.value)} />
+      <MonthSelect label="Ücretin kendiliğinden yazıldığı ilk ay" value={startMonth} today={today} onChange={setStartMonth} />
+      <SwitchField label="Otomatik hatırlatma gitsin" hint="Genel hatırlatma ayarı da açıksa geçerlidir." checked={remind} onChange={setRemind} />
+      {error ? <Alert tone="err">{error}</Alert> : null}
+      <Button type="submit" busy={busy} className="w-full">{account ? "Ayarları kaydet" : "Takibi başlat"}</Button>
+    </form>
   );
 }
 
-function EntryForm({ row, kind, today, onDone, onClose, onFail }: FormProps & {
-  row: Row; kind: Entry["kind"]; today: string; onDone: (amount: number) => void;
+function EntryForm({ row, pay, today, onDone, onFail }: Pick<FormProps, "onFail"> & {
+  row: Row; pay: Panel; today: string; onDone: (message: string) => void;
 }) {
+  const [kind, setKind] = useState<Entry["kind"]>("odeme");
   const payment = kind === "odeme";
-  // Kimlik pencere açılınca belirlenir; bağlantı kopup yeniden denenirse kayıt ikilenmez.
-  const [id] = useState(() => crypto.randomUUID());
-  const [amount, setAmount] = useState(payment ? toText(Math.max(0, row.statement.balance)) : "");
+  // Kimlik kayıttan sonra yenilenir; bağlantı kopup yeniden denenirse kayıt ikilenmez.
+  const [id, setId] = useState(() => crypto.randomUUID());
+  const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
   const { busy, error, setError, run } = useSubmit(onFail);
+  const form = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (pay.pay) {
+      setKind("odeme");
+      const input = form.current?.querySelector("input");
+      input?.focus({ preventScroll: true });
+      form.current?.scrollIntoView({ block: "center" });
+    }
+  }, [pay]);
+
   return (
-    <Modal title={payment ? "Ödeme al" : "Ek borç yaz"} description={`${row.client.name}, bakiye ${formatAmount(row.statement.balance)}`} onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = parseAmount(amount);
-          if (!value) {
-            setError("Tutarı rakamla yazın, örneğin 8.500");
-            return;
-          }
-          void run(() => saveEntry({ id, clientId: row.client.id, kind, date, amount: value, note: note.trim() }), () => onDone(value));
-        }}
-      >
-        <TextField label="Tutar" required placeholder="0,00" suffix="TL" inputMode="decimal" value={amount} onFocus={(event) => event.target.select()} onChange={(event) => setAmount(event.target.value)} />
-        <TextField label="Tarih" type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
-        <TextField label={payment ? "Not" : "Açıklama"} optional={payment} required={!payment} maxLength={200} placeholder={payment ? "Örneğin havale, elden" : "Örneğin kurumlar beyannamesi ücreti"} value={note} onChange={(event) => setNote(event.target.value)} />
-        {error ? <Alert tone="err">{error}</Alert> : null}
-        <Button type="submit" busy={busy} className="h-12 w-full text-base">{payment ? "Ödemeyi kaydet" : "Borcu kaydet"}</Button>
-      </form>
-    </Modal>
+    <form
+      ref={form}
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const value = parseAmount(amount);
+        if (!value) {
+          setError("Tutarı rakamla yazın, örneğin 8.500");
+          return;
+        }
+        void run(() => saveEntry({ id, clientId: row.client.id, kind, date, amount: value, note: note.trim() }), () => {
+          setId(crypto.randomUUID());
+          setAmount("");
+          setNote("");
+          onDone(`${formatAmount(value)} ${payment ? "ödeme alındı" : "borç yazıldı"}`);
+        });
+      }}
+    >
+      <div className="flex rounded-lg border border-slate-300 p-0.5" role="group" aria-label="Kayıt türü">
+        {([["odeme", "Ödeme al"], ["borc", "Ek borç yaz"]] as const).map(([value, text]) => (
+          <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)} className={`min-h-9 flex-1 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#21579f] ${kind === value ? "bg-[#21579f] text-white" : "text-slate-600 hover:text-[#21579f]"}`}>{text}</button>
+        ))}
+      </div>
+      <TextField label="Tutar" required placeholder={payment && row.statement.balance > 0 ? toText(row.statement.balance) : "0,00"} suffix="TL" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+      <TextField label="Tarih" type="date" required max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+      <TextField label={payment ? "Not" : "Açıklama"} optional={payment} required={!payment} maxLength={200} placeholder={payment ? "Örneğin havale, elden" : "Örneğin kurumlar beyannamesi ücreti"} value={note} onChange={(event) => setNote(event.target.value)} />
+      {error ? <Alert tone="err">{error}</Alert> : null}
+      <Button type="submit" busy={busy} className="w-full">{payment ? "Ödemeyi kaydet" : "Borcu kaydet"}</Button>
+    </form>
   );
 }
 
@@ -496,139 +713,6 @@ function AmountInput({ label, value, onChange }: { label: string; value: string;
       onChange={(event) => onChange(event.target.value)}
       className="w-32 border-l border-slate-200 bg-white px-3 text-right text-base tabular-nums outline-none focus:ring-2 focus:ring-inset focus:ring-[#21579f] sm:text-sm"
     />
-  );
-}
-
-/** İşaretlenince yanında tutar kutusu açılan satır; metin yoksa işaretsizdir. */
-function CheckAmount({ label, name, value, onToggle, onChange }: {
-  label: string; name: string; value: string | undefined; onToggle: () => void; onChange: (value: string) => void;
-}) {
-  const on = value !== undefined;
-  return (
-    <>
-      <button type="button" role="checkbox" aria-checked={on} aria-label={`${name} ödenmedi`} onClick={onToggle} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 text-left text-sm hover:bg-[#21579f]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#21579f]">
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-[1.5px] ${on ? "border-amber-600 bg-amber-600 text-white" : "border-slate-400 bg-white"}`} aria-hidden>{on ? <FiCheck className="h-4 w-4" strokeWidth={3} /> : null}</span>
-        <span className={on ? "font-medium" : ""}>{label}</span>
-      </button>
-      {on ? <AmountInput label={`${name} ödenmeyen tutar`} value={value} onChange={onChange} /> : null}
-    </>
-  );
-}
-
-/** Takip başlamadan önceki ödenmemiş aylar ve yıllık e-Defter ücretleri. İşaretlenen borç olur, işareti kalkan silinir. */
-function PastForm({ row, today, onDone, onClose, onFail }: FormProps & { row: Row; today: string; onDone: () => void }) {
-  const { client, account } = row;
-  const current = today.slice(0, 7);
-  const lastMonth = account.startMonth > current ? current : addMonths(account.startMonth, -1);
-  const fee = account.fees[0]?.amount ?? client.fee ?? 0;
-  const [year, setYear] = useState(Number(lastMonth.slice(0, 4)));
-  const [texts, setTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(account.past).map(([month, amount]) => [month, toText(amount)])));
-  const [ledgers, setLedgers] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(account.ledgers).map(([item, amount]) => [item, toText(amount)])));
-  const { busy, error, setError, run } = useSubmit(onFail);
-
-  const months = MONTHS.map((name, index) => ({ name, month: `${year}-${String(index + 1).padStart(2, "0")}` }));
-  const open = months.filter(({ month }) => month <= lastMonth).map(({ month }) => month);
-  const all = open.length > 0 && open.every((month) => month in texts);
-  const chosen = Object.keys(texts).filter((month) => month <= lastMonth);
-  const chosenYears = Object.keys(ledgers);
-  const total = [...chosen.map((month) => texts[month]), ...Object.values(ledgers)].reduce((sum, text) => sum + (parseAmount(text) ?? 0), 0);
-  const summary = [chosen.length ? `${chosen.length} ay` : "", chosenYears.length ? `${chosenYears.length} e-Defter` : ""].filter(Boolean).join(" ve ");
-
-  function toggle(list: string[], on: boolean) {
-    setTexts((value) => {
-      const next = { ...value };
-      for (const month of list) {
-        if (!on) {
-          delete next[month];
-        } else if (!(month in next)) {
-          next[month] = toText(fee);
-        }
-      }
-      return next;
-    });
-  }
-
-  function toggleLedger() {
-    setError("");
-    setLedgers(({ [year]: current, ...rest }) => (current === undefined ? { ...rest, [year]: toText(client.ledgerFee ?? 0) } : rest));
-  }
-
-  function submit() {
-    const wrongYear = chosenYears.find((item) => !parseAmount(ledgers[item]));
-    if (wrongYear) {
-      setYear(Number(wrongYear));
-      setError(`${wrongYear} e-Defter tutarını rakamla yazın, örneğin 8.500`);
-      return;
-    }
-    const wrong = chosen.sort().find((month) => !parseAmount(texts[month]));
-    if (wrong) {
-      setYear(Number(wrong.slice(0, 4)));
-      setError(`${monthLabel(wrong)} tutarını rakamla yazın, örneğin 8.500`);
-      return;
-    }
-    const amounts = (keys: string[], from: Record<string, string>) => Object.fromEntries(keys.map((key) => [key, parseAmount(from[key]) as number]));
-    void run(() => savePast(client.id, amounts(chosen, texts), amounts(chosenYears, ledgers)), onDone);
-  }
-
-  return (
-    <Modal wide title="Eski borçlar" description={`${client.name}. Ödenmeyenleri işaretleyin, tutar farklıysa değiştirin.`} onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); submit(); }}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center">
-            <IconButton icon={FiChevronLeft} label="Önceki yıl" disabled={year <= 2015} onClick={() => setYear(year - 1)} />
-            <span className="w-14 text-center font-semibold tabular-nums">{year}</span>
-            <IconButton icon={FiChevronRight} label="Sonraki yıl" disabled={year >= Number(current.slice(0, 4))} onClick={() => setYear(year + 1)} />
-          </div>
-          {open.length ? (
-            <button type="button" onClick={() => toggle(open, !all)} className="min-h-10 rounded-lg px-3 text-sm font-medium text-[#21579f] hover:bg-[#21579f]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#21579f]/25">
-              {all ? "Bu yılın işaretlerini kaldır" : "Bu yılın hepsini işaretle"}
-            </button>
-          ) : null}
-        </div>
-        <ul className="mt-3 grid overflow-hidden rounded-lg border border-slate-300 sm:grid-cols-2">
-          {months.map(({ name, month }) => {
-            if (month > lastMonth) {
-              return (
-                <li key={month} className="-mb-px flex min-h-11 items-center justify-between gap-3 border-b border-r border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">
-                  <span>{name}</span><span className="text-xs">{month > current ? "Henüz gelmedi" : "Ücret zaten yazılı"}</span>
-                </li>
-              );
-            }
-            return (
-              <li key={month} className={`-mb-px flex items-stretch border-b border-r border-slate-200 ${month in texts ? "bg-amber-50" : ""}`}>
-                <CheckAmount
-                  label={name}
-                  name={monthLabel(month)}
-                  value={texts[month]}
-                  onToggle={() => { setError(""); toggle([month], !(month in texts)); }}
-                  onChange={(value) => { setError(""); setTexts({ ...texts, [month]: value }); }}
-                />
-              </li>
-            );
-          })}
-        </ul>
-        <div className={`mt-3 flex items-stretch overflow-hidden rounded-lg border border-slate-300 ${String(year) in ledgers ? "bg-amber-50" : ""}`}>
-          <CheckAmount
-            label={`${year} e-Defter ücreti (yılda bir)`}
-            name={`${year} e-Defter ücreti`}
-            value={ledgers[year]}
-            onToggle={toggleLedger}
-            onChange={(value) => { setError(""); setLedgers({ ...ledgers, [year]: value }); }}
-          />
-        </div>
-        <p className="mt-4 flex items-baseline justify-between gap-3 text-sm text-slate-600">
-          <span>{summary ? `Bütün yıllarda ${summary} işaretli` : "Hiçbir şey işaretli değil"}</span>
-          <span className="text-lg font-semibold tabular-nums text-[#0f2a4d]">{formatAmount(total)}</span>
-        </p>
-        <div className="mt-4 space-y-4">
-          {account.opening ? <Alert tone="warn">Bu mükellefe ayrıca {formatAmount(account.opening)} devreden borç yazılı. Aynı borcu iki kez yazmayın.</Alert> : null}
-          {error ? <Alert tone="err">{error}</Alert> : null}
-          <Button type="submit" busy={busy} className="h-12 w-full text-base">Kaydet</Button>
-        </div>
-      </form>
-    </Modal>
   );
 }
 

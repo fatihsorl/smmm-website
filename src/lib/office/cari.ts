@@ -15,9 +15,9 @@ export type Account = {
   clientId: string;
   /** Ücretin borç yazıldığı ilk ay. */
   startMonth: string;
-  /** Takip başlamadan önceki borç, kuruş. */
+  /** Açılış bakiyesi: takipten önce kalan toplam borç, kuruş. */
   opening: number;
-  /** Takip başlamadan önceki ödenmemiş aylar: ay ve kalan tutar (kuruş). */
+  /** Elle yazılan aylar (kuruş): eski borçlar ve aylık ücretten farklı olan aylar; 0 o ay ücret yok demek. */
   past: Record<string, number>;
   /** Ödenmemiş yıllık e-Defter ücretleri: yıl ve kalan tutar (kuruş). */
   ledgers: Record<string, number>;
@@ -32,7 +32,7 @@ export type CariSettings = { auto: boolean; paymentInfo: string };
 export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings };
 
 type Debtor = { name: string; fullName: string; email: string; endMonth: string | null };
-type Charge = { date: string; label: string; amount: number; month: string | null; opening: boolean };
+type Charge = { key: string; date: string; label: string; amount: number; month: string | null; opening: boolean };
 export type Line = { key: string; date: string; label: string; debit: number; credit: number; balance: number; entry: Entry | null };
 export type Statement = {
   /** Artı: mükellefin borcu, eksi: fazla ödeme. */
@@ -44,6 +44,8 @@ export type Statement = {
   /** Bu aydan önce ödenmemiş kaç aylık ücret var; yarım ödenen ay yarım sayılır. */
   lateMonths: number;
   unpaid: string[];
+  /** Tablo hücreleri: ay (2026-10), yıl (e-Defter) ya da "acilis" için yazılan ve kalan tutar. */
+  cells: Record<string, { amount: number; rest: number }>;
   lines: Line[];
 };
 
@@ -61,31 +63,32 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   const last = client.endMonth && client.endMonth < current ? client.endMonth : current;
   const entries = all.filter((entry) => entry.clientId === account.clientId);
   const charges: Array<Charge & { entry: Entry | null }> = [];
-  for (const [month, amount] of Object.entries(account.past)) {
-    // Takip başlangıcı geriye alınırsa o aylar zaten ücretten yazılır, iki kez sayılmaz.
-    if (month < account.startMonth) {
-      charges.push({ date: `${month}-01`, label: `${monthLabel(month)} ücreti`, amount, month, opening: false, entry: null });
-    }
-  }
   for (const [year, amount] of Object.entries(account.ledgers)) {
-    charges.push({ date: `${year}-01-01`, label: `${year} e-Defter ücreti`, amount, month: null, opening: false, entry: null });
+    charges.push({ key: year, date: `${year}-01-01`, label: `${year} e-Defter ücreti`, amount, month: null, opening: false, entry: null });
   }
-  if (account.opening) {
-    charges.push({ date: `${account.startMonth}-01`, label: "Önceki dönemden devir", amount: account.opening, month: null, opening: true, entry: null });
-  }
+  const months = new Set(Object.keys(account.past).filter((month) => month <= current));
   for (let month = account.startMonth; month <= last; month = addMonths(month, 1)) {
-    const amount = feeAt(account.fees, month);
+    months.add(month);
+  }
+  for (const month of months) {
+    const amount = account.past[month] ?? feeAt(account.fees, month);
     if (amount) {
-      charges.push({ date: `${month}-01`, label: `${monthLabel(month)} ücreti`, amount, month, opening: false, entry: null });
+      charges.push({ key: month, date: `${month}-01`, label: `${monthLabel(month)} ücreti`, amount, month, opening: false, entry: null });
     }
   }
   for (const entry of entries) {
     if (entry.kind === "borc") {
-      charges.push({ date: entry.date, label: entry.note || "Ek borç", amount: entry.amount, month: null, opening: false, entry });
+      charges.push({ key: entry.id, date: entry.date, label: entry.note || "Ek borç", amount: entry.amount, month: null, opening: false, entry });
     }
   }
-  // Sıralama kararlıdır: aynı günde devir, sonra aylık ücret, sonra ek borç gelir.
+  // Sıralama kararlıdır: aynı günde e-Defter, sonra aylık ücret, sonra ek borç gelir.
   charges.sort((a, b) => a.date.localeCompare(b.date));
+  if (account.opening) {
+    // Açılış bakiyesi en eski borçtur, ödeme önce ondan düşer.
+    const first = `${account.startMonth}-01`;
+    const date = charges.length && charges[0].date < first ? charges[0].date : first;
+    charges.unshift({ key: "acilis", date, label: "Açılış bakiyesi", amount: account.opening, month: null, opening: true, entry: null });
+  }
 
   const payments = entries.filter((entry) => entry.kind === "odeme");
   const paid = payments.reduce((total, entry) => total + entry.amount, 0);
@@ -95,10 +98,12 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
   let lateAmount = 0;
   let lateMonths = 0;
   const unpaid: string[] = [];
+  const cells: Statement["cells"] = {};
   for (const charge of charges) {
     const covered = Math.min(left, charge.amount);
     left -= covered;
     const rest = charge.amount - covered;
+    cells[charge.key] = { amount: charge.amount, rest };
     if (!rest || charge.date.slice(0, 7) >= current && !charge.opening) {
       continue;
     }
@@ -106,8 +111,7 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
     unpaid.push(charge.month ? monthLabel(charge.month) : charge.label);
     if (charge.month) {
       // Eski ayda yalnızca kalan tutar yazılmış olabilir; o da yarım ay sayılsın.
-      const full = charge.month < account.startMonth ? feeAt(account.fees, account.startMonth) : 0;
-      lateMonths += rest / Math.max(charge.amount, full);
+      lateMonths += rest / Math.max(charge.amount, feeAt(account.fees, charge.month));
     } else if (charge.opening) {
       const fee = feeAt(account.fees, account.startMonth);
       lateMonths += fee ? rest / fee : 0;
@@ -116,12 +120,12 @@ export function statementOf(client: Debtor, account: Account, all: Entry[], toda
 
   let balance = 0;
   const lines = [
-    ...charges.map((charge) => ({ key: charge.entry?.id ?? `${charge.label}|${charge.date}`, date: charge.date, label: charge.label, debit: charge.amount, credit: 0, entry: charge.entry })),
+    ...charges.map((charge) => ({ key: charge.key, date: charge.date, label: charge.label, debit: charge.amount, credit: 0, entry: charge.entry })),
     ...payments.map((entry) => ({ key: entry.id, date: entry.date, label: entry.note || "Ödeme", debit: 0, credit: entry.amount, entry })),
   ]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((line) => ({ ...line, balance: (balance += line.debit - line.credit) }));
-  return { balance, charged, paid, lateAmount, lateMonths, unpaid, lines };
+  return { balance, charged, paid, lateAmount, lateMonths, unpaid, cells, lines };
 }
 
 export const isEmail = (value: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);

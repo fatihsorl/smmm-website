@@ -33,10 +33,9 @@ export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
 export const loadCari = () => call<CariData>("/cari");
 export const startAccounts = (clientIds: string[], startMonth: string) => call("/cari", "POST", { clientIds, startMonth });
-export const saveAccount = (account: { clientId: string; startMonth: string; opening: number; fee: number; feeFrom: string; remind: boolean }) =>
+export const saveAccount = (account: { clientId: string; startMonth: string; opening: number; fee: number; feeFrom: string; remind: boolean; ledgerFee: number | null }) =>
   call("/cari", "PUT", account);
-export const savePast = (clientId: string, months: Record<string, number>, ledgers: Record<string, number>) =>
-  call("/cari/past", "PUT", { clientId, months, ledgers });
+export const saveCell = (clientId: string, key: string, amount: number | null) => call("/cari/cell", "PUT", { clientId, key, amount });
 export const saveLedgerFees = (fees: Record<string, number | null>) => call("/clients/ledger", "PUT", { fees });
 export const saveEntry = (entry: Entry) => call("/cari/entries", "POST", entry);
 export const deleteEntry = (id: string) => call(`/cari/entries?id=${id}`, "DELETE");
