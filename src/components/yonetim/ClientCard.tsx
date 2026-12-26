@@ -270,7 +270,7 @@ const ACCESS: Array<{ title: string; url: string; link: string; fields: Array<[k
     title: "SGK e-Bildirge",
     url: "https://ebildirge.sgk.gov.tr/EBildirgeV2",
     link: "e-Bildirge’yi aç",
-    fields: [["sgkUser", "Kullanıcı adı", false], ["sgkSystem", "Sistem şifresi", true], ["sgkWorkplace", "İşyeri şifresi", true]],
+    fields: [["sgkUser", "Kullanıcı adı", false], ["sgkCode", "İşyeri kodu", false], ["sgkSystem", "Sistem şifresi", true], ["sgkWorkplace", "İşyeri şifresi", true]],
   },
 ];
 

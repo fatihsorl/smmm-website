@@ -165,8 +165,8 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         warnings.push(`${KIND_LABELS[kind]} işaretli ama bu ay açılmıyor`);
       }
     }
-    // Hücrede kullanıcı adından sonra yazan işyeri kodu kullanılmıyor.
-    const [sgkUser = ""] = get("KULLANICIADI").split(" ");
+    // Hücrede kullanıcı adından sonra e-Bildirge girişindeki ikinci kutunun kodu yazar ("… 2" ya da "…-2").
+    const [sgkUser = "", sgkCode = ""] = get("KULLANICIADI").split(/[\s-]+/);
     clients.push({
       client: {
         type,
@@ -190,6 +190,7 @@ export async function readWorkbook(file: ArrayBuffer, currentMonth: string) {
         gibUser: get("KULLKODU"),
         gibPassword: get("ŞİFRE"),
         sgkUser,
+        sgkCode,
         sgkSystem: get("SİSTEMŞİFRE"),
         sgkWorkplace: get("İŞYERİŞİFRE"),
       },

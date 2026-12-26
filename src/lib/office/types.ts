@@ -22,6 +22,7 @@ export type Secrets = {
   gibUser: string;
   gibPassword: string;
   sgkUser: string;
+  sgkCode: string;
   sgkSystem: string;
   sgkWorkplace: string;
 };
@@ -30,7 +31,7 @@ export type Secrets = {
 export type VaultSection = { title: string; rows: Array<{ label: string; value: string }> };
 
 export const EMPTY_SECRETS: Secrets = {
-  gibUser: "", gibPassword: "", sgkUser: "", sgkSystem: "", sgkWorkplace: "",
+  gibUser: "", gibPassword: "", sgkUser: "", sgkCode: "", sgkSystem: "", sgkWorkplace: "",
 };
 
 /** Beyannamesi takip edilmeyen ama makbuz kesilen kişi. */
