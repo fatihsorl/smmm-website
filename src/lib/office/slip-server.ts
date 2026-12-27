@@ -63,18 +63,12 @@ export async function sendSlips(office: Office, clientId: string, mail: SlipMail
   }
   try {
     const { settings } = await loadCari(office);
-    const { rejected } = await transporter.sendMail({
+    await transporter.sendMail({
       ...envelope(office),
       to: client.email,
-      // Mail Outlook'tan çıkmadığı için gönderilenlerin bir kopyası ofiste de dursun.
-      bcc: office.email,
       ...composeMail(mail, settings, false),
       attachments: [...files.values()].map(({ name, content }) => ({ filename: name, content, contentType: "application/pdf" })),
     });
-    // Mükellefin adresi reddedilip yalnızca ofisin kopyası kabul edilirse gönderim başarılı görünür.
-    if (rejected?.some((item: string | { address: string }) => (typeof item === "string" ? item : item.address) === client.email)) {
-      throw Object.assign(new Error("alıcı reddedildi"), { code: "EENVELOPE" });
-    }
   } catch (error) {
     const code = (error as { code?: string }).code ?? "bilinmeyen";
     console.error("[tahakkuk] e-posta gönderilemedi:", code);
