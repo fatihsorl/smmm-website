@@ -287,6 +287,21 @@ export function obligationsOf(
   return result;
 }
 
+/** Takip başından verilen aya kadar onaylanmamış bütün beyannameler. */
+export function waitingOf<T extends Taxpayer & { id: string }>(clients: T[], lastMonth: string, marks: Marks, official: Record<string, string>) {
+  const waiting: Array<{ client: T; month: string; item: Obligation }> = [];
+  for (const client of clients) {
+    for (let month = client.duties[0].from; month <= lastMonth; month = addMonths(month, 1)) {
+      for (const item of obligationsOf(client, month, marks, official)) {
+        if (item.state === "bekliyor") {
+          waiting.push({ client, month, item });
+        }
+      }
+    }
+  }
+  return waiting;
+}
+
 /** Beyannamenin verilen aydan sonra ilk açılacağı ay. */
 export function nextOpening(taxpayers: Taxpayer[], kind: Kind, month: string) {
   for (let offset = 1; offset <= 12; offset += 1) {

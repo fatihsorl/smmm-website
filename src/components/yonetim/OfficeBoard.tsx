@@ -8,7 +8,7 @@ import { Alert, Button, Card, EmptyState, IconButton, PageHeader } from "@/compo
 import { daysBetween, daysLeft, inMonth, joinDates, longDate, matches, planMonths, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import {
   addMonths, dutiesAt, expectedKeys, isOpen, KIND_LABELS, KINDS, monthLabel, MONTHS, nextOpening,
-  obligationsOf, splitMonth, type Kind, type Obligation,
+  obligationsOf, splitMonth, waitingOf, type Kind, type Obligation,
 } from "@/lib/office/rules";
 import { useCentered } from "@/components/yonetim/use-centered";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
@@ -202,18 +202,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
   const { today } = data;
 
   const { late, upcoming } = useMemo(() => {
-    const waiting = data.clients.flatMap((client) => {
-      const items: Array<{ client: OfficeClient; month: string; item: Obligation }> = [];
-      const current = today.slice(0, 7);
-      for (let value = client.duties[0].from; value <= current; value = addMonths(value, 1)) {
-        for (const item of obligationsOf(client, value, data.marks, data.official)) {
-          if (item.state === "bekliyor") {
-            items.push({ client, month: value, item });
-          }
-        }
-      }
-      return items;
-    });
+    const waiting = waitingOf(data.clients, today.slice(0, 7), data.marks, data.official);
     const future = waiting.filter(({ item }) => item.deadline >= today);
     const nearest = future.map(({ item }) => item.deadline).sort()[0];
     return {
