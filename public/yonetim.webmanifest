@@ -1,7 +1,7 @@
 {
   "id": "/giris",
-  "name": "Soral Yönetim Paneli",
-  "short_name": "Soral Panel",
+  "name": "Soral Danışmanlık Yönetim Paneli",
+  "short_name": "Soral Yönetim",
   "lang": "tr",
   "start_url": "/giris",
   "scope": "/giris",
@@ -9,8 +9,8 @@
   "background_color": "#0f2a4d",
   "theme_color": "#0f2a4d",
   "icons": [
-    { "src": "/favicon/yonetim-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/favicon/yonetim-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/favicon/yonetim-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/panel/simge-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/panel/simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/panel/simge-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -12,6 +12,7 @@ import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp from "@/components/yonetim/OfficeApp";
 import OfficeList from "@/components/yonetim/OfficeList";
 import { loadSession, login, logout, SessionExpired } from "@/components/yonetim/store";
+import { OFFICE_LOGO } from "@/lib/panel-icons";
 import type { SessionInfo } from "@/lib/office/types";
 
 const SUBTITLE = "Yönetim paneli";
@@ -59,7 +60,7 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
         className="w-full max-w-sm space-y-5 py-12"
       >
         <Link href="/" className="inline-block">
-          <Image src="/logo.png" alt="Soral Panel ana sayfa" width={56} height={56} className="h-14 w-14" priority />
+          <Image src={OFFICE_LOGO} alt="Soral Danışmanlık yönetim paneli ana sayfa" width={72} height={72} unoptimized className="-ml-1 h-[72px] w-[72px]" priority />
         </Link>
         <h1 className="pb-2 text-4xl font-bold tracking-tight">Panele girin</h1>
       <TextField
@@ -203,6 +204,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
       {started ? (
         <div key={office?.id} hidden={!authenticated}>
           <PanelShell
+            logo={OFFICE_LOGO}
             subtitle={office && !office.admin ? office.name : SUBTITLE}
             items={items}
             active={page}

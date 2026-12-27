@@ -9,11 +9,11 @@ import { Alert, Button, Spinner } from "@/components/panel/ui";
 /** Dar menüde yazılar yalnızca menü açılınca görünür. */
 const RAIL_TEXT = "whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 group-has-[:focus-visible]/rail:opacity-100";
 
-function BrandMark({ subtitle, light = false, rail = false }: { subtitle: string; light?: boolean; rail?: boolean }) {
+function BrandMark({ logo = "/logo.png", subtitle, light = false, rail = false }: { logo?: string; subtitle: string; light?: boolean; rail?: boolean }) {
   return (
     <div className="flex items-center gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" className="h-10 w-auto shrink-0" />
+      <img src={logo} alt="" className="h-10 w-auto shrink-0 bg-white" />
       <div className={rail ? RAIL_TEXT : undefined}>
         <p className={`text-sm font-semibold tracking-wide ${light ? "text-white" : "text-[#21579f]"}`}>
           Soral Danışmanlık
@@ -111,6 +111,7 @@ export function LoginScreen({
 }
 
 export function PanelShell<Key extends string>({
+  logo,
   subtitle,
   items,
   active,
@@ -120,6 +121,8 @@ export function PanelShell<Key extends string>({
   onLogout,
   children,
 }: {
+  /** Verilmezse sitenin logosu. */
+  logo?: string;
   subtitle: string;
   items: Array<{ key: Key; label: string; icon: IconType }>;
   active: Key;
@@ -142,7 +145,7 @@ export function PanelShell<Key extends string>({
         }`}
       >
         <div className={rail ? "px-4 py-4" : "px-6 py-6"}>
-          <BrandMark subtitle={subtitle} light rail={rail} />
+          <BrandMark logo={logo} subtitle={subtitle} light rail={rail} />
         </div>
         <nav className={`flex-1 ${rail ? "min-h-0 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "space-y-1 px-4"}`}>
           {items.map((item) => (
@@ -184,7 +187,7 @@ export function PanelShell<Key extends string>({
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur lg:hidden print:hidden">
           <div className="flex w-full items-center justify-between gap-3 px-4 py-3">
-            <BrandMark subtitle={subtitle} />
+            <BrandMark logo={logo} subtitle={subtitle} />
             <button
               type="button"
               onClick={onLogout}

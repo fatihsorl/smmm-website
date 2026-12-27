@@ -8,7 +8,7 @@ const DESCRIPTION = "Beyanname takibi, cari hesap, ücret hatırlatma ve e-SMM t
 
 /** Panelin satış sayfası; yonetim.soraldanismanlik.com açılınca bu gelir (src/middleware.ts). */
 export const metadata: Metadata = {
-  title: "Mali Müşavirler İçin Ofis Takip Programı | Soral Panel",
+  title: "Mali Müşavirler İçin Ofis Takip Programı | Soral Danışmanlık",
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {

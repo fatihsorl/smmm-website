@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import PanelMotion from "@/components/panel/PanelMotion";
-import { panelIcons } from "@/lib/panel-icons";
+import { officeIcons } from "@/lib/panel-icons";
 import "../globals.css";
 
 const inter = Inter({
@@ -11,10 +11,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Yönetim Paneli | Soral Danışmanlık",
-  icons: { ...(panelIcons as object), apple: [{ url: "/favicon/yonetim-180.png", sizes: "180x180", type: "image/png" }] },
+  icons: officeIcons,
   // Telefonun ana ekranına uygulama gibi eklenebilsin.
   manifest: "/yonetim.webmanifest",
-  appleWebApp: { capable: true, title: "Soral Panel", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Soral Yönetim", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 

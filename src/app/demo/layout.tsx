@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import PanelMotion from "@/components/panel/PanelMotion";
-import { panelIcons } from "@/lib/panel-icons";
+import { officeIcons } from "@/lib/panel-icons";
 import "../globals.css";
 
 const inter = Inter({
@@ -11,7 +11,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Demo | Soral Danışmanlık Muhasebe Paneli",
-  icons: panelIcons,
+  icons: officeIcons,
   robots: { index: false, follow: true },
 };
 
