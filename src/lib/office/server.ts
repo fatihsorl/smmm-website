@@ -126,7 +126,7 @@ export async function endOwnerSession(response: NextResponse) {
   }
 }
 
-/** Yalnızca /yonetim oturumunda çalışır; /masraf oturumu yetmez. */
+/** Yalnızca panel oturumunda çalışır; /masraf oturumu yetmez. */
 export async function withOwner(request: Request, handler: (office: Office) => Promise<Response>) {
   if (!isAllowedOrigin(request)) {
     return fail("Geçersiz istek.", 403);

@@ -27,7 +27,7 @@ export default function PanelSiteLayout({ children }: { children: React.ReactNod
                 <span className="block text-sm font-normal text-white/75">Muhasebe paneli</span>
               </p>
             </div>
-            <Link href="/yonetim" prefetch={false} className="shrink-0 rounded-md border border-white/40 px-4 py-2.5 font-bold transition-colors hover:bg-white/10">
+            <Link href="/giris" prefetch={false} className="shrink-0 rounded-md border border-white/40 px-4 py-2.5 font-bold transition-colors hover:bg-white/10">
               Giriş yapın
             </Link>
           </div>

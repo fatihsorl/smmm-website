@@ -144,7 +144,7 @@ function OfficeFormDialog({ office, onClose, onFail, onLogin, onSaved }: {
 }
 
 function LoginDialog({ login, name, onClose, onNotice }: { login: NewLogin; name: string; onClose: () => void; onNotice: (message: string) => void }) {
-  const text = `Adres: ${window.location.origin}/yonetim\nKullanıcı adı: ${login.username}\nŞifre: ${login.password}`;
+  const text = `Adres: ${window.location.origin}/giris\nKullanıcı adı: ${login.username}\nŞifre: ${login.password}`;
   return (
     <Modal title="Giriş bilgileri" description={name} onClose={onClose}>
       <pre className="select-text whitespace-pre-wrap break-words rounded-xl bg-slate-100 p-4 font-sans text-base leading-relaxed">{text}</pre>

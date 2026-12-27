@@ -1,7 +1,6 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { locales, defaultLocale } from "./i18n/config";
-import { PANEL_URL, SITE_URL } from "./lib/site";
 
 const intlMiddleware = createMiddleware({
   locales,
@@ -9,34 +8,36 @@ const intlMiddleware = createMiddleware({
   localePrefix: "always",
 });
 
-/** Panelin sayfaları; yönetim, Türkçe harfle yazılırsa da açılsın. */
-const PANEL_PAGE = /^\/(yonetim|yönetim|y%C3%B6netim|demo|muhasebe-paneli)\/?$/i;
+const PANEL_PAGE = /^\/(?:giris|demo|muhasebe-paneli)\/?$/;
+/** Panelin eski adresi; panel sitesinde girişe gider, ofisin sitesinde yoktur. */
+const OLD_PANEL_PAGE = /^\/(?:yonetim|yönetim|y%C3%B6netim)\/?$/i;
 
 /**
- * yonetim.soraldanismanlik.com panelin kendi sitesidir: satış sayfası, demo ve giriş.
- * www.soraldanismanlik.com ofisin web sitesidir. Biri diğerinin sayfasında istenirse asıl adresine gider.
+ * İki ayrı site: yonetim.soraldanismanlik.com panelin (satış sayfası, demo, giriş),
+ * www.soraldanismanlik.com ofisin sitesidir. Birinin sayfaları diğerinde açılmaz.
  * Önizleme ve yerel adreslerde hepsi tek adreste açılır.
  */
 export default function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const host = request.headers.get("host") ?? "";
-  const onPanelSite = host.startsWith("yonetim.");
   const path = pathname.replace(/^\/(?:tr|en|es)(?=\/|$)/, "") || "/";
-  const name = PANEL_PAGE.exec(path)?.[1].toLowerCase().replace(/ö|%c3%b6/, "o");
+  const go = (to: string) => NextResponse.redirect(new URL(to, request.url));
 
-  if (onPanelSite && pathname === "/") {
-    return NextResponse.rewrite(new URL("/muhasebe-paneli", request.url));
-  }
-  if (name) {
-    // Satış sayfası panel sitesinin ana sayfasıdır.
-    const target = name === "muhasebe-paneli" && (onPanelSite || isOfficeSite(host)) ? "/" : `/${name}`;
-    if (isOfficeSite(host)) {
-      return NextResponse.redirect(new URL(target + search, PANEL_URL));
+  if (host.startsWith("yonetim.")) {
+    if (pathname === "/") {
+      return NextResponse.rewrite(new URL("/muhasebe-paneli", request.url));
     }
-    return pathname === target ? NextResponse.next() : NextResponse.redirect(new URL(target + search, request.url));
+    if (pathname === "/giris" || pathname === "/demo") {
+      return NextResponse.next();
+    }
+    return go(OLD_PANEL_PAGE.test(path) ? "/giris" : "/");
   }
-  if (onPanelSite) {
-    return NextResponse.redirect(path === "/" ? new URL("/", request.url) : new URL(pathname + search, SITE_URL));
+  if (PANEL_PAGE.test(path) || OLD_PANEL_PAGE.test(path)) {
+    const officeSite = host === "soraldanismanlik.com" || host === "www.soraldanismanlik.com";
+    // Bu adreste sayfa yok: sitenin kendi "bulunamadı" sayfası açılır.
+    return officeSite || !PANEL_PAGE.test(pathname)
+      ? NextResponse.rewrite(new URL("/tr/bulunamadi", request.url))
+      : NextResponse.next();
   }
   // Avukat paneli çevrilmiyor; /tr/masraf da aynı sayfayı açar.
   if (/^\/masraf\/?$/.test(path)) {
@@ -46,10 +47,6 @@ export default function middleware(request: NextRequest) {
   return intlMiddleware(request);
 }
 
-function isOfficeSite(host: string) {
-  return host === "soraldanismanlik.com" || host === "www.soraldanismanlik.com";
-}
-
 export const config = {
-  matcher: ["/", "/(tr|en|es)/:path*", "/y%C3%B6netim", "/yönetim", "/yonetim", "/demo", "/muhasebe-paneli", "/masraf"],
+  matcher: ["/", "/(tr|en|es)/:path*", "/y%C3%B6netim", "/yönetim", "/yonetim", "/giris", "/demo", "/muhasebe-paneli", "/masraf"],
 };

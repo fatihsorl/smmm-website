@@ -1,10 +1,10 @@
 {
-  "id": "/yonetim",
+  "id": "/giris",
   "name": "Soral Yönetim Paneli",
   "short_name": "Soral Panel",
   "lang": "tr",
-  "start_url": "/yonetim",
-  "scope": "/yonetim",
+  "start_url": "/giris",
+  "scope": "/giris",
   "display": "standalone",
   "background_color": "#0f2a4d",
   "theme_color": "#0f2a4d",

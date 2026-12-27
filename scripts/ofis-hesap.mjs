@@ -113,5 +113,5 @@ const [user] = await sql`
   on conflict (username) do update set password_hash = excluded.password_hash
   returning id`;
 await sql`delete from office_sessions where user_id = ${user.id}`;
-writeFileSync(file, `Adres: https://soraldanismanlik.com/yonetim\r\nKullanıcı adı: ${FIRST_USERNAME}\r\nŞifre: ${password}\r\n`);
+writeFileSync(file, `Adres: https://yonetim.soraldanismanlik.com/giris\r\nKullanıcı adı: ${FIRST_USERNAME}\r\nŞifre: ${password}\r\n`);
 console.log("Hesap hazır.");
