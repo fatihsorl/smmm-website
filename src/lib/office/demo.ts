@@ -88,7 +88,7 @@ function createState(): State {
       settings: {
         ...DEFAULT_MAIL,
         signature: "ÖRNEK MÜŞAVİRLİK\nSerbest Muhasebeci Mali Müşavir\n\nTel: 0500 000 00 00\nE-posta: ofis@example.com",
-        auto: false, payment: true, paymentInfo: "Örnek Banka, Örnek Müşavirlik\nTR00 0000 0000 0000 0000 0000 00",
+        logo: false, auto: false, payment: true, paymentInfo: "Örnek Banka, Örnek Müşavirlik\nTR00 0000 0000 0000 0000 0000 00",
       },
       mailReady: true,
       sender: "ofis@example.com",
@@ -151,7 +151,7 @@ export async function demoRequest(path: string, method: string, input: unknown):
 
   switch (`${method} ${url.pathname}`) {
     case "GET /session":
-      return { authenticated: true };
+      return { office: { id: "demo", name: "Örnek Müşavirlik", admin: false } };
     case "GET /":
       return structuredClone(office);
     case "GET /cari":
@@ -246,7 +246,7 @@ export async function demoRequest(path: string, method: string, input: unknown):
       cari.entries = cari.entries.filter((item) => item.id !== id);
       break;
     case "PUT /cari/settings":
-      cari.settings = body as unknown as CariSettings;
+      cari.settings = { ...(body as unknown as CariSettings), logo: false };
       break;
     case "PUT /cari/remind":
       if (account) {

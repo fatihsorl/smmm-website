@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
-import { withOwner } from "@/lib/office/server";
+import { cleanText, fail, isUuid } from "@/lib/masraf/server";
+import { officeDb, query, withOwner } from "@/lib/office/server";
 import { isoDay } from "@/lib/tax-calendar";
 
 const isDay = (value: unknown): value is string =>
@@ -9,7 +9,7 @@ const isDay = (value: unknown): value is string =>
 
 /** Ödeme ya da ek borç yazar; aynı istek iki kez gelirse kayıt tekrarlanmaz. */
 export async function POST(request: Request) {
-  return withOwner(request, async () => {
+  return withOwner(request, async (office) => {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const { id, clientId, kind, date, amount, target = "" } = body ?? {};
     if (!isUuid(id) || !isUuid(clientId) || !["odeme", "borc"].includes(String(kind))) {
@@ -24,8 +24,8 @@ export async function POST(request: Request) {
     if (typeof target !== "string" || !(target === "" || (kind === "odeme" && /^20\d\d$/.test(target)))) {
       return fail("Ödemenin ne için olduğu anlaşılamadı.", 400);
     }
-    const sql = db();
-    const [account] = await sql`select 1 from office_accounts where client_id = ${clientId}`;
+    const sql = await officeDb();
+    const [account] = await sql`select 1 from office_accounts where client_id = ${clientId} and client_id in (select id from office_clients where office_id = ${office.id})`;
     if (!account) {
       return fail("Önce bu mükellefin takibini başlatın.", 404);
     }
@@ -38,12 +38,13 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  return withOwner(request, async () => {
+  return withOwner(request, async (office) => {
     const id = new URL(request.url).searchParams.get("id");
     if (!isUuid(id)) {
       return fail("Kayıt bulunamadı.", 400);
     }
-    await db()`delete from office_entries where id = ${id}`;
+    await query`delete from office_entries where id = ${id}
+      and client_id in (select id from office_clients where office_id = ${office.id})`;
     return NextResponse.json({ ok: true });
   });
 }

@@ -8,12 +8,12 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("tr-TR", { timeZon
 
 /** Bir ayın listesini yedek olarak Excel dosyasına yazar. */
 export async function GET(request: Request) {
-  return withOwner(request, async () => {
+  return withOwner(request, async (office) => {
     const month = new URL(request.url).searchParams.get("month");
     if (!isMonth(month)) {
       return fail("Ay geçersiz.", 400);
     }
-    const data = await loadOfficeData();
+    const data = await loadOfficeData(office.id);
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet(monthLabel(month), { views: [{ state: "frozen", xSplit: 1, ySplit: 2 }] });
     sheet.addRow([`${monthLabel(month)} beyannameleri`]).font = { bold: true, size: 14 };

@@ -1,6 +1,6 @@
-import { db } from "@/lib/masraf/server";
 import { markKey, officialDates, unknownKeys, type Marks } from "@/lib/office/rules";
 import { defaultBook, readInvoiceType, receiptKey, type OfficeClient, type OfficeData, type Person, type Receipts } from "@/lib/office/types";
+import { officeDb } from "@/lib/office/server";
 import { fetchTaxCalendar, isoDay } from "@/lib/tax-calendar";
 
 async function readCalendar(year: number) {
@@ -16,14 +16,16 @@ async function readCalendar(year: number) {
 }
 
 /** Mükellefler, işaretler ve GİB tarihleri; şifreler hiç okunmaz. */
-export async function loadOfficeData(): Promise<OfficeData> {
-  const sql = db();
+export async function loadOfficeData(officeId: string): Promise<OfficeData> {
+  const sql = await officeDb();
+  const clientIds = sql`select id from office_clients where office_id = ${officeId}`;
   const today = isoDay(new Date());
   const [clients, rows, people, receiptRows, calendar] = await Promise.all([
-    sql`select id, data from office_clients`,
-    sql`select client_id, month, kind, status, at from office_marks`,
-    sql`select id, data from office_people`,
-    sql`select owner_id, month, amount from office_receipts`,
+    sql`select id, data from office_clients where office_id = ${officeId}`,
+    sql`select client_id, month, kind, status, at from office_marks where client_id in (${clientIds})`,
+    sql`select id, data from office_people where office_id = ${officeId}`,
+    sql`select owner_id, month, amount from office_receipts
+      where owner_id in (${clientIds} union all select id from office_people where office_id = ${officeId})`,
     readCalendar(Number(today.slice(0, 4))),
   ]);
   const marks: Marks = {};

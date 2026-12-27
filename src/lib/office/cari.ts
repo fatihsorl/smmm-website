@@ -36,6 +36,8 @@ export type CariSettings = { auto: boolean; paymentInfo: string;
   /** Ödeme bilgisi maillere eklensin mi? */
   payment: boolean;
   subject: string; body: string; signature: string;
+  /** İmzada Soral Danışmanlık logosu; yalnızca kendi ofisimizde. Kaydedilmez. */
+  logo: boolean;
 };
 export type CariData = { accounts: Account[]; entries: Entry[]; reminders: Reminder[]; settings: CariSettings;
   /** Sitenin e-posta hesabı tanımlı mı? Değilse hiçbir mail gitmez. */
@@ -322,7 +324,7 @@ export function composeMail({ subject, body }: MailText, settings: CariSettings,
       signature && [
         `<p style="margin:0 0 20px">${CLOSING}</p>`,
         '<table role="presentation" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="background:#ffffff"><tr>',
-        `<td style="padding:4px 20px 4px 4px;vertical-align:middle"><img src="${LOGO}" width="80" height="80" alt="Soral Danışmanlık" style="display:block;border:0"></td>`,
+        settings.logo && `<td style="padding:4px 20px 4px 4px;vertical-align:middle"><img src="${LOGO}" width="80" height="80" alt="Soral Danışmanlık" style="display:block;border:0"></td>`,
         '<td style="border-left:2px solid #112955;padding:0 8px 0 16px;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#112955">',
         ...signatureLines(signature).map((line, index) => {
           const style = `${index ? "" : "font-size:17px;font-weight:bold;"}${line.gap ? "padding-top:8px;" : ""}`;
@@ -330,7 +332,7 @@ export function composeMail({ subject, body }: MailText, settings: CariSettings,
           return `<div${style ? ` style="${style}"` : ""}>${text}</div>`;
         }),
         "</td></tr></table>",
-      ].join(""),
+      ].filter(Boolean).join(""),
       "</div>",
     ].filter(Boolean).join(""),
   };

@@ -77,7 +77,7 @@ assert.equal(due([], "a@example.test, b@example.test"), false);
 assert.equal(due([], client.email, false), false);
 const one = run([entry("odeme", "2026-12-05", 100_001)]);
 assert.equal(isDue(client, account, one, [], "2026-12-26"), false, "iki aydan azsa gitmez");
-const settings = { ...DEFAULT_MAIL, auto: false, paymentInfo: "TR00 ÖRNEK", payment: true };
+const settings = { ...DEFAULT_MAIL, auto: false, paymentInfo: "TR00 ÖRNEK", payment: true, logo: true };
 assert.match(reminderMail(client, run(), settings).body, /^Sayın Deneme Ltd\. Şti\.,[^]*- Eylül 2026: 1\.000,00 TL\n[^]*Geciken toplam tutar: 3\.000,00 TL/);
 assert.match(reminderMail(client, run([], { opening: 5_000 }), settings).body, /- Önceki dönemden kalan borç: 50,00 TL\n- Eylül 2026/);
 s = run([entry("odeme", "2026-12-05", 150_000)], { opening: 5_000, ledgers: { "2026": 300_000 } });

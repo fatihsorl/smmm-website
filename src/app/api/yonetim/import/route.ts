@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { db, fail } from "@/lib/masraf/server";
+import { fail } from "@/lib/masraf/server";
 import { ImportError, readWorkbook } from "@/lib/office/import";
 import { KIND_LABELS } from "@/lib/office/rules";
-import { sealSecrets, withOwner } from "@/lib/office/server";
+import { sealSecrets, officeDb, withOwner } from "@/lib/office/server";
 import type { ImportPreview } from "@/lib/office/types";
 import { isoDay } from "@/lib/tax-calendar";
 
@@ -13,7 +13,7 @@ const fold = (value: string) => value.toLocaleUpperCase("tr").replace(/\s+/g, ""
 
 /** Önce ön izleme döner; "commit" gelirse yalnızca panelde olmayan mükellefleri ekler. */
 export async function POST(request: Request) {
-  return withOwner(request, async () => {
+  return withOwner(request, async (office) => {
     const form = await request.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof File)) {
@@ -29,8 +29,8 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const sql = db();
-    const saved = await sql`select data->>'name' as name, data->>'taxNo' as tax_no from office_clients`;
+    const sql = await officeDb();
+    const saved = await sql`select data->>'name' as name, data->>'taxNo' as tax_no from office_clients where office_id = ${office.id}`;
     const names = new Set(saved.map((row) => fold(row.name)));
     const taxNos = new Set(saved.map((row) => row.tax_no).filter(Boolean));
     const seen = new Set<string>();
@@ -49,8 +49,8 @@ export async function POST(request: Request) {
         fresh.flatMap(({ client, secrets, approved }) => {
           const id = randomUUID();
           return [
-            sql`insert into office_clients (id, data, secrets)
-                values (${id}, ${JSON.stringify(client)}::jsonb, ${sealSecrets(id, secrets)})`,
+            sql`insert into office_clients (id, office_id, data, secrets)
+                values (${id}, ${office.id}, ${JSON.stringify(client)}::jsonb, ${sealSecrets(id, secrets)})`,
             ...approved.map(
               (kind) => sql`insert into office_marks (client_id, month, kind, status)
                             values (${id}, ${book.month}, ${kind}, 'onay')`,

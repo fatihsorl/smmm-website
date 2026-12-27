@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { db, fail } from "@/lib/masraf/server";
+import { fail } from "@/lib/masraf/server";
 import { ImportError, readReceiptSheet, type ReceiptRow } from "@/lib/office/import";
 import { monthLabel } from "@/lib/office/rules";
-import { withOwner } from "@/lib/office/server";
+import { officeDb, withOwner } from "@/lib/office/server";
 
 export const maxDuration = 60;
 
@@ -12,7 +12,7 @@ const fold = (value: string) => value.toLocaleUpperCase("tr").replace(/[\s.]+/g,
 
 /** Excel'in SMM sayfasındaki makbuzları ekler. Panelde yazılı bir tutarın üstüne yazmaz. */
 export async function POST(request: Request) {
-  return withOwner(request, async () => {
+  return withOwner(request, async (office) => {
     const file = (await request.formData().catch(() => null))?.get("file");
     if (!(file instanceof File)) {
       return fail("Excel dosyasını seçin.", 400);
@@ -26,11 +26,12 @@ export async function POST(request: Request) {
       }
       throw error;
     }
-    const sql = db();
+    const sql = await officeDb();
     const [known, saved] = await Promise.all([
-      sql`select id, data->>'name' as name, data->>'taxNo' as tax_no, data->>'tckn' as tckn from office_clients
-          union all select id, data->>'name', data->>'taxNo', data->>'tckn' from office_people`,
-      sql`select owner_id, month, amount from office_receipts`,
+      sql`select id, data->>'name' as name, data->>'taxNo' as tax_no, data->>'tckn' as tckn from office_clients where office_id = ${office.id}
+          union all select id, data->>'name', data->>'taxNo', data->>'tckn' from office_people where office_id = ${office.id}`,
+      sql`select owner_id, month, amount from office_receipts where owner_id in (
+        select id from office_clients where office_id = ${office.id} union all select id from office_people where office_id = ${office.id})`,
     ]);
     const amounts = new Map(saved.map((row) => [`${row.owner_id}|${row.month}`, Number(row.amount)]));
     const owners = known as Known[];
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     }
     if (people.length || receipts.length) {
       await sql.transaction([
-        ...people.map((item) => sql`insert into office_people (id, data) values (${item.id}, ${item.data}::jsonb)`),
+        ...people.map((item) => sql`insert into office_people (id, office_id, data) values (${item.id}, ${office.id}, ${item.data}::jsonb)`),
         ...receipts.map((item) => sql`insert into office_receipts (owner_id, month, amount)
           values (${item.owner}, ${item.month}, ${item.amount}) on conflict do nothing`),
       ]);

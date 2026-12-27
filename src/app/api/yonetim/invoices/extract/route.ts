@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { withOwner } from "@/lib/office/server";
+import { query, withOwner, type Office } from "@/lib/office/server";
 import { extractInvoiceBatch, type UploadedInvoice } from "@/lib/invoice-extract";
+import { isoDay } from "@/lib/tax-calendar";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,9 +30,22 @@ function mimeFromName(filename: string, fallback: string) {
   return fallback;
 }
 
-export const POST = (request: Request) => withOwner(request, () => handle(request));
+export const POST = (request: Request) => withOwner(request, (office) => handle(request, office));
 
-async function handle(request: Request) {
+/** Fiş okuma ücretli olduğu için ofisin aylık sınırından düşer; sınır aşılacaksa hiç okunmaz. */
+async function takeFiles({ id, receiptLimit }: Office, count: number) {
+  const month = isoDay(new Date()).slice(0, 7);
+  const limit = receiptLimit ?? 2_000_000_000;
+  const rows = await query`
+    insert into office_usage (office_id, month, files)
+    select ${id}::uuid, ${month}, ${count}::int where ${count}::int <= ${limit}::int
+    on conflict (office_id, month) do update set files = office_usage.files + excluded.files
+      where office_usage.files + excluded.files <= ${limit}::int
+    returning 1`;
+  return rows.length > 0;
+}
+
+async function handle(request: Request, office: Office) {
   const formData = await request.formData();
   const files = formData.getAll("files");
   if (files.length === 0) {
@@ -72,6 +86,13 @@ async function handle(request: Request) {
 
   if (uploaded.length === 0) {
     return NextResponse.json({ message: "Geçerli dosya bulunamadı." }, { status: 400 });
+  }
+
+  if (!(await takeFiles(office, uploaded.length))) {
+    return NextResponse.json(
+      { message: `Bu ayki ${office.receiptLimit} fişlik sınırınız doldu. Artırmak için Soral Danışmanlık'a yazın.` },
+      { status: 429 },
+    );
   }
 
   try {

@@ -1,12 +1,14 @@
 /**
- * Beyanname takibi: tabloları kurar, müşavirin panel şifresini oluşturur ya da sıfırlar.
+ * Yönetim paneli: tabloları kurar, Soral Danışmanlık hesabının (kullanıcı adı soral) şifresini oluşturur ya da sıfırlar.
  *   node --env-file=.env.development.local scripts/ofis-hesap.mjs <şifre dosyası>
  * Dosya adı verilmezse yalnızca eksik tablolar kurulur, şifreye dokunulmaz.
+ * Diğer ofisler panelin Ofisler bölümünden açılır.
  * Şifre rastgele üretilir ve yalnızca verilen dosyaya yazılır.
  */
-import { randomBytes, randomInt, scryptSync } from "node:crypto";
+import { randomBytes, randomInt, randomUUID, scryptSync } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
+import { createJiti } from "jiti";
 
 const [file] = process.argv.slice(2);
 const sql = neon(process.env.MASRAF_DATABASE_URL);
@@ -92,6 +94,8 @@ await sql.transaction([
     created_at timestamptz not null default now()
   )`,
 ]);
+const { FIRST_OFFICE, FIRST_USERNAME, migrateOffices } = await createJiti(import.meta.url).import("../src/lib/office/schema.ts");
+await migrateOffices(sql);
 if (!file) {
   console.log("Tablolar hazır.");
   process.exit(0);
@@ -103,10 +107,11 @@ const password = Array.from({ length: 3 }, () =>
 ).join("-");
 const salt = randomBytes(16);
 const hash = `${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`;
-await sql.transaction([
-  sql`insert into office_owner (password_hash) values (${hash})
-      on conflict (id) do update set password_hash = excluded.password_hash`,
-  sql`delete from office_sessions`,
-]);
-writeFileSync(file, `Adres: https://soraldanismanlik.com/yonetim\r\nŞifre: ${password}\r\n`);
+const [user] = await sql`
+  insert into office_users (id, office_id, username, password_hash)
+  values (${randomUUID()}, ${FIRST_OFFICE}, ${FIRST_USERNAME}, ${hash})
+  on conflict (username) do update set password_hash = excluded.password_hash
+  returning id`;
+await sql`delete from office_sessions where user_id = ${user.id}`;
+writeFileSync(file, `Adres: https://soraldanismanlik.com/yonetim\r\nKullanıcı adı: ${FIRST_USERNAME}\r\nŞifre: ${password}\r\n`);
 console.log("Hesap hazır.");

@@ -1,19 +1,22 @@
-import { db } from "@/lib/masraf/server";
 import { getTransporter } from "@/lib/mail";
 import {
   composeMail, DEFAULT_MAIL, isDue, isEmail, reminderMail, SAMPLE, statementOf, withFee,
   type Account, type CariData, type CariSettings, type Entry, type Fee, type MailText, type Reminder,
 } from "@/lib/office/cari";
+import { officeDb, query, toOffice, type Office } from "@/lib/office/server";
 import type { OfficeClient } from "@/lib/office/types";
 import { isoDay } from "@/lib/tax-calendar";
 
-export async function loadCari(): Promise<CariData> {
-  const sql = db();
+type Sql = Awaited<ReturnType<typeof officeDb>>;
+
+export async function loadCari(office: Office): Promise<CariData> {
+  const sql = await officeDb();
+  const clientIds = sql`select id from office_clients where office_id = ${office.id}`;
   const [accounts, entries, reminders, [settings]] = await Promise.all([
-    sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts`,
-    sql`select id, client_id, kind, date::text as date, amount, note, target from office_entries order by date, id`,
-    sql`select client_id, day::text as day, amount, status, auto from office_reminders order by day desc`,
-    sql`select auto, payment_info, mail from office_cari_settings`,
+    sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts where client_id in (${clientIds})`,
+    sql`select id, client_id, kind, date::text as date, amount, note, target from office_entries where client_id in (${clientIds}) order by date, id`,
+    sql`select client_id, day::text as day, amount, status, auto from office_reminders where client_id in (${clientIds}) order by day desc`,
+    sql`select auto, payment_info, mail from office_settings where office_id = ${office.id}`,
   ]);
   return {
     accounts: accounts.map((row): Account => ({
@@ -28,31 +31,42 @@ export async function loadCari(): Promise<CariData> {
     })),
     settings: {
       ...DEFAULT_MAIL,
+      signature: office.admin ? DEFAULT_MAIL.signature : [office.name, "", `E-posta: ${office.email}`].join("\n"),
       payment: true,
       ...(settings?.mail as Partial<CariSettings> | undefined),
       auto: settings?.auto ?? false,
       paymentInfo: settings?.payment_info ?? "",
+      logo: office.admin,
     },
-    sender: sender() ?? "",
+    sender: office.admin ? (sender() ?? "") : `${office.name}, yanıtlar ${office.email} adresine gelir`,
     mailReady: Boolean(getTransporter()),
   };
 }
 
-export const saveSettings = ({ auto, paymentInfo, ...mail }: CariSettings) => db()`
-  insert into office_cari_settings (id, auto, payment_info, mail) values (1, ${auto}, ${paymentInfo}, ${JSON.stringify(mail)}::jsonb)
-  on conflict (id) do update set auto = excluded.auto, payment_info = excluded.payment_info, mail = excluded.mail`;
+export const saveSettings = async (officeId: string, { auto, paymentInfo, ...mail }: Omit<CariSettings, "logo">) => query`
+  insert into office_settings (office_id, auto, payment_info, mail) values (${officeId}, ${auto}, ${paymentInfo}, ${JSON.stringify(mail)}::jsonb)
+  on conflict (office_id) do update set auto = excluded.auto, payment_info = excluded.payment_info, mail = excluded.mail`;
 
 const sender = () => process.env.SMTP_FROM ?? process.env.SMTP_USER;
 
-/** Ayarların nasıl görüneceğini denemek için örnek maili panelin kendi adresine yollar; mükellefe bir şey gitmez. */
-export async function sendTest(settings: CariSettings) {
+/** Mailler sitenin hesabından çıkar; diğer ofislerde ofisin adı görünür ve yanıt ofisin kendi adresine gider. */
+function envelope(office: Office) {
+  const from = sender() ?? "";
+  return office.admin
+    ? { from }
+    : { from: { name: office.name, address: /<([^>]+)>/.exec(from)?.[1] ?? from }, replyTo: office.email };
+}
+
+/** Ayarların nasıl görüneceğini denemek için örnek maili ofisin kendi adresine yollar; mükellefe bir şey gitmez. */
+export async function sendTest(office: Office, values: Omit<CariSettings, "logo">) {
   const transporter = getTransporter();
   if (!transporter) {
     return "Sitenin e-posta hesabı tanımlı değil.";
   }
+  const settings: CariSettings = { ...values, logo: office.admin };
   const mail = composeMail(reminderMail(SAMPLE.client, SAMPLE.statement, settings), settings, settings.payment);
   try {
-    await transporter.sendMail({ from: sender(), to: process.env.SMTP_USER, ...mail, subject: `Deneme: ${mail.subject}` });
+    await transporter.sendMail({ ...envelope(office), to: office.admin ? process.env.SMTP_USER : office.email, ...mail, subject: `Deneme: ${mail.subject}` });
     return null;
   } catch (error) {
     console.error("[cari] deneme maili gönderilemedi:", (error as { code?: string }).code ?? "bilinmeyen");
@@ -64,11 +78,11 @@ export async function sendTest(settings: CariSettings) {
 export type ManualMail = MailText & { payment: boolean };
 
 /** Mükellef kartında ücret değişince cari hesaba bu aydan geçerli yeni ücret eklenir. */
-export async function followFee(clientId: string, fee: number | null) {
-  const sql = db();
+export async function followFee(officeId: string, clientId: string, fee: number | null) {
+  const sql = await officeDb();
   const [row] = await sql`
     select a.fees, c.data->'fee' as fee from office_accounts a join office_clients c on c.id = a.client_id
-    where a.client_id = ${clientId}`;
+    where a.client_id = ${clientId} and c.office_id = ${officeId}`;
   if (!row || (row.fee ?? null) === fee) {
     return;
   }
@@ -80,15 +94,16 @@ export async function followFee(clientId: string, fee: number | null) {
  * Yıllık e-Defter ücreti yazılınca ya da değişince bu yılın borcu da aynı tutar olur; tersini tablodaki hücre kaydı yapar.
  * Eski ücreti mükellef kaydından okuduğu için o kayıttan önce çalışır.
  */
-export const followLedgerFees = (fees: Record<string, number | null>) => db()`
+export const followLedgerFees = (sql: Sql, officeId: string, fees: Record<string, number | null>) => sql`
   update office_accounts a
   set ledgers = jsonb_strip_nulls(a.ledgers || jsonb_build_object(${isoDay(new Date()).slice(0, 4)}::text, f.value))
   from jsonb_each(${JSON.stringify(fees)}::jsonb) f join office_clients c on c.id = f.key::uuid
   where a.client_id = c.id
+    and c.office_id = ${officeId}
     and coalesce(c.data->'ledgerFee', 'null') <> f.value`;
 
-async function readClients() {
-  const rows = await db()`select id, data from office_clients`;
+async function readClients(officeId: string) {
+  const rows = await query`select id, data from office_clients where office_id = ${officeId}`;
   return new Map(rows.map((row) => [row.id as string, { ...(row.data as OfficeClient), id: row.id as string }]));
 }
 
@@ -98,7 +113,7 @@ class MailDown extends Error {}
  * Gönderimden önce günün kaydı açılır; aynı anda iki istek gelse de mükellefe tek e-posta gider.
  * Hata metni döner, gönderildiyse null. Sorun mükellefte değil e-posta hesabındaysa MailDown fırlatır.
  */
-async function send(client: OfficeClient, data: CariData, today: string, auto: boolean, manual?: ManualMail): Promise<string | null> {
+async function send(office: Office, client: OfficeClient, data: CariData, today: string, auto: boolean, manual?: ManualMail): Promise<string | null> {
   const account = data.accounts.find((item) => item.clientId === client.id);
   if (!account) {
     return "Bu mükellefin cari hesabı açılmamış.";
@@ -114,7 +129,7 @@ async function send(client: OfficeClient, data: CariData, today: string, auto: b
   if (!transporter) {
     throw new MailDown("Sitenin e-posta hesabı tanımlı değil.");
   }
-  const sql = db();
+  const sql = await officeDb();
   const claimed = await sql`
     insert into office_reminders (client_id, day, amount, status, auto)
     values (${client.id}, ${today}, ${statement.lateAmount}, 'gonderiliyor', ${auto})
@@ -129,7 +144,7 @@ async function send(client: OfficeClient, data: CariData, today: string, auto: b
     sql`update office_reminders set status = ${status} where client_id = ${client.id} and day = ${today}`;
   try {
     const mail = composeMail(manual ?? reminderMail(client, statement, data.settings), data.settings, manual?.payment ?? data.settings.payment);
-    await transporter.sendMail({ from: sender(), to: client.email, ...mail });
+    await transporter.sendMail({ ...envelope(office), to: client.email, ...mail });
   } catch (error) {
     const code = (error as { code?: string }).code ?? "bilinmeyen";
     console.error("[cari] e-posta gönderilemedi:", code);
@@ -144,14 +159,14 @@ async function send(client: OfficeClient, data: CariData, today: string, auto: b
 }
 
 /** Müşavirin panelden elle gönderdiği hatırlatma. */
-export async function remindNow(clientId: string, manual?: ManualMail) {
-  const [clients, data] = await Promise.all([readClients(), loadCari()]);
+export async function remindNow(office: Office, clientId: string, manual?: ManualMail) {
+  const [clients, data] = await Promise.all([readClients(office.id), loadCari(office)]);
   const client = clients.get(clientId);
   if (!client) {
     return "Mükellef bulunamadı.";
   }
   try {
-    return await send(client, data, isoDay(new Date()), false, manual);
+    return await send(office, client, data, isoDay(new Date()), false, manual);
   } catch (error) {
     if (error instanceof MailDown) {
       return error.message;
@@ -162,11 +177,30 @@ export async function remindNow(clientId: string, manual?: ManualMail) {
 
 /** Günlük görev; panelde otomatik hatırlatma açılmadıkça hiçbir şey göndermez. */
 export async function remindDue() {
-  const data = await loadCari();
+  const rows = await query`select id, name, email, receipt_limit from offices where active order by created_at`;
+  const total = { auto: false, sent: 0, failed: 0 };
+  for (const row of rows) {
+    const office = toOffice(row);
+    try {
+      const result = await remindOffice(office);
+      total.auto ||= result.auto;
+      total.sent += result.sent;
+      total.failed += result.failed;
+    } catch (error) {
+      // Bir ofisteki sorun diğerlerinin hatırlatmasını durdurmasın.
+      console.error("[cari] ofis atlandı:", office.id, error instanceof Error ? error.message : "bilinmeyen");
+      total.failed += 1;
+    }
+  }
+  return total;
+}
+
+async function remindOffice(office: Office) {
+  const data = await loadCari(office);
   if (!data.settings.auto) {
     return { auto: false, sent: 0, failed: 0 };
   }
-  const clients = await readClients();
+  const clients = await readClients(office.id);
   const today = isoDay(new Date());
   let sent = 0;
   let failed = 0;
@@ -176,7 +210,7 @@ export async function remindDue() {
       continue;
     }
     try {
-      if (await send(client, data, today, true)) {
+      if (await send(office, client, data, today, true)) {
         failed += 1;
       } else {
         sent += 1;

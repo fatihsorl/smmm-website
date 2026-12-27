@@ -1,8 +1,9 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
 import { isAllowedOrigin } from "@/lib/request-origin";
-import { cleanText, db, fail, isUuid } from "@/lib/masraf/server";
+import { cleanText, db as connect, fail, isUuid } from "@/lib/masraf/server";
+import { FIRST_OFFICE, migrateOffices } from "@/lib/office/schema";
 import { CLIENT_TYPES, isMonth, type Duties } from "@/lib/office/rules";
 import { BOOK_LABELS, INVOICE_LABELS, type BookType, EMPTY_SECRETS, readInvoiceType, type OfficeClient, type Secrets, type VaultSection } from "@/lib/office/types";
 
@@ -13,34 +14,83 @@ const MAX_ATTEMPTS = 8;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** Bu adresten deneme hakkı kaldıysa true. Sayaç veritabanında durur, sunucu değişse de sıfırlanmaz. */
-export async function takeAttempt(ip: string) {
-  const [row] = await db()`
+let ready: Promise<void> | null = null;
+
+/**
+ * Ofis tablolarına giden tek yol. Yeni sürüm ilk çalıştığında tabloları çok ofisli yapıya geçirir.
+ * Önizleme sürümleri canlı veritabanının yapısını değiştirmesin diye orada geçiş yapılmaz.
+ */
+export async function officeDb() {
+  const sql = connect();
+  if (process.env.VERCEL_ENV !== "preview") {
+    ready ??= migrateOffices(sql);
+    await ready.catch((error) => {
+      ready = null;
+      throw error;
+    });
+  }
+  return sql;
+}
+
+/** Tek sorgu. "(await officeDb())`...`" yazmayın: derleyici sıkıştırırken parantezi düşürüyor ve sorgu çalışmıyor. */
+export async function query(strings: TemplateStringsArray, ...values: unknown[]) {
+  const sql = await officeDb();
+  return sql(strings, ...values);
+}
+
+/** Oturumdaki ofis. Ofis tablolarındaki her sorgu id ile sınırlanır. */
+export type Office = {
+  id: string;
+  userId: string;
+  name: string;
+  /** Mükellefin yanıtları ve deneme mailleri buraya gider. */
+  email: string;
+  /** Diğer ofisleri açıp kapatabilir. */
+  admin: boolean;
+  /** Ayda okunabilecek fiş dosyası; null sınırsız. */
+  receiptLimit: number | null;
+};
+
+export const toOffice = (row: Record<string, unknown>): Office => ({
+  id: row.id as string,
+  userId: (row.user_id as string | undefined) ?? "",
+  name: row.name as string,
+  email: row.email as string,
+  admin: row.id === FIRST_OFFICE,
+  receiptLimit: row.receipt_limit as number | null,
+});
+
+/** Bu anahtarla (adres ya da kullanıcı adı) deneme hakkı kaldıysa true. Sayaç veritabanında durur, sunucu değişse de sıfırlanmaz. */
+export async function takeAttempt(key: string, limit = MAX_ATTEMPTS) {
+  const [row] = await query`
     insert into office_attempts (ip_hash, count, reset_at)
-    values (${sha256(ip)}, 1, now() + interval '15 minutes')
+    values (${sha256(key)}, 1, now() + interval '15 minutes')
     on conflict (ip_hash) do update set
       count = case when office_attempts.reset_at < now() then 1 else office_attempts.count + 1 end,
       reset_at = case when office_attempts.reset_at < now()
         then now() + interval '15 minutes' else office_attempts.reset_at end
     returning count`;
-  return row.count <= MAX_ATTEMPTS;
+  return row.count <= limit;
 }
 
-export const clearAttempts = (ip: string) =>
-  db()`delete from office_attempts where ip_hash = ${sha256(ip)} or reset_at < now()`;
+export const clearAttempts = async (...keys: string[]) =>
+  query`delete from office_attempts where ip_hash = any(${keys.map(sha256)}) or reset_at < now()`;
 
-export async function ownerHash(): Promise<string | null> {
-  const [row] = await db()`select password_hash from office_owner`;
-  return row?.password_hash ?? null;
+/** Karışan harf ve rakamlar yoktur; telefonda okunup yazılabilsin. */
+export function newPassword() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  return Array.from({ length: 3 }, () =>
+    Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(""),
+  ).join("-");
 }
 
-export async function startOwnerSession(response: NextResponse) {
+export async function startOwnerSession(response: NextResponse, userId: string) {
   const token = randomBytes(32).toString("base64url");
-  const sql = db();
+  const sql = await officeDb();
   await sql.transaction([
     sql`delete from office_sessions where expires_at < now()`,
-    sql`insert into office_sessions (token_hash, expires_at)
-        values (${sha256(token)}, now() + make_interval(secs => ${SESSION_SEC}))`,
+    sql`insert into office_sessions (token_hash, user_id, expires_at)
+        values (${sha256(token)}, ${userId}, now() + make_interval(secs => ${SESSION_SEC}))`,
   ]);
   setCookie(response, token, SESSION_SEC);
 }
@@ -55,31 +105,35 @@ function setCookie(response: NextResponse, value: string, maxAge: number) {
   });
 }
 
-export async function isOwnerRequest() {
+/** Kapatılan ofisin açık oturumları da geçmez. */
+export async function currentOffice(): Promise<Office | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) {
-    return false;
+    return null;
   }
-  const rows = await db()`
-    select 1 from office_sessions where token_hash = ${sha256(token)} and expires_at > now()`;
-  return rows.length > 0;
+  const [row] = await query`
+    select o.id, o.name, o.email, o.receipt_limit, u.id as user_id
+    from office_sessions s join office_users u on u.id = s.user_id join offices o on o.id = u.office_id
+    where s.token_hash = ${sha256(token)} and s.expires_at > now() and o.active`;
+  return row ? toOffice(row) : null;
 }
 
 export async function endOwnerSession(response: NextResponse) {
   const token = (await cookies()).get(COOKIE)?.value;
   if (token) {
     setCookie(response, "", 0);
-    await db()`delete from office_sessions where token_hash = ${sha256(token)}`;
+    await query`delete from office_sessions where token_hash = ${sha256(token)}`;
   }
 }
 
 /** Yalnızca /yonetim oturumunda çalışır; /masraf oturumu yetmez. */
-export async function withOwner(request: Request, handler: () => Promise<Response>) {
+export async function withOwner(request: Request, handler: (office: Office) => Promise<Response>) {
   if (!isAllowedOrigin(request)) {
     return fail("Geçersiz istek.", 403);
   }
   try {
-    return (await isOwnerRequest()) ? await handler() : fail("Oturum gerekli.", 401);
+    const office = await currentOffice();
+    return office ? await handler(office) : fail("Oturum gerekli.", 401);
   } catch (error) {
     // Hata nesnesi sorgu değerlerini taşıyabilir; yalnızca iletisi yazılır.
     console.error("Office API error:", error instanceof Error ? error.message : "bilinmeyen");
@@ -117,15 +171,19 @@ function open(owner: string, sealed: string) {
   return JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8"));
 }
 
-/** Şifre defteri tek parça şifrelenir; başlıklar da veritabanında açık durmaz. */
-const VAULT = "sifre-defteri";
-export async function readVault(): Promise<VaultSection[]> {
-  const [row] = await db()`select sealed from office_vault`;
-  return row ? (open(VAULT, row.sealed) as VaultSection[]) : [];
+/** Diğer ofisleri yöneten uçlar için. */
+export const withAdmin = (request: Request, handler: (office: Office) => Promise<Response>) =>
+  withOwner(request, async (office) => (office.admin ? handler(office) : fail("Bu bölüme yetkiniz yok.", 403)));
+
+/** Şifre defteri tek parça şifrelenir; başlıklar da veritabanında açık durmaz. İlk ofisinki eski anahtarla yazılmıştır. */
+const vaultKey = (officeId: string) => (officeId === FIRST_OFFICE ? "sifre-defteri" : `sifre-defteri:${officeId}`);
+export async function readVault(officeId: string): Promise<VaultSection[]> {
+  const [row] = await query`select sealed from office_vaults where office_id = ${officeId}`;
+  return row ? (open(vaultKey(officeId), row.sealed) as VaultSection[]) : [];
 }
-export const writeVault = (sections: VaultSection[]) => db()`
-  insert into office_vault (id, sealed) values (1, ${seal(VAULT, sections)})
-  on conflict (id) do update set sealed = excluded.sealed`;
+export const writeVault = async (officeId: string, sections: VaultSection[]) => query`
+  insert into office_vaults (office_id, sealed) values (${officeId}, ${seal(vaultKey(officeId), sections)})
+  on conflict (office_id) do update set sealed = excluded.sealed`;
 
 export function readSecrets(body: Record<string, unknown> | null): Secrets {
   const result = { ...EMPTY_SECRETS };

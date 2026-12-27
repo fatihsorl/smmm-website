@@ -1,6 +1,6 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
 import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
-import type { ImportPreview, Note, OfficeClient, OfficeData, Person, Secrets, VaultSection } from "@/lib/office/types";
+import type { ImportPreview, NewLogin, Note, OfficeClient, OfficeData, OfficeRow, Person, Secrets, SessionInfo, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
 
@@ -52,8 +52,13 @@ export async function postInvoices(path: string, body: FormData | object) {
   return response;
 }
 
-export const hasSession = async () => (await call<{ authenticated: boolean }>("/session")).authenticated;
-export const login = (password: string) => call("/login", "POST", { password });
+export const loadSession = async () => (await call<SessionInfo>("/session")).office;
+export const login = (username: string, password: string) => call("/login", "POST", { username, password });
+export const loadOffices = () => call<OfficeRow[]>("/offices");
+export type OfficeForm = Pick<OfficeRow, "name" | "email" | "receiptLimit">;
+export const addOffice = (office: OfficeForm & { username: string }) => call<NewLogin>("/offices", "POST", office);
+export const saveOffice = (office: OfficeForm & { id: string; active: boolean }) => call("/offices", "PUT", office);
+export const resetOfficePassword = (id: string) => call<NewLogin>("/offices/password", "POST", { id });
 export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
 export const loadCari = () => call<CariData>("/cari");

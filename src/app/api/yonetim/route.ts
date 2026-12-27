@@ -3,7 +3,7 @@ import { loadOfficeData } from "@/lib/office/data";
 import { withOwner } from "@/lib/office/server";
 
 export async function GET(request: Request) {
-  return withOwner(request, async () =>
-    NextResponse.json(await loadOfficeData(), { headers: { "Cache-Control": "no-store" } }),
+  return withOwner(request, async (office) =>
+    NextResponse.json(await loadOfficeData(office.id), { headers: { "Cache-Control": "no-store" } }),
   );
 }

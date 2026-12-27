@@ -2,29 +2,32 @@
 
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiBookOpen, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
-import { buttonClass, Card, EmptyState, PageHeader, PasswordField } from "@/components/panel/ui";
+import { buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
 import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
-import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
-import { hasSession, login, logout, SessionExpired } from "@/components/yonetim/store";
+import OfficeApp from "@/components/yonetim/OfficeApp";
+import OfficeList from "@/components/yonetim/OfficeList";
+import { loadSession, login, logout, SessionExpired } from "@/components/yonetim/store";
+import type { SessionInfo } from "@/lib/office/types";
 
 const SUBTITLE = "Yönetim paneli";
 
 const NAV_ITEMS = [
-  { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare },
-  { key: "clients" as const, label: "Mükellefler", icon: FiUsers },
-  { key: "receipts" as const, label: "E-SMM", icon: FiFileText },
-  { key: "cari" as const, label: "Cari Hesap", icon: FiCreditCard },
-  { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail },
-  { key: "upload" as const, label: "Fatura yükle", icon: FiUpload },
-  { key: "compare" as const, label: "Excel karşılaştır", icon: FiRepeat },
-  { key: "vault" as const, label: "Şifreler", icon: FiKey },
-  { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive },
-  { key: "settings" as const, label: "Ayarlar", icon: FiSettings },
-  { key: "notes" as const, label: "Notlar", icon: FiBookOpen },
+  { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare, admin: false },
+  { key: "clients" as const, label: "Mükellefler", icon: FiUsers, admin: false },
+  { key: "receipts" as const, label: "E-SMM", icon: FiFileText, admin: false },
+  { key: "cari" as const, label: "Cari Hesap", icon: FiCreditCard, admin: false },
+  { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail, admin: false },
+  { key: "upload" as const, label: "Fatura yükle", icon: FiUpload, admin: false },
+  { key: "compare" as const, label: "Excel karşılaştır", icon: FiRepeat, admin: false },
+  { key: "vault" as const, label: "Şifreler", icon: FiKey, admin: false },
+  { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive, admin: false },
+  { key: "settings" as const, label: "Ayarlar", icon: FiSettings, admin: false },
+  { key: "notes" as const, label: "Notlar", icon: FiBookOpen, admin: false },
+  { key: "offices" as const, label: "Ofisler", icon: FiBriefcase, admin: true },
 ];
 
 /** Giriş ekranındaki örnek ay listesi; kutular sırayla onaylanır. */
@@ -55,7 +58,8 @@ function ChecklistScene() {
   );
 }
 
-function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
+function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void> }) {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(notice);
   const [busy, setBusy] = useState(false);
@@ -64,8 +68,8 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
     setBusy(true);
     setError("");
     try {
-      await login(password);
-      onDone();
+      await login(username, password);
+      await onDone();
     } catch (cause) {
       setError(messageOf(cause));
       setBusy(false);
@@ -78,12 +82,24 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
       eyebrow="Mali müşavir paneli"
       title="Hangi ay hangi beyanname, tek listede"
       description="Verilecekleri görün, onaylananı işaretleyin."
-      formDescription="Mükelleflerinize ulaşmak için şifrenizi yazın."
+      formDescription="Mükelleflerinize ulaşmak için kullanıcı adınızı ve şifrenizi yazın."
+      footer="Şifrenizi unuttuysanız Soral Danışmanlık ile iletişime geçin."
       scene={<ChecklistScene />}
       error={error}
       busy={busy}
       onSubmit={() => void submit()}
     >
+      <TextField
+        label="Kullanıcı adı"
+        icon={FiUser}
+        placeholder="Kullanıcı adınızı yazın"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        value={username}
+        onChange={(event) => setUsername(event.target.value)}
+      />
       <PasswordField
         label="Şifre"
         icon={FiLock}
@@ -97,7 +113,8 @@ function Login({ notice, onDone }: { notice: string; onDone: () => void }) {
   );
 }
 
-type Place = { view: OfficeView; clientId: string | null };
+type View = (typeof NAV_ITEMS)[number]["key"];
+type Place = { view: View; clientId: string | null };
 const START: Place = { view: "board", clientId: null };
 
 /** Bulunulan yer adreste durur (#clients/kimlik); sayfa yenilense de aynı yer açılır, geri tuşu panelde kalır. */
@@ -123,17 +140,19 @@ const DEMO_REQUEST = `${DEMO_HOME}#demo-iste`;
 
 export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
-  /** Oturum düşünce de fatura sayfaları arkada durur; okunmuş fişler kaybolmaz. Çıkışta silinir. */
+  /** Oturum düşünce de fatura sayfaları arkada durur; okunmuş fişler kaybolmaz. Çıkışta ya da başka ofis girince silinir. */
   const [started, setStarted] = useState(false);
+  const [office, setOffice] = useState<SessionInfo["office"]>(null);
   const [notice, setNotice] = useState("");
   const [place, setPlace] = useState<Place>(START);
   const shown = useRef<Place | null>(null);
   const listTop = useRef(0);
   const { view, clientId } = place;
 
-  const enter = useCallback((value: boolean) => {
-    setAuthenticated(value);
+  const enter = useCallback((value: SessionInfo["office"]) => {
+    setAuthenticated(Boolean(value));
     if (value) {
+      setOffice(value);
       setStarted(true);
     }
   }, []);
@@ -142,7 +161,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
     const follow = () => setPlace(readPlace());
     follow();
     window.addEventListener("popstate", follow);
-    hasSession().then(enter, (cause) => {
+    loadSession().then(enter, (cause) => {
       setNotice(messageOf(cause));
       setAuthenticated(false);
     });
@@ -193,18 +212,21 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
     window.history.replaceState(null, "", window.location.pathname);
   }
 
+  const items = NAV_ITEMS.filter((item) => !item.admin || office?.admin);
+  const page = items.some((item) => item.key === view) ? view : START.view;
+
   if (authenticated === null) {
     return <PanelLoading />;
   }
   return (
     <>
-      {authenticated ? null : <Login notice={notice} onDone={() => enter(true)} />}
+      {authenticated ? null : <Login notice={notice} onDone={async () => enter(await loadSession())} />}
       {started ? (
-        <div hidden={!authenticated}>
+        <div key={office?.id} hidden={!authenticated}>
           <PanelShell
-            subtitle={SUBTITLE}
-            items={NAV_ITEMS}
-            active={view}
+            subtitle={office && !office.admin ? office.name : SUBTITLE}
+            items={items}
+            active={page}
             // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
             pageKey="office"
             rail
@@ -217,14 +239,16 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
                 <a href={DEMO_REQUEST} className="font-semibold text-[#21579f] underline underline-offset-4">Ofisim için isteyin</a>
               </div>
             ) : null}
-            <div hidden={view === "upload" || view === "compare"}>
-              {authenticated ? (
-                <OfficeApp view={view} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
+            <div hidden={page === "upload" || page === "compare"}>
+              {authenticated && page === "offices" ? (
+                <OfficeList onExpired={expire} />
+              ) : authenticated && page !== "offices" ? (
+                <OfficeApp view={page} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
               ) : null}
             </div>
             {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}
-            <div hidden={view !== "upload"}>{demo ? <DemoClosed title="Fatura yükle" description="Fiş ve fatura fotoğraflarını yüklersiniz, bilgiler okunur ve GİB Excel’i hazırlanır." /> : <InvoiceUpload onFail={failInvoice} />}</div>
-            <div hidden={view !== "compare"}>{demo ? <DemoClosed title="Excel karşılaştır" description="İki Excel dosyasını yüklersiniz, faturalar arasındaki farklar bulunur." /> : <InvoiceCompare onFail={failInvoice} />}</div>
+            <div hidden={page !== "upload"}>{demo ? <DemoClosed title="Fatura yükle" description="Fiş ve fatura fotoğraflarını yüklersiniz, bilgiler okunur ve GİB Excel’i hazırlanır." /> : <InvoiceUpload onFail={failInvoice} />}</div>
+            <div hidden={page !== "compare"}>{demo ? <DemoClosed title="Excel karşılaştır" description="İki Excel dosyasını yüklersiniz, faturalar arasındaki farklar bulunur." /> : <InvoiceCompare onFail={failInvoice} />}</div>
           </PanelShell>
         </div>
       ) : null}
