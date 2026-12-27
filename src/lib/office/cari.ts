@@ -293,6 +293,21 @@ export const SAMPLE = {
   statement: { debts: [{ label: "2026 e-Defter ücreti", amount: 500_000 }, { label: "Ekim 2026", amount: 500_000 }, { label: "Kasım 2026", amount: 500_000 }], lateAmount: 1_500_000 },
 };
 
+/** Aynı hatırlatma WhatsApp'ta; numara yazılmamışsa ya da eksikse boş. Mesajı kullanıcı WhatsApp'ta kendisi gönderir. */
+export function whatsappLink(phone: string, { body }: MailText, settings: CariSettings, payment: boolean) {
+  const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+  const number = digits.length === 10 ? `90${digits}` : digits;
+  if (number.length < 11 || number.length > 15) {
+    return "";
+  }
+  const paymentInfo = payment ? settings.paymentInfo.trim() : "";
+  const office = settings.signature.trim().split("\n")[0];
+  // Hazır metin mail içindir; dekont WhatsApp'ta aynı yazışmadan gönderilir.
+  const message = body.trim().replace("bu e-postayı yanıtlayarak", "buradan");
+  const text = [message, paymentInfo && `Ödeme bilgisi:\n${paymentInfo}`, office].filter(Boolean).join("\n\n");
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
 /** Gönderilecek mail: metin, istenirse ödeme bilgisi, en altta logolu imza. */
 export function composeMail({ subject, body }: MailText, settings: CariSettings, payment: boolean) {
   const paymentInfo = payment ? settings.paymentInfo.trim() : "";

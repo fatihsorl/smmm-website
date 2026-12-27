@@ -1,6 +1,6 @@
 /** Cari hesap kurallarını elle hesaplanmış örneklerle karşılaştırır: npx jiti scripts/cari-testi.ts */
 import assert from "node:assert/strict";
-import { composeMail, DEFAULT_MAIL, isDue, reminderMail, settingsProblem, signatureLines, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
+import { whatsappLink, composeMail, DEFAULT_MAIL, isDue, reminderMail, settingsProblem, signatureLines, statementOf, withFee, type Account, type Entry, type Reminder } from "../src/lib/office/cari";
 
 const client = { name: "DENEME", fullName: "Deneme Ltd. Şti.", email: "a@example.test", endMonth: null as string | null };
 const account: Account = { clientId: "x", startMonth: "2026-09", opening: 0, past: {}, ledgers: {}, fees: [{ from: "2026-09", amount: 100_000 }], remind: true };
@@ -99,4 +99,9 @@ assert.ok(table.includes(">Ekim &lt;1&gt;</td>") && table.includes(">Ek: iş</td
 assert.ok(!composeMail({ subject: "s", body: "- madde\nTutar: 5 TL" }, { ...settings, signature: "" }, false).html.includes("<table"), "borç satırı yoksa tablo olmaz");
 const plain = composeMail({ subject: "s", body: "a" }, { ...settings, signature: "" }, false);
 assert.ok(plain.text === "a" && !plain.html.includes("TR00") && !plain.html.includes("<img"), "ödeme ve imza kapatılabilir");
+const link = (phone: string, payment = true) => whatsappLink(phone, { subject: "s", body: "Borç & tutar" }, settings, payment);
+assert.equal(link("0500 000 00 01", false), `https://wa.me/905000000001?text=${encodeURIComponent("Borç & tutar\n\nSORAL DANIŞMANLIK")}`, "başta 0 olan numara");
+assert.ok(link("+90 500 000 00 01").startsWith("https://wa.me/905000000001?") && link("5000000001").includes(encodeURIComponent("TR00 ÖRNEK")), "numara yazımları ve ödeme bilgisi");
+assert.ok(!link("") && !link("000 00 01") && !link("0500 000 00 01 / 0500 000 00 02"), "eksik ya da iki numarada bağlantı olmaz");
+assert.ok(decodeURIComponent(whatsappLink("5000000001", reminderMail(client, run(), settings), settings, false)).includes("dekontu buradan iletebilirsiniz"), "WhatsApp metni e-postadan söz etmez");
 console.log("Cari hesap kuralları doğru.");

@@ -3,14 +3,15 @@
 import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { FaWhatsapp } from "react-icons/fa";
 import { FiMail } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf } from "@/lib/masraf-store";
 import TableScroll from "@/components/panel/TableScroll";
-import { Alert, Button, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
+import { Alert, Button, buttonClass, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
 import MailPreview from "@/components/yonetim/MailPreview";
 import { saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
-import { isEmail, reminderMail, type CariSettings } from "@/lib/office/cari";
+import { isEmail, reminderMail, whatsappLink, type CariSettings } from "@/lib/office/cari";
 import type { OfficeData } from "@/lib/office/types";
 
 /** Hatırlatma maillerinin tamamı burada: kime gideceği, adresler ve gönderim. Metin, imza ve otomatik gönderim Ayarlar'dadır. */
@@ -186,6 +187,7 @@ function SendForm({ rows, settings, blocked, onDone, onClose, onFail }: FormProp
   const left = rows.filter((row) => !sent.includes(row.client.id));
   const shown = rows.find((row) => row.client.id === shownId) ?? rows[0];
   const mail = mails[shown.client.id];
+  const whatsapp = rows.length === 1 ? whatsappLink(shown.client.phone, mail, settings, mail.payment) : "";
   const missing = rows.filter((row) => !isEmail(row.client.email));
   const change = (patch: Partial<typeof mail>) => setMails((value) => ({ ...value, [shown.client.id]: { ...mail, ...patch } }));
 
@@ -235,6 +237,7 @@ function SendForm({ rows, settings, blocked, onDone, onClose, onFail }: FormProp
         {error ? <Alert tone="err">{sent.length ? `${sent.length} mail gönderildi, ${left.length} kaldı. ` : ""}{error}</Alert> : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="neutral" disabled={busy} onClick={onClose}>{sent.length ? "Kapat" : "Vazgeç"}</Button>
+          {whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer" className={buttonClass("outline")}><FaWhatsapp className="h-4 w-4" aria-hidden />WhatsApp’tan yaz</a> : null}
           <Button icon={FiMail} busy={busy} onClick={submit} disabled={Boolean(blocked) || missing.length > 0}>{rows.length === 1 ? "Maili gönder" : `${left.length} maili gönder`}</Button>
         </div>
       </div>

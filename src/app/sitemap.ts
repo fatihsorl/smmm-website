@@ -43,6 +43,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
+  entries.push({
+    url: localeUrl("tr", "/muhasebe-paneli"),
+    lastModified,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  });
+
   const posts = getAllPosts().filter((post) => !post.draft);
   if (posts.length > 0) {
     entries.push({

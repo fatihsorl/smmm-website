@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { FiArchive, FiBookOpen, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
-import { PasswordField } from "@/components/panel/ui";
+import { buttonClass, Card, EmptyState, PageHeader, PasswordField } from "@/components/panel/ui";
 import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp, { type OfficeView } from "@/components/yonetim/OfficeApp";
@@ -108,7 +108,20 @@ function readPlace(): Place {
 }
 const hashOf = ({ view, clientId }: Place) => `#${view}${clientId ? `/${clientId}` : ""}`;
 
-export default function YonetimApp() {
+/** Fiş okuma ve Excel karşılaştırma sunucuda çalıştığı için demoda yalnızca anlatılır. */
+function DemoClosed({ title, description }: { title: string; description: string }) {
+  return (
+    <>
+      <PageHeader title={title} />
+      <Card><EmptyState icon={FiLock} title="Bu bölüm demoda kapalı" description={description} action={<a href={DEMO_REQUEST} className={buttonClass()}>Canlı gösterim isteyin</a>} /></Card>
+    </>
+  );
+}
+
+const DEMO_HOME = "/tr/muhasebe-paneli";
+const DEMO_REQUEST = `${DEMO_HOME}#demo-iste`;
+
+export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   /** Oturum düşünce de fatura sayfaları arkada durur; okunmuş fişler kaybolmaz. Çıkışta silinir. */
   const [started, setStarted] = useState(false);
@@ -168,6 +181,10 @@ export default function YonetimApp() {
   }, [expire]);
 
   async function leave() {
+    if (demo) {
+      window.location.assign(DEMO_HOME);
+      return;
+    }
     const message = await logout().then(() => "", messageOf);
     setNotice(message);
     setStarted(false);
@@ -194,14 +211,20 @@ export default function YonetimApp() {
             onSelect={(next) => go({ view: next, clientId: null })}
             onLogout={() => void leave()}
           >
+            {demo ? (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-[#0f2a4d]">
+                <p>Örnek verili demo. İstediğinizi değiştirin; hiçbir şey kaydedilmez, mail gitmez.</p>
+                <a href={DEMO_REQUEST} className="font-semibold text-[#21579f] underline underline-offset-4">Ofisim için isteyin</a>
+              </div>
+            ) : null}
             <div hidden={view === "upload" || view === "compare"}>
               {authenticated ? (
                 <OfficeApp view={view} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
               ) : null}
             </div>
             {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}
-            <div hidden={view !== "upload"}><InvoiceUpload onFail={failInvoice} /></div>
-            <div hidden={view !== "compare"}><InvoiceCompare onFail={failInvoice} /></div>
+            <div hidden={view !== "upload"}>{demo ? <DemoClosed title="Fatura yükle" description="Fiş ve fatura fotoğraflarını yüklersiniz, bilgiler okunur ve GİB Excel’i hazırlanır." /> : <InvoiceUpload onFail={failInvoice} />}</div>
+            <div hidden={view !== "compare"}>{demo ? <DemoClosed title="Excel karşılaştır" description="İki Excel dosyasını yüklersiniz, faturalar arasındaki farklar bulunur." /> : <InvoiceCompare onFail={failInvoice} />}</div>
           </PanelShell>
         </div>
       ) : null}

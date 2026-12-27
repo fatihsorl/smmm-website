@@ -4,7 +4,15 @@ import type { ImportPreview, Note, OfficeClient, OfficeData, Person, Secrets, Va
 
 export class SessionExpired extends Error {}
 
+type Backend = (path: string, method: string, body: unknown) => Promise<unknown>;
+let demo: Backend | null = null;
+/** Demo sayfası istekleri sunucu yerine tarayıcıdaki örnek veriye yönlendirir. */
+export const setBackend = (backend: Backend) => { demo = backend; };
+
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  if (demo) {
+    return (await demo(path, method, body)) as T;
+  }
   let response: Response;
   try {
     const isForm = body instanceof FormData;
@@ -29,6 +37,9 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 
 /** Fatura istekleri: dosya ya da Excel döndüğü için yanıt olduğu gibi verilir. */
 export async function postInvoices(path: string, body: FormData | object) {
+  if (demo) {
+    await demo(`/invoices${path}`, "POST", body);
+  }
   const isForm = body instanceof FormData;
   const response = await fetch(`/api/yonetim/invoices${path}`, {
     method: "POST",
@@ -98,6 +109,9 @@ export function sendWorkbook(file: File, commit: boolean) {
 
 /** Ayın listesini Excel yedeği olarak indirir. */
 export async function downloadMonth(month: string) {
+  if (demo) {
+    await demo("/export", "GET", null);
+  }
   const response = await fetch(`/api/yonetim/export?month=${month}`, { cache: "no-store" }).catch(() => null);
   if (response?.status === 401) {
     throw new SessionExpired("Oturum süresi doldu, tekrar giriş yapın.");
