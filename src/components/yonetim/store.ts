@@ -1,5 +1,6 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
 import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
+import type { Filing } from "@/lib/office/ebeyan";
 import type { SlipData, SlipKind } from "@/lib/office/slips";
 import type { ImportPreview, NewLogin, Note, OfficeClient, OfficeData, OfficeRow, Person, Secrets, SessionInfo, VaultSection } from "@/lib/office/types";
 
@@ -86,6 +87,7 @@ export function sendSlips(clientId: string, month: string, mail: MailText, files
 export const saveClient = (client: OfficeClient) => call("/clients", "POST", client);
 export const saveMark = (clientId: string, month: string, kind: Kind, status: MarkStatus | null) =>
   call<{ at: string | null }>("/marks", "POST", { clientId, month, kind, status });
+export const mailDifferences = (filings: Filing[]) => call<{ to: string }>("/ebeyan", "POST", { filings });
 export const loadSecrets = (id: string) => call<Secrets>(`/clients/${id}/secrets`);
 export const loadAllSecrets = () => call<Record<string, Secrets>>("/secrets");
 export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id}/secrets`, "PUT", secrets);

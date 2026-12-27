@@ -10,6 +10,7 @@ import { ClientForm, ImportForm, SecretsForm } from "@/components/yonetim/Client
 import OfficeCari from "@/components/yonetim/OfficeCari";
 import OfficeArchive from "@/components/yonetim/OfficeArchive";
 import OfficeClients from "@/components/yonetim/OfficeClients";
+import OfficeEbeyan from "@/components/yonetim/OfficeEbeyan";
 import OfficeMail from "@/components/yonetim/OfficeMail";
 import OfficeNotes from "@/components/yonetim/OfficeNotes";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
@@ -31,10 +32,12 @@ type Dialog =
 /** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
 const MONTH_KEY = "yonetim-ay";
 
-export type OfficeView = "board" | "slips" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
+/** ebeyan menüde durmaz, Beyannameler sayfasından açılır. */
+export type OfficeView = "board" | "ebeyan" | "slips" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
 
-export default function OfficeApp({ view, clientId, onClient, onExpired }: {
+export default function OfficeApp({ view, clientId, onView, onClient, onExpired }: {
   view: OfficeView;
+  onView: (view: OfficeView) => void;
   /** Kartı açık olan mükellef. */
   clientId: string | null;
   onClient: (id: string | null) => void;
@@ -168,6 +171,23 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onOpenClient={onClient}
           onImport={() => setDialog({ type: "import" })}
           onAdd={() => setDialog({ type: "client", client: null })}
+          onCompare={() => onView("ebeyan")}
+        />
+      ) : view === "ebeyan" ? (
+        <OfficeEbeyan
+          data={data}
+          onBack={() => onView("board")}
+          onOpenClient={(id, value) => { setMonth(value); onClient(id); }}
+          onApprove={(items) => {
+            for (const { clientId: id, month: value, kind } of items) {
+              const target = data.clients.find((item) => item.id === id);
+              if (target) {
+                void mark({ client: target, month: value, kind, obligation: null }, "onay", items.length > 1 ? `${items.length} beyanname onaylandı` : `${target.name}: ${KIND_LABELS[kind]} onaylandı`);
+              }
+            }
+          }}
+          onNotice={setNotice}
+          onFail={fail}
         />
       ) : view === "slips" ? (
         <OfficeSlips data={data} onReload={reload} onNotice={setNotice} onFail={fail} />

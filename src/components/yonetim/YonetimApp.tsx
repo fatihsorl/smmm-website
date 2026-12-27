@@ -94,7 +94,7 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
   );
 }
 
-type View = (typeof NAV_ITEMS)[number]["key"];
+type View = (typeof NAV_ITEMS)[number]["key"] | "ebeyan";
 type Place = { view: View; clientId: string | null };
 const START: Place = { view: "board", clientId: null };
 
@@ -102,7 +102,8 @@ const START: Place = { view: "board", clientId: null };
 function readPlace(): Place {
   const [key, clientId] = window.location.hash.slice(1).split("/");
   const item = NAV_ITEMS.find((entry) => entry.key === key);
-  return item ? { view: item.key, clientId: clientId || null } : START;
+  const view = key === "ebeyan" ? key : item?.key;
+  return view ? { view, clientId: clientId || null } : START;
 }
 const hashOf = ({ view, clientId }: Place) => `#${view}${clientId ? `/${clientId}` : ""}`;
 
@@ -194,7 +195,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   }
 
   const items = NAV_ITEMS.filter((item) => !item.admin || office?.admin);
-  const page = items.some((item) => item.key === view) ? view : START.view;
+  const page = view === "ebeyan" || items.some((item) => item.key === view) ? view : START.view;
 
   if (authenticated === null) {
     return <PanelLoading />;
@@ -208,7 +209,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
             logo={OFFICE_LOGO}
             subtitle={office && !office.admin ? office.name : SUBTITLE}
             items={items}
-            active={page}
+            active={page === "ebeyan" ? "board" : page}
             // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
             pageKey="office"
             rail
@@ -225,7 +226,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
               {authenticated && page === "offices" ? (
                 <OfficeList onExpired={expire} />
               ) : authenticated && page !== "offices" ? (
-                <OfficeApp view={page} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
+                <OfficeApp view={page} clientId={clientId} onView={(next) => go({ view: next, clientId: null })} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
               ) : null}
             </div>
             {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}

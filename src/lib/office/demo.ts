@@ -307,6 +307,7 @@ export async function demoRequest(path: string, method: string, input: unknown):
     case "POST /logout":
       state = null;
       break;
+    case "POST /ebeyan":
     case "POST /cari/settings":
       throw closed("mail gönderilmez");
     case "POST /password":
