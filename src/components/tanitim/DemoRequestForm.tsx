@@ -1,10 +1,9 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { WHATSAPP_URL } from "@/data/contact";
 
 const FIELD =
-  "mt-2 w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-base text-ink outline-none transition-colors focus:border-deep focus:ring-1 focus:ring-deep";
+  "mt-2 w-full rounded-xl border-2 border-transparent bg-white px-4 py-3.5 text-base font-normal text-[#14202e] outline-none focus:border-[#14202e]";
 
 const COUNTS = ["1-25", "26-50", "51-100", "100'den fazla"];
 
@@ -27,7 +26,6 @@ export default function DemoRequestForm() {
           name: text("name"),
           email: text("email"),
           phone: text("phone"),
-          company: text("company"),
           message: `Muhasebe paneli için demo istiyor.\nMükellef sayısı: ${text("count")}`,
         }),
       });
@@ -46,42 +44,33 @@ export default function DemoRequestForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
-      <label className="block font-semibold text-ink">
+    <form onSubmit={submit} className="grid gap-5 font-semibold">
+      <label>
         Ad soyad
         <input name="name" required autoComplete="name" className={FIELD} />
       </label>
-      <label className="block font-semibold text-ink">
-        Ofis adı
-        <input name="company" autoComplete="organization" className={FIELD} />
-      </label>
-      <label className="block font-semibold text-ink">
-        E-posta
-        <input name="email" type="email" required autoComplete="email" className={FIELD} />
-      </label>
-      <label className="block font-semibold text-ink">
+      <label>
         Telefon
         <input name="phone" type="tel" required autoComplete="tel" className={FIELD} />
       </label>
-      <label className="block font-semibold text-ink sm:col-span-2">
+      <label>
+        E-posta
+        <input name="email" type="email" required autoComplete="email" className={FIELD} />
+      </label>
+      <label>
         Kaç mükellefiniz var?
         <select name="count" className={FIELD}>
           {COUNTS.map((count) => <option key={count}>{count}</option>)}
         </select>
       </label>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
-        <button
-          type="submit"
-          disabled={status.kind === "sending"}
-          className="rounded-md bg-deep px-6 py-3.5 font-bold text-white transition-colors hover:bg-[#173e72] disabled:opacity-60"
-        >
-          {status.kind === "sending" ? "Gönderiliyor" : "Demo isteyin"}
-        </button>
-        <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="font-bold text-deep underline underline-offset-4">
-          WhatsApp’tan yazın
-        </a>
-      </div>
-      <p role="status" className={`font-medium sm:col-span-2 ${status.kind === "error" ? "text-red-700" : "text-emerald-700"}`}>
+      <button
+        type="submit"
+        disabled={status.kind === "sending"}
+        className="mt-2 rounded-full bg-[#ffe14d] px-7 py-4 font-bold text-[#14202e] transition-colors hover:bg-white disabled:opacity-60"
+      >
+        {status.kind === "sending" ? "Gönderiliyor" : "Beni arayın"}
+      </button>
+      <p role="status">
         {status.kind === "done" ? "İsteğiniz bize ulaştı, sizi arayacağız." : status.kind === "error" ? status.text : ""}
       </p>
     </form>

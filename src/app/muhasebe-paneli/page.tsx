@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import DemoRequestForm from "@/components/tanitim/DemoRequestForm";
+import MonthList from "@/components/tanitim/MonthList";
 
 const DESCRIPTION = "Beyanname takibi, cari hesap, ücret hatırlatma ve e-SMM tek panelde. Örnek verili demoyu üye olmadan açın.";
 
@@ -17,111 +16,66 @@ export const metadata: Metadata = {
     siteName: "Soral Danışmanlık",
     locale: "tr_TR",
     type: "website",
-    images: [{ url: "/panel/beyannameler.webp", width: 2880, height: 1800 }],
+    images: [{ url: "/panel/paylasim.png", width: 1200, height: 630 }],
   },
 };
 
-const SCREENS = [
-  {
-    name: "cari",
-    alt: "Cari hesap tablosu: mükellefler ve aylık ücretler",
-    title: "Kim ödedi, kim gecikti",
-    text: "Aylık ücretler tabloya kendiliğinden yazılır. Ödemeyi girersiniz, kalan borcu mükellef mükellef görürsünüz.",
-  },
-  {
-    name: "hatirlatma",
-    alt: "Geciken ayları ve tutarı içeren hazır hatırlatma metni",
-    title: "Hatırlatmayı panel yazar",
-    text: "Geciken ayları ve tutarı içeren metin hazır gelir. İster mail olarak gönderin, ister WhatsApp’tan yazın.",
-  },
-];
+const LATE = ["Eylül", "Ekim", "Kasım"];
+const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", ...LATE];
 
 const MORE = [
-  ["E-SMM takibi", "Hangi aya makbuz kestiniz, hangisi eksik, yıl tablosunda durur."],
-  ["Fişten Excel’e", "Fiş ve fatura fotoğraflarını yükleyin, GİB Excel’ini indirin."],
-  ["Excel karşılaştırma", "İki fatura listesini yükleyin, aradaki farklar bulunsun."],
-  ["Giriş bilgileri", "GİB ve SGK bilgileri şifrelenmiş olarak mükellef kartında."],
-  ["Geçmiş aylar", "Ay bitince listesi silinmez, istediğiniz aya dönüp bakarsınız."],
-  ["Excel’den aktarma", "Takip Excel’inizi yükleyin, mükellefler birlikte gelsin."],
+  "Fiş fotoğrafından GİB Excel’i hazırlar.",
+  "Kesilen ve eksik e-SMM’leri gösterir.",
+  "İki fatura listesini karşılaştırır.",
+  "GİB ve SGK şifrelerini şifreleyerek saklar.",
+  "Mükelleflerinizi takip Excel’inizden alır.",
 ];
-
-/** Demodan alınan ekran görüntüsü; telefonda okunabilsin diye telefondaki hali gösterilir. Görünmeyen indirilmez. */
-function Screen({ name, alt, sizes, className }: { name: string; alt: string; sizes: string; className: string }) {
-  return (
-    <>
-      <Image src={`/panel/${name}.webp`} alt={alt} width={2880} height={1800} sizes={sizes} className={`hidden h-auto w-full sm:block ${className}`} />
-      <Image src={`/panel/${name}-telefon.webp`} alt={alt} width={780} height={1240} sizes="100vw" className={`mx-auto h-auto w-full max-w-sm sm:hidden ${className}`} />
-    </>
-  );
-}
 
 export default function PanelPage() {
   return (
     <main>
-      <section className="bg-[#0f2a4d] pt-12 text-white md:pt-20">
-        <div className="home-container">
-          <div className="max-w-3xl">
-            <h1 className="text-[2rem] font-bold leading-[1.1] tracking-tight sm:text-5xl">
-              Hangi beyanname kaldı, kimin ücreti gecikti?
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/80">
-              Mali müşavirler için muhasebe paneli. Kendi ofisimiz için geliştirdik: beyanname takibi, cari hesap ve
-              hatırlatmalar tek yerde.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/demo" prefetch={false} className="rounded-md bg-white px-6 py-3.5 font-bold text-[#0f2a4d] transition-colors hover:bg-sky-100">
-                Demoyu açın
-              </Link>
-              <a href="#demo-iste" className="rounded-md border border-white/40 px-6 py-3.5 font-bold transition-colors hover:bg-white/10">
-                Ofisim için isteyin
-              </a>
-            </div>
-            <p className="mt-4 text-sm text-white/70">Üyelik gerekmez. Demodaki mükellefler ve tutarlar örnektir.</p>
-          </div>
-          <Screen
-            name="beyannameler"
-            alt="Aylık beyanname listesi: mükellefler ve onaylanan beyannameler"
-            sizes="(min-width: 1560px) 1560px, 100vw"
-            className="mt-12 rounded-t-lg"
-          />
-        </div>
-      </section>
+      <MonthList />
 
-      <section className="home-section">
-        <div className="home-container space-y-16 lg:space-y-24">
-          {SCREENS.map((screen) => (
-            <div key={screen.name} className="grid items-center gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
-              <div>
-                <h2 className="home-title">{screen.title}</h2>
-                <p className="mt-4 text-lg leading-relaxed text-slate-700">{screen.text}</p>
-              </div>
-              <Screen name={screen.name} alt={screen.alt} sizes="(min-width: 1024px) 960px, 100vw" className="rounded-lg border border-slate-200" />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-section bg-soft">
-        <div className="home-container">
-          <h2 className="home-title">Panelde başka neler var</h2>
-          <dl className="mt-9 grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3">
-            {MORE.map(([title, text]) => (
-              <div key={title} className="border-t border-slate-300 py-6">
-                <dt className="text-lg font-bold">{title}</dt>
-                <dd className="mt-2 leading-relaxed text-slate-700">{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      <section id="demo-iste" className="home-section">
-        <div className="home-container grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+      <section className="bg-[#edf2f8]">
+        <div className="mx-auto grid max-w-6xl gap-x-20 gap-y-12 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:py-32">
           <div>
-            <h2 className="home-title">Ofisiniz için konuşalım</h2>
-            <p className="mt-4 max-w-md text-lg leading-relaxed text-slate-700">
-              Bilgilerinizi bırakın, paneli birlikte gezelim ve ofisinizin ihtiyacını dinleyelim.
+            <h2 className="max-w-[14ch] text-[clamp(2.1rem,4.6vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">
+              Örnek Lojistik üç aydır ödemiyor.
+            </h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-[#46566b]">
+              Kimin kaç ay geciktiğini panel sayar, hatırlatma mesajını da yazar. Siz okuyup WhatsApp’tan ya da mailden gönderirsiniz.
             </p>
+            <ul className="mt-9 flex max-w-md flex-wrap gap-x-4 gap-y-2.5 text-lg">
+              {MONTHS.map((month) => (
+                <li key={month} className={LATE.includes(month) ? "rounded-[3px] bg-[#ffe14d] px-1.5 font-semibold" : "text-[#5c6b7e]"}>
+                  {month}<span className="sr-only">{LATE.includes(month) ? " ödenmedi" : " ödendi"}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="max-w-md rounded-3xl rounded-br-md bg-[#d9f7d0] px-6 py-5 text-[1.0625rem] leading-relaxed lg:justify-self-end">
+            <p>Sayın Örnek Lojistik,</p>
+            <p className="mt-3">Kayıtlarımıza göre aşağıdaki muhasebe ücretleriniz henüz ödenmemiş görünüyor:</p>
+            <ul className="mt-3">
+              {LATE.map((month) => <li key={month}>{month}: 14.000 TL</li>)}
+            </ul>
+            <p className="mt-3 font-semibold">Geciken toplam tutar: 42.000 TL</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl gap-x-20 gap-y-8 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:py-32">
+        <h2 className="max-w-[12ch] text-[clamp(2.1rem,4.6vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Gerisini de panel tutar.</h2>
+        <ul className="space-y-4 text-xl leading-snug">
+          {MORE.map((item) => <li key={item}>{item}</li>)}
+        </ul>
+      </section>
+
+      <section id="iste" className="bg-[#2058a0] text-white">
+        <div className="mx-auto grid max-w-6xl gap-x-20 gap-y-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:py-28">
+          <div>
+            <h2 className="max-w-[12ch] text-[clamp(2.1rem,4.6vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.03em]">Ofisinize kuralım.</h2>
+            <p className="mt-5 max-w-sm text-lg leading-relaxed text-white/85">Numaranızı bırakın, arayıp paneli birlikte gezelim.</p>
           </div>
           <DemoRequestForm />
         </div>

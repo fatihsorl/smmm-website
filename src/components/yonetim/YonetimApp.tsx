@@ -1,11 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
+import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
-import { LoginScreen, PanelLoading, PanelShell } from "@/components/panel/PanelShell";
-import { buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
+import { PanelLoading, PanelShell } from "@/components/panel/PanelShell";
+import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
 import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp from "@/components/yonetim/OfficeApp";
@@ -30,34 +31,6 @@ const NAV_ITEMS = [
   { key: "offices" as const, label: "Ofisler", icon: FiBriefcase, admin: true },
 ];
 
-/** Giriş ekranındaki örnek ay listesi; kutular sırayla onaylanır. */
-function ChecklistScene() {
-  return (
-    <ul aria-hidden className="mt-10 divide-y divide-white/10 rounded-2xl border border-white/15 bg-white/5 px-5">
-      {["KDV", "Muhtasar", "SGK", "Geçici vergi"].map((label, index) => (
-        <li key={label} className="flex items-center justify-between py-3.5">
-          <span>{label}</span>
-          <motion.span
-            initial={{ backgroundColor: "rgba(255,255,255,0)" }}
-            animate={{ backgroundColor: "rgb(5,150,105)" }}
-            transition={{ delay: 0.6 + index * 0.35, duration: 0.2 }}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/30"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <motion.path
-                d="M5 12.5l4.5 4.5L19 7.5"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{ delay: 0.6 + index * 0.35, duration: 0.3 }}
-              />
-            </svg>
-          </motion.span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void> }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -77,18 +50,18 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
   }
 
   return (
-    <LoginScreen
-      subtitle={SUBTITLE}
-      eyebrow="Mali müşavir paneli"
-      title="Hangi ay hangi beyanname, tek listede"
-      description="Verilecekleri görün, onaylananı işaretleyin."
-      formDescription="Mükelleflerinize ulaşmak için kullanıcı adınızı ve şifrenizi yazın."
-      footer="Şifrenizi unuttuysanız Soral Danışmanlık ile iletişime geçin."
-      scene={<ChecklistScene />}
-      error={error}
-      busy={busy}
-      onSubmit={() => void submit()}
-    >
+    <main className="flex min-h-dvh flex-col bg-white px-5 text-[#14202e] sm:items-center sm:justify-center">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+        className="w-full max-w-sm space-y-5 py-12"
+      >
+        <Link href="/" className="inline-block">
+          <Image src="/logo.png" alt="Soral Panel ana sayfa" width={56} height={56} className="h-14 w-14" priority />
+        </Link>
+        <h1 className="pb-2 text-4xl font-bold tracking-tight">Panele girin</h1>
       <TextField
         label="Kullanıcı adı"
         icon={FiUser}
@@ -109,7 +82,13 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
-    </LoginScreen>
+        {error ? <Alert tone="err">{error}</Alert> : null}
+        <Button type="submit" busy={busy} className="h-14 w-full text-base">
+          {busy ? "Giriş yapılıyor" : "Panele gir"}
+        </Button>
+        <p className="text-sm text-[#5c6b7e]">Şifrenizi unuttuysanız Soral Danışmanlık’ı arayın.</p>
+      </form>
+    </main>
   );
 }
 
@@ -136,7 +115,7 @@ function DemoClosed({ title, description }: { title: string; description: string
 }
 
 const DEMO_HOME = "/muhasebe-paneli";
-const DEMO_REQUEST = `${DEMO_HOME}#demo-iste`;
+const DEMO_REQUEST = `${DEMO_HOME}#iste`;
 
 export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
