@@ -22,24 +22,26 @@ function read(node: Node): string {
  * Hazır metni doldurulmuş haliyle gösterip yazdırır: {unvan} yerine mükellefin adı görünür.
  * Bu yerler tek parça silinir; bir mükellefin yarım kalan adı herkese gitmez.
  */
-export default function PlaceEditor({ label, initial, values, multiline = false, className, onChange }: {
+export default function PlaceEditor({ label, initial, values, tables, multiline = false, className, onChange }: {
   label: string;
   /** Yalnızca ilk açılışta okunur; değiştirmek için key verin. */
   initial: string;
   values: Record<string, string>;
+  /** Yazı yerine çizilecek HTML; kullanıcının yazdığı metin buraya olduğu gibi verilmez. */
+  tables?: Record<string, string>;
   multiline?: boolean;
   className: string;
   onChange: (text: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const start = useRef({ initial, values });
+  const start = useRef({ initial, values, tables });
 
   useEffect(() => {
     const element = box.current;
     if (!element) {
       return;
     }
-    const { initial: text, values: places } = start.current;
+    const { initial: text, values: places, tables: html } = start.current;
     const draw = (piece: string) => piece.split(/(\{[^{}]*\})/).map((part) => {
       const place = part.slice(1, -1).trim().toLocaleLowerCase("tr");
       if (!part.startsWith("{") || !places[place]) {
@@ -48,8 +50,13 @@ export default function PlaceEditor({ label, initial, values, multiline = false,
       const chip = document.createElement("span");
       chip.dataset.place = place;
       chip.contentEditable = "false";
-      chip.textContent = places[place];
-      chip.className = "rounded bg-[#21579f]/10 px-1 text-[#21579f]";
+      if (html?.[place]) {
+        chip.innerHTML = html[place];
+        chip.className = "block max-w-[488px] whitespace-normal rounded bg-[#21579f]/10 p-1 [&_table]:!m-0 [&_table]:bg-white";
+      } else {
+        chip.textContent = places[place];
+        chip.className = "rounded bg-[#21579f]/10 px-1 text-[#21579f]";
+      }
       return chip;
     });
     const lines = text.split("\n");
@@ -88,6 +95,19 @@ export default function PlaceEditor({ label, initial, values, multiline = false,
         document.execCommand("insertText", false, multiline ? text : text.replace(/\s+/g, " "));
       }}
       onDrop={(event) => event.preventDefault()}
+      onClick={(event) => {
+        // Mavi yerin içine yazılamaz; tıklanınca imleç hemen arkasına gelsin.
+        const chip = (event.target as HTMLElement).closest("[data-place]");
+        if (chip) {
+          event.currentTarget.focus();
+          const range = document.createRange();
+          range.setStartAfter(chip);
+          range.collapse(true);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+      }}
       className={`whitespace-pre-wrap break-words outline-none ${className}`}
     />
   );

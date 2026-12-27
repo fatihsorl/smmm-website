@@ -3,19 +3,14 @@
 import { useState } from "react";
 import { FiLock } from "react-icons/fi";
 import { Alert, Button, Card, PageHeader, PasswordField } from "@/components/panel/ui";
-import MailSettings from "@/components/yonetim/MailSettings";
 import { changePassword } from "@/components/yonetim/store";
 import { useSubmit } from "@/components/yonetim/use-cari";
-import type { OfficeData } from "@/lib/office/types";
 
-export default function OfficeSettings({ data, onNotice, onFail }: { data: OfficeData; onNotice: (message: string) => void; onFail: (cause: unknown) => void }) {
+export default function OfficeSettings({ onNotice, onFail }: { onNotice: (message: string) => void; onFail: (cause: unknown) => void }) {
   return (
     <>
       <PageHeader title="Ayarlar" />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <MailSettings data={data} onNotice={onNotice} onFail={onFail} />
-        <PasswordCard onNotice={onNotice} onFail={onFail} />
-      </div>
+      <div className="max-w-lg"><PasswordCard onNotice={onNotice} onFail={onFail} /></div>
     </>
   );
 }

@@ -6,11 +6,11 @@ import { createPortal } from "react-dom";
 import { FiFileText, FiPlus, FiRotateCcw, FiSend, FiUpload, FiX } from "react-icons/fi";
 import { formatDate, messageOf } from "@/lib/masraf-store";
 import { Alert, Button, buttonClass, Card, EmptyState, Modal, PageHeader, SelectField, Spinner } from "@/components/panel/ui";
-import PlaceEditor from "@/components/yonetim/PlaceEditor";
+import MailEditor from "@/components/yonetim/MailEditor";
 import { EmailCell } from "@/components/yonetim/OfficeMail";
 import { loadCari, loadSlips, saveClient, saveSlipTemplate, sendSlips } from "@/components/yonetim/store";
 import { useSubmit } from "@/components/yonetim/use-cari";
-import { composeMail, isEmail, type CariSettings, type MailText } from "@/lib/office/cari";
+import { isEmail, type CariSettings, type MailText } from "@/lib/office/cari";
 import { addMonths, dutiesAt, monthLabel } from "@/lib/office/rules";
 import { clientsInSlip, DEFAULT_SLIPS, digestOf, kindInSlip, MAX_SLIP_BYTES, MAX_SLIPS, samplePdf, SLIP_FILES, SLIP_KINDS, SLIP_LABELS, slipDates, slipMail, slipProblem, slipValues,
   type Slip, type SlipData, type SlipDates, type SlipKind, type SlipTemplates } from "@/lib/office/slips";
@@ -340,23 +340,6 @@ function GreetingCell({ value, label, onSave }: { value: string; label: string; 
       onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
       className="block h-11 w-full rounded-lg border border-slate-300 px-2 outline-none placeholder:text-slate-500 focus:border-[#21579f] focus:ring-1 focus:ring-[#21579f]"
     />
-  );
-}
-
-/** Mail, görüneceği yerin üstünde değiştirilir; ayrı bir yazma kutusu ve {…} yoktur. Yeni metin için key değiştirin. */
-function MailEditor({ initial, values, settings, onChange }: { initial: MailText; values: Record<string, string>; settings: CariSettings; onChange: (patch: Partial<MailText>) => void }) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-[#21579f]">
-      <div className="flex gap-2 border-b border-slate-200 px-4 py-3 text-[15px]">
-        <span className="shrink-0 text-slate-600">Konu:</span>
-        <PlaceEditor label="Konu" initial={initial.subject} values={values} onChange={(subject) => onChange({ subject })} className="min-w-0 flex-1 font-semibold" />
-      </div>
-      <div className="p-4 font-[Arial,Helvetica,sans-serif] text-[15px] leading-[1.6] text-slate-800">
-        <PlaceEditor multiline label="Mail metni" initial={initial.body} values={values} onChange={(body) => onChange({ body })} className="mb-5 min-h-24" />
-        {/* Metin boş verilince yalnızca kapanış ve imza çizilir. */}
-        <div dangerouslySetInnerHTML={{ __html: composeMail({ subject: "", body: "" }, settings, false).html }} />
-      </div>
-    </div>
   );
 }
 

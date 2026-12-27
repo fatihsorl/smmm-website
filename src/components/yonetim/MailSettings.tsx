@@ -1,92 +1,84 @@
 "use client";
 
 import { useState } from "react";
-import { FiSend } from "react-icons/fi";
-import { Alert, Button, Card, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
-import MailPreview from "@/components/yonetim/MailPreview";
+import { FiChevronDown, FiRotateCcw, FiSend } from "react-icons/fi";
+import { Alert, Button, Modal, SwitchField, TextAreaField } from "@/components/panel/ui";
+import MailEditor from "@/components/yonetim/MailEditor";
 import { saveCariSettings, sendTestMail } from "@/components/yonetim/store";
-import { useCari, useSubmit, type Row } from "@/components/yonetim/use-cari";
-import { DEFAULT_MAIL, isDue, reminderMail, SAMPLE, settingsProblem, type CariData, type CariSettings } from "@/lib/office/cari";
-import type { OfficeData } from "@/lib/office/types";
+import { useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
+import { bodyHtml, DEFAULT_MAIL, reminderValues, SAMPLE, settingsProblem, type CariData, type CariSettings } from "@/lib/office/cari";
 
-type Props = { data: OfficeData; onNotice: (message: string) => void; onFail: (cause: unknown) => void };
+const VALUES = reminderValues(SAMPLE.client, SAMPLE.statement);
+const TABLES = { "borçlar": bodyHtml(VALUES["borçlar"]) };
 
-/** Hatırlatma maillerinin bütün ayarları: metin, imza, ödeme bilgisi ve otomatik gönderim. */
-export default function MailSettings({ data, onNotice, onFail }: Props) {
-  const { cari, error, load, rows } = useCari(data, onFail);
-  if (!cari) {
-    return (
-      <Card className="p-5">
-        <h2 className="text-lg font-semibold">Hatırlatma mailleri</h2>
-        {error ? (
-          <div className="mt-4 space-y-3"><Alert tone="err">{error}</Alert><Button onClick={() => void load()}>Tekrar dene</Button></div>
-        ) : <div className="flex justify-center py-16 text-[#21579f]"><Spinner className="h-8 w-8" /></div>}
-      </Card>
-    );
-  }
-  const due = rows.filter((row) => isDue(row.client, row.account, row.statement, cari.reminders, data.today));
-  return <MailForm key={JSON.stringify(cari.settings)} cari={cari} due={due} onFail={onFail} onNotice={onNotice} onSaved={load} />;
-}
-
-function MailForm({ cari, due, onSaved, onNotice, onFail }: Omit<Props, "data"> & { cari: CariData; due: Row[]; onSaved: () => Promise<void> }) {
+/** Hatırlatma maillerinin ayarları: otomatik gönderim, metin, ödeme bilgisi ve imza. due: otomatik mail açılırsa ilk gönderimde mail gidecekler. */
+export default function MailSettings({ cari, due, onClose, onSaved, onFail }: FormProps & { cari: CariData; due: Row[]; onSaved: () => void }) {
   const { settings } = cari;
   const [form, setForm] = useState<CariSettings>(settings);
+  /** Varsayılana dönünce mail yeniden çizilsin. */
+  const [version, setVersion] = useState(0);
+  const [tested, setTested] = useState(false);
   const saving = useSubmit(onFail);
   const testing = useSubmit(onFail);
-  const set = (patch: Partial<CariSettings>) => setForm((value) => ({ ...value, ...patch }));
-  const text = (key: "subject" | "body" | "signature" | "paymentInfo") => ({
-    value: form[key],
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set({ [key]: event.target.value }),
-  });
-  const changed = JSON.stringify(form) !== JSON.stringify(settings);
+  const set = (patch: Partial<CariSettings>) => { setTested(false); setForm((value) => ({ ...value, ...patch })); };
   const problem = settingsProblem(form);
-  const original = form.subject === DEFAULT_MAIL.subject && form.body === DEFAULT_MAIL.body;
 
   return (
-    <Card className="p-5">
-      <h2 className="text-lg font-semibold">Hatırlatma mailleri</h2>
-      {cari.sender ? <p className="mt-1 break-words text-sm text-slate-600">Gönderen: {cari.sender}</p> : null}
-      <form
-        className="mt-4 space-y-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!problem) {
-            void saving.run(() => saveCariSettings(form), () => { onNotice("Mail ayarları kaydedildi"); void onSaved(); });
-          }
-        }}
-      >
+    <Modal wide title="Mail ayarları" description="Burada yaptığınız değişiklik bütün hatırlatma maillerinde geçerli olur." onClose={onClose}>
+      <div className="space-y-6">
         <div>
-          <SwitchField label="Otomatik mail" hint="Açıksa, 2 ay ve üzeri gecikene hafta içi sabah gider. Aynı kişiye en çok 30 günde bir." checked={form.auto} onChange={(auto) => set({ auto })} />
+          <SwitchField label="Otomatik mail" hint="Açıksa 2 ay ve üzeri gecikene hafta içi sabah kendiliğinden gider. Aynı kişiye 30 günde en çok bir kez." checked={form.auto} onChange={(auto) => set({ auto })} />
           {form.auto && !settings.auto ? (
             <Alert tone="warn">
               {due.length ? `Kaydedince ilk gönderimde mail gidecekler: ${due.map((row) => row.client.name).join(", ")}` : "Şu an otomatik mail gidecek mükellef yok."}
             </Alert>
           ) : null}
         </div>
-        <TextField label="Konu" placeholder="Mailin konusu" required maxLength={150} {...text("subject")} />
-        <div>
-          <TextAreaField label="Mail metni" required rows={12} maxLength={4000} hint="{unvan}, {borçlar} ve {tutar} yazan yerlere her mükellefin kendi bilgisi gelir. Borçlar mailde tablo olur." {...text("body")} />
-          {original ? null : (
-            <button type="button" onClick={() => set({ subject: DEFAULT_MAIL.subject, body: DEFAULT_MAIL.body })} className="mt-1 min-h-10 text-sm font-medium text-[#21579f] hover:underline">
-              Hazır metne dön
+
+        <section>
+          <h3 className="text-sm font-medium text-slate-700">Mail böyle görünecek</h3>
+          <p className="mb-2 text-sm text-slate-600">Değiştirmek için yazının üstüne tıklayın. Mavi yerler her mükellefe göre kendiliğinden dolar.</p>
+          <MailEditor key={version} initial={form} values={VALUES} tables={TABLES} settings={form} payment={form.payment} onChange={set} />
+          <div className="mt-1 flex justify-end">
+            <button type="button" disabled={saving.busy} onClick={() => { set({ subject: DEFAULT_MAIL.subject, body: DEFAULT_MAIL.body }); setVersion((value) => value + 1); }} className="flex min-h-10 items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#21579f]">
+              <FiRotateCcw className="h-3.5 w-3.5" aria-hidden />Varsayılan metne dön
             </button>
-          )}
+          </div>
+        </section>
+
+        <div className="divide-y divide-slate-200 rounded-xl border border-slate-300">
+          <Fold title="Ödeme bilgisi" note={form.paymentInfo.trim() ? (form.payment ? "Maillere ekleniyor" : "Eklenmiyor") : "Yazılmadı"}>
+            <TextAreaField label="Banka, hesap sahibi ve IBAN" maxLength={500} value={form.paymentInfo} onChange={(event) => set({ paymentInfo: event.target.value })} />
+            {form.paymentInfo.trim() ? <SwitchField label="Maillere eklensin" checked={form.payment} onChange={(payment) => set({ payment })} /> : null}
+          </Fold>
+          <Fold title="İmza" note={form.signature.trim().split("\n")[0] || "Yazılmadı"}>
+            <TextAreaField label="Mailin altındaki imza" hint="İlk satır büyük ve kalın yazılır. Tahakkuk maillerinde de bu imza kullanılır." rows={7} maxLength={800} value={form.signature} onChange={(event) => set({ signature: event.target.value })} />
+          </Fold>
         </div>
-        <div>
-          <TextAreaField label="Ödeme bilgisi" optional maxLength={500} placeholder="Banka, hesap sahibi ve IBAN" {...text("paymentInfo")} />
-          <SwitchField label="Ödeme bilgisi maillere eklensin" hint="Elle gönderirken her mailde ayrıca seçebilirsiniz." checked={form.payment} onChange={(payment) => set({ payment })} />
-        </div>
-        <TextAreaField label="İmza" hint="İlk satır büyük ve kalın yazılır." optional rows={8} maxLength={800} placeholder="Ad, unvan ve iletişim bilgileri" {...text("signature")} />
-        <MailPreview mail={reminderMail(SAMPLE.client, SAMPLE.statement, form)} settings={form} payment={form.payment} />
+
         {problem ? <Alert tone="warn">{problem}</Alert> : null}
         {saving.error || testing.error ? <Alert tone="err">{saving.error || testing.error}</Alert> : null}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="submit" busy={saving.busy} disabled={!changed || Boolean(problem)} className="sm:flex-1">Mail ayarlarını kaydet</Button>
-          <Button variant="outline" icon={FiSend} busy={testing.busy} disabled={!cari.mailReady || Boolean(problem)} onClick={() => void testing.run(() => sendTestMail(form), () => onNotice("Deneme maili kendi adresinize gönderildi"))}>
-            Kendime deneme gönder
-          </Button>
+        {tested ? <Alert tone="ok">Deneme maili kendi adresinize gönderildi.</Alert> : null}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="outline" icon={FiSend} busy={testing.busy} disabled={!cari.mailReady || Boolean(problem) || saving.busy} onClick={() => void testing.run(() => sendTestMail(form), () => setTested(true))} className="sm:mr-auto">Kendime deneme gönder</Button>
+          <Button variant="neutral" disabled={saving.busy} onClick={onClose}>Vazgeç</Button>
+          <Button busy={saving.busy} disabled={Boolean(problem)} onClick={() => void saving.run(() => saveCariSettings(form), onSaved)}>Kaydet</Button>
         </div>
-      </form>
-    </Card>
+      </div>
+    </Modal>
+  );
+}
+
+/** Seyrek değişen ayar kapalı durur; dokununca açılır. */
+function Fold({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 text-sm [&::-webkit-details-marker]:hidden">
+        <span className="shrink-0 font-medium">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-right text-slate-600">{note}</span>
+        <FiChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="space-y-2 px-4 pb-4 pt-1">{children}</div>
+    </details>
   );
 }

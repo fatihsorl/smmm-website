@@ -206,16 +206,21 @@ export function settingsProblem({ subject, body }: MailText) {
     return "Konu ve mail metni boş kalamaz.";
   }
   const wrong = [...`${subject}\n${body}`.matchAll(PLACES)].find(([, name]) => !KNOWN.includes(placeOf(name)));
-  return wrong ? `${wrong[0]} tanınmıyor. Yalnızca {unvan}, {borçlar} ve {tutar} kullanılabilir.` : "";
+  return wrong ? `${wrong[0]} tanınmıyor, metinden çıkarın.` : "";
 }
 
-/** Hazır metni mükellefin borcuyla doldurur. */
-export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "debts" | "lateAmount">, settings: MailText): MailText {
-  const values: Record<string, string> = {
+/** Hazır metindeki yerlerin bu mükellefteki karşılığı. */
+export function reminderValues(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "debts" | "lateAmount">): Record<string, string> {
+  return {
     unvan: client.fullName || client.name,
     "borçlar": statement.debts.map(({ label, amount }) => `- ${label === "Açılış bakiyesi" ? "Önceki dönemden kalan borç" : label}: ${formatAmount(amount)}`).join("\n"),
     tutar: formatAmount(statement.lateAmount),
   };
+}
+
+/** Hazır metni mükellefin borcuyla doldurur. */
+export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statement: Pick<Statement, "debts" | "lateAmount">, settings: MailText): MailText {
+  const values = reminderValues(client, statement);
   const fill = (text: string) => text.replace(PLACES, (whole, name: string) => values[placeOf(name)] ?? whole);
   return { subject: fill(settings.subject).replace(/\s+/g, " ").trim(), body: fill(settings.body).trim() };
 }
@@ -256,7 +261,7 @@ const TOTAL_LINE = new RegExp(String.raw`^([^-].*?):\s*${AMOUNT}$`);
  * "- Ekim 2026: 5.000,00 TL" gibi alt alta satırlar mailde tablo olur, hemen ardından gelen toplam satırı tablonun sonuna yazılır.
  * Metinden okunduğu için elle eklenen, silinen ya da değiştirilen borç da tabloya geçer.
  */
-function bodyHtml(body: string) {
+export function bodyHtml(body: string) {
   const lines = body.split("\n").map((line) => line.trimEnd());
   const parts: string[] = [];
   let text: string[] = [];

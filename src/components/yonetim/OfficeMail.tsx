@@ -4,17 +4,18 @@ import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { FaWhatsapp } from "react-icons/fa";
-import { FiMail } from "react-icons/fi";
+import { FiMail, FiSettings } from "react-icons/fi";
 import { formatAmount, formatDate, messageOf } from "@/lib/masraf-store";
 import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, buttonClass, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
 import MailPreview from "@/components/yonetim/MailPreview";
+import MailSettings from "@/components/yonetim/MailSettings";
 import { saveClient, saveRemind, sendReminder } from "@/components/yonetim/store";
 import { useCari, useSubmit, type FormProps, type Row } from "@/components/yonetim/use-cari";
-import { isEmail, reminderMail, whatsappLink, type CariSettings } from "@/lib/office/cari";
+import { isDue, isEmail, reminderMail, whatsappLink, type CariSettings } from "@/lib/office/cari";
 import type { OfficeData } from "@/lib/office/types";
 
-/** Hatırlatma maillerinin tamamı burada: kime gideceği, adresler ve gönderim. Metin, imza ve otomatik gönderim Ayarlar'dadır. */
+/** Hatırlatma maillerinin tamamı burada: kime gideceği, adresler, gönderim ve mail ayarları. */
 export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   data: OfficeData;
   onReload: () => Promise<void>;
@@ -24,6 +25,7 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   const { cari, setCari, error, setError, load, rows } = useCari(data, onFail);
   const [all, setAll] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [setup, setSetup] = useState(false);
   const [sending, setSending] = useState<Row[] | null>(null);
 
   if (!cari) {
@@ -62,7 +64,11 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
   const TD = "border-b border-slate-200 px-2";
   return (
     <>
-      <PageHeader title="Hatırlatma mailleri" description={`Geciken borcu olan mükellefe buradan mail gönderin. Otomatik mail ${cari.settings.auto ? "açık" : "kapalı"}, Ayarlar’dan değişir.`} />
+      <PageHeader
+        title="Hatırlatma mailleri"
+        description={`Geciken borcu olan mükellefe buradan mail gönderin. Otomatik mail ${cari.settings.auto ? "açık" : "kapalı"}.`}
+        actions={<Button variant="outline" icon={FiSettings} onClick={() => setSetup(true)}>Mail ayarları</Button>}
+      />
       {cari.mailReady ? null : (
         <div className="mb-4"><Alert tone="warn">Sitenin e-posta hesabı henüz tanımlı değil. Tanımlanana kadar hiçbir mail gitmez.</Alert></div>
       )}
@@ -130,6 +136,16 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
         </section>
       {createPortal(
         <AnimatePresence>
+          {setup ? (
+            <MailSettings
+              key="setup"
+              cari={cari}
+              due={rows.filter((row) => isDue(row.client, row.account, row.statement, cari.reminders, data.today))}
+              onClose={() => setSetup(false)}
+              onFail={onFail}
+              onSaved={() => { setSetup(false); onNotice("Mail ayarları kaydedildi"); void load(); }}
+            />
+          ) : null}
           {sending ? (
             <SendForm
               key="send"
