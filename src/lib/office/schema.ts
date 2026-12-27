@@ -8,6 +8,7 @@ export const FIRST_USERNAME = "soral";
 /** Tabloları yeni sürüme getirir; yapılmış adımı tekrarlamaz. */
 export async function migrateOffices(sql: NeonQueryFunction<false, false>) {
   await splitOffices(sql);
+  await addTasks(sql);
   const [{ done }] = await sql`select to_regclass('office_slips') is not null as done`;
   if (!done) {
     await sql.transaction([
@@ -51,6 +52,32 @@ export async function migrateOffices(sql: NeonQueryFunction<false, false>) {
       )`,
     ]);
   }
+}
+
+/** Süreli işler ve aylık evrak takibi. */
+async function addTasks(sql: NeonQueryFunction<false, false>) {
+  const [{ done }] = await sql`select to_regclass('office_papers') is not null as done`;
+  if (done) {
+    return;
+  }
+  await sql.transaction([
+    sql`select pg_advisory_xact_lock(726354)`,
+    // client_id boşsa ofisin kendi işidir.
+    sql`create table if not exists office_deadlines (
+      id uuid primary key,
+      office_id uuid not null references offices on delete cascade,
+      client_id uuid references office_clients on delete cascade,
+      data jsonb not null
+    )`,
+    sql`create index if not exists office_deadlines_office on office_deadlines (office_id)`,
+    sql`create table if not exists office_papers (
+      client_id uuid not null references office_clients on delete cascade,
+      month text not null,
+      step text not null,
+      at timestamptz not null default now(),
+      primary key (client_id, month, step)
+    )`,
+  ]);
 }
 
 /**

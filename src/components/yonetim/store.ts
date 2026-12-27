@@ -2,6 +2,7 @@ import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/
 import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
 import type { Filing } from "@/lib/office/ebeyan";
 import type { SlipData, SlipKind } from "@/lib/office/slips";
+import type { Deadline, Papers, Step } from "@/lib/office/tasks";
 import type { WorkData, WorkType } from "@/lib/office/work";
 import type { ImportPreview, NewLogin, Note, OfficeClient, OfficeData, OfficeRow, Person, Secrets, SessionInfo, VaultSection } from "@/lib/office/types";
 
@@ -99,6 +100,11 @@ export const saveSecrets = (id: string, secrets: Secrets) => call(`/clients/${id
 export const loadNotes = () => call<Note[]>("/notes");
 export const saveNote = (note: Note) => call("/notes", "POST", note);
 export const deleteNote = (id: string) => call(`/notes?id=${id}`, "DELETE");
+export const loadDeadlines = () => call<Deadline[]>("/deadlines");
+export const saveDeadline = (item: Deadline) => call("/deadlines", "POST", item);
+export const deleteDeadline = (id: string) => call(`/deadlines?id=${id}`, "DELETE");
+export const loadPapers = () => call<Papers>("/papers");
+export const savePaper = (clientId: string, month: string, step: Step, done: boolean) => call("/papers", "POST", { clientId, month, step, done });
 export const changePassword = (current: string, next: string) =>
   call("/password", "POST", { current, next });
 

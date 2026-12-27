@@ -28,7 +28,7 @@ async function signIn(username, secret) {
     return { status: answer.status, text, json: () => JSON.parse(text) };
   };
 }
-const READS = ["", "/cari", "/secrets", "/notes", "/vault", "/slips"];
+const READS = ["", "/cari", "/secrets", "/notes", "/vault", "/slips", "/deadlines", "/papers"];
 /** Ofisin bütün verisi, tek metin. */
 async function snapshot(call) {
   const parts = await Promise.all(READS.map(async (path) => {
@@ -50,7 +50,7 @@ const a = await open(`a-${stamp}`);
 const b = await open(`b-${stamp}`);
 
 const month = new Date().toISOString().slice(0, 7);
-const ids = { client: randomUUID(), person: randomUUID(), entry: randomUUID(), note: randomUUID() };
+const ids = { client: randomUUID(), person: randomUUID(), entry: randomUUID(), note: randomUUID(), deadline: randomUUID() };
 const client = (id, name) => ({
   id, name, type: "LTD", fullName: name, bookType: "bilanco", invoiceType: "ikisi", taxNo: "", tckn: "", tradeNo: "", mersis: "", capital: "",
   address: "", phone: "", email: "x@example.com", fee: 5000, ledgerFee: 700, note: "", endMonth: null,
@@ -81,6 +81,9 @@ const writes = (id, word, amount) => [
   ["POST", "/smm", { ownerId: id.client, month, amount }],
   ["POST", "/smm", { ownerId: id.person, month, amount }],
   ["POST", "/notes", { id: id.note, title: word, body: word }],
+  ["POST", "/deadlines", { id: id.deadline, clientId: id.client, title: word, due: "2027-01-31", repeat: "ay", until: "", day: 31, note: word, done: false }],
+  ["POST", "/deadlines", { id: id.deadline, clientId: "", title: word, due: "2027-01-31", repeat: "", until: "", day: 31, note: word, done: false }],
+  ["POST", "/papers", { clientId: id.client, month, step: "geldi", done: true }],
 ];
 for (const [method, path, body] of [...writes(ids, "GIZLI-A", 700), ["PUT", "/cari/settings", settings("GIZLI-A")], ...["genel", "muhtasar", "kdv", "gecici"].map((kind) => ["PUT", "/slips", { kind, subject: "GIZLI-A", body: "GIZLI-A" }]), ["PUT", "/vault", [{ title: "GIZLI-A", rows: [{ label: "x", value: "GIZLI-A" }] }]]]) {
   const answer = await a(method, path, body);
@@ -112,6 +115,8 @@ for (const [method, path, body] of [
   ["POST", "/smm", { ownerId: ids.person, month, amount: null }],
   ["DELETE", `/cari/entries?id=${ids.entry}`],
   ["DELETE", `/notes?id=${ids.note}`],
+  ["DELETE", `/deadlines?id=${ids.deadline}`],
+  ["POST", "/papers", { clientId: ids.client, month, step: "geldi", done: false }],
   ["DELETE", `/smm/people?id=${ids.person}`],
   ["PUT", "/cari/settings", settings("SALDIRI")],
   ["PUT", "/slips", { kind: "kdv", subject: "SALDIRI", body: "SALDIRI" }],

@@ -6,9 +6,10 @@ import { DEFAULT_MAIL, statementOf, withFee, type Account, type CariData, type C
 import { addMonths, markKey, obligationsOf, type ClientType, type Duties, type Kind, type MarkStatus } from "@/lib/office/rules";
 import { EMPTY_SECRETS, receiptKey, type Note, type OfficeClient, type OfficeData, type Person, type Secrets, type VaultSection } from "@/lib/office/types";
 import { DEFAULT_SLIPS, digestOf, type SlipData, type SlipKind } from "@/lib/office/slips";
+import { paperKey, STEPS, type Deadline, type Papers, type Step } from "@/lib/office/tasks";
 import { isoDay } from "@/lib/tax-calendar";
 
-type State = { slips: SlipData; office: OfficeData; cari: CariData; secrets: Record<string, Secrets>; notes: Note[]; vault: VaultSection[] };
+type State = { deadlines: Deadline[]; papers: Papers; slips: SlipData; office: OfficeData; cari: CariData; secrets: Record<string, Secrets>; notes: Note[]; vault: VaultSection[] };
 
 /** late: ödenmemiş ay sayısı (bu ay dahil). */
 const SAMPLES: Array<{ name: string; fullName: string; type: ClientType; fee: number; late: number; duties?: Partial<Duties> }> = [
@@ -79,7 +80,21 @@ function createState(): State {
     }
   });
 
+  const inDays = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
+  const deadlines = ([["E-imza", 0, 3, "", ""], ["Yapılandırma taksiti", 1, 12, "ay", "Örnek vergi dairesi"], ["İmza sirküleri", 4, 45, "", ""], ["Mali mühür", 6, 160, "", ""], ["Mesleki sorumluluk sigortası", -1, 80, "yil", ""]] as const)
+    .map(([title, owner, days, repeat, note], index): Deadline => {
+      const due = inDays(days);
+      return { id: idOf(5, index + 1), clientId: owner < 0 ? "" : clients[owner].id, title, due, repeat, until: "", day: Number(due.slice(8)), note, done: false };
+    });
+  const papers: Papers = {};
+  clients.forEach((client, index) => STEPS.forEach((step, order) => {
+    if (index % 4 > order) {
+      papers[paperKey(client.id, month, step)] = `${today}T09:00:00.000Z`;
+    }
+  }));
+
   return {
+    deadlines, papers,
     slips: { templates: DEFAULT_SLIPS, slips: [], mailReady: true, sender: "ofis@example.com", demo: true },
     office: {
       people: [{ id: idOf(3, 1), name: "Örnek Kişi", taxNo: "", tckn: "", note: "" }],
@@ -176,6 +191,10 @@ export async function demoRequest(path: string, method: string, input: unknown):
       return structuredClone(secrets);
     case "GET /notes":
       return structuredClone(state.notes);
+    case "GET /deadlines":
+      return structuredClone(state.deadlines);
+    case "GET /papers":
+      return structuredClone(state.papers);
     case "GET /vault":
       return structuredClone(state.vault);
     case "POST /marks": {
@@ -301,6 +320,20 @@ export async function demoRequest(path: string, method: string, input: unknown):
     case "DELETE /notes":
       state.notes = state.notes.filter((item) => item.id !== id);
       break;
+    case "POST /deadlines":
+      put(state.deadlines, body as unknown as Deadline);
+      break;
+    case "DELETE /deadlines":
+      state.deadlines = state.deadlines.filter((item) => item.id !== id);
+      break;
+    case "POST /papers": {
+      const key = paperKey(clientId, String(body.month), body.step as Step);
+      delete state.papers[key];
+      if (body.done) {
+        state.papers[key] = new Date().toISOString();
+      }
+      break;
+    }
     case "PUT /vault":
       state.vault = body as unknown as VaultSection[];
       break;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiClipboard, FiCode, FiCreditCard, FiDollarSign, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiClipboard, FiClock, FiCode, FiCreditCard, FiDollarSign, FiFileText, FiInbox, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
@@ -26,6 +26,8 @@ const WORK_ITEMS = [
 ];
 const NAV_ITEMS = [
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare, admin: false },
+  { key: "papers" as const, label: "Evrak takibi", icon: FiInbox, admin: false },
+  { key: "deadlines" as const, label: "Süreli işler", icon: FiClock, admin: false },
   { key: "ebeyan" as const, label: "e-Beyan karşılaştır", icon: FiClipboard, admin: false },
   { key: "slips" as const, label: "Tahakkuk gönder", icon: FiSend, admin: false },
   { key: "clients" as const, label: "Mükellefler", icon: FiUsers, admin: false },

@@ -167,7 +167,7 @@ export function PanelShell<Key extends string>({
                     type="button"
                     aria-expanded={isOpen(group)}
                     onClick={() => toggle(group)}
-                    className={`flex w-full items-center gap-3 rounded-xl ${rail ? "h-10 min-h-7 shrink px-3.5" : "shrink-0 px-4 py-3"} text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white`}
+                    className={`flex w-full items-center gap-3 rounded-xl ${rail ? "h-10 min-h-6 shrink px-3.5" : "shrink-0 px-4 py-3"} text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white`}
                   >
                     <FiFolder className="h-5 w-5 shrink-0" aria-hidden />
                     <span className={`flex-1 ${rail ? RAIL_TEXT : ""}`}>{group}</span>
@@ -179,7 +179,7 @@ export function PanelShell<Key extends string>({
                   type="button"
                   aria-current={active === item.key ? "page" : undefined}
                   onClick={() => onSelect(item.key)}
-                  className={`relative flex w-full ${rail ? "h-10 min-h-7 shrink" : "shrink-0"} ${start ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "pr-3.5" : "py-3 pr-4"} ${!group ? (rail ? "pl-3.5" : "pl-4") : rail ? "pl-3.5 transition-[padding] group-hover/rail:pl-8 group-has-[:focus-visible]/rail:pl-8" : "pl-8"} text-left text-sm font-medium duration-200 ${group ? "" : "transition-colors"} ${
+                  className={`relative flex w-full ${rail ? "h-10 min-h-6 shrink" : "shrink-0"} ${start ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "pr-3.5" : "py-3 pr-4"} ${!group ? (rail ? "pl-3.5" : "pl-4") : rail ? "pl-3.5 transition-[padding] group-hover/rail:pl-8 group-has-[:focus-visible]/rail:pl-8" : "pl-8"} text-left text-sm font-medium duration-200 ${group ? "" : "transition-colors"} ${
                     active === item.key
                       ? "text-[#0f2a4d]"
                       : "text-white/70 hover:bg-white/10 hover:text-white"
