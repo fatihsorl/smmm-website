@@ -135,7 +135,7 @@ function DemoClosed({ title, description }: { title: string; description: string
   );
 }
 
-const DEMO_HOME = "/tr/muhasebe-paneli";
+const DEMO_HOME = "/muhasebe-paneli";
 const DEMO_REQUEST = `${DEMO_HOME}#demo-iste`;
 
 export default function YonetimApp({ demo = false }: { demo?: boolean }) {
