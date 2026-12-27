@@ -22,6 +22,8 @@ export type OfficeClient = Taxpayer & {
   tckn: string;
   tradeNo: string;
   mersis: string;
+  /** SGK işyeri sicil numaraları, virgülle ayrılır. SGK belgelerinde vergi numarası yazmaz. */
+  workplaces?: string;
   capital: string;
   address: string;
   phone: string;

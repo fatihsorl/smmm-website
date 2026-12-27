@@ -12,17 +12,25 @@ import { loadCari, loadSlips, saveClient, saveSlipTemplate, sendSlips } from "@/
 import { useSubmit } from "@/components/yonetim/use-cari";
 import { isEmail, type CariSettings, type MailText } from "@/lib/office/cari";
 import { addMonths, dutiesAt, monthLabel } from "@/lib/office/rules";
-import { clientsInSlip, DEFAULT_SLIPS, digestOf, kindInSlip, MAX_SLIP_BYTES, MAX_SLIPS, samplePdf, SLIP_FILES, SLIP_KINDS, SLIP_LABELS, slipDates, slipMail, slipProblem, slipValues,
-  type Slip, type SlipData, type SlipDates, type SlipKind, type SlipTemplates } from "@/lib/office/slips";
+import { clientsInSlip, DEFAULT_SLIPS, digestOf, dueInSlip, hasWorkplace, kindInSlip, periodInSlip, SLIP_DATE_KEYS, workplaceInSlip, MAX_SLIP_BYTES, MAX_SLIPS, samplePdf, SLIP_FILES, SLIP_KINDS, SLIP_LABELS, slipDates, slipMail, slipProblem, slipValues,
+  type Slip, type SlipData, type SlipDates, type SlipKind, type SlipPeriod, type SlipTemplates } from "@/lib/office/slips";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 import { isPdfFile } from "@/lib/upload-files";
 
 /** note: mükellef neden kendiliğinden bulunamadı. code: tahakkuktan okunan tür, kind: seçilen tür; boşsa ek dosyadır. */
-type Item = { digest: string; file: File; clientId: string; note: string; found: string[]; code: SlipKind | ""; kind: SlipKind | "" };
-/** Bir mail: bir mükellefin aynı türdeki tahakkukları ve ekleri. hint: göndermeyi engellemeyen hatırlatma. */
-type Group = { key: string; client: OfficeClient; kind: SlipKind; items: Item[]; sent: Slip | undefined; problem: string; hint: string };
+type Item = { digest: string; file: File; clientId: string; note: string; found: string[]; code: SlipKind | ""; kind: SlipKind | "";
+  /** Dosyada yazanlar; okunamadıysa boş. */
+  period: SlipPeriod | null; due: string; workplace: string };
+/** Bir mail: bir mükellefin aynı türdeki tahakkukları ve ekleri. hints: göndermeyi engellemeyen uyarılar. from: tahakkukta yazan dönemin ilk ayı. */
+type Group = { key: string; client: OfficeClient; kind: SlipKind; items: Item[]; sent: Slip | undefined; problem: string; hints: string[];
+  slot: string; period: string; from: string | undefined; dates: SlipDates };
 type Info = SlipData & { settings: CariSettings };
 const DATE_LABELS: Record<keyof SlipDates, string> = { muhtasar: "Muhtasar", sgk: "SGK", kdv: "KDV", gecici: "Geçici vergi" };
+/** Son ödeme günü geçmişse uyarı. */
+const overdue = (kind: SlipKind, dates: SlipDates, today: string) => {
+  const late = SLIP_DATE_KEYS[kind].filter((key) => dates[key] < today);
+  return late.length ? [`Son ödeme günü geçmiş: ${late.map((key) => `${DATE_LABELS[key]} ${formatDate(dates[key])}`).join(", ")}`] : [];
+};
 const ACCEPT = ".pdf,.xls,.xlsx,.doc,.docx";
 
 /** Tahakkuk PDF'leri yüklenir, içindeki vergi numarasından mükellef bulunur ve herkese kendi tahakkuku mail ile gider. */
@@ -36,9 +44,8 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
   const [error, setError] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [reading, setReading] = useState(false);
-  const [month, setMonth] = useState(() => addMonths(data.today.slice(0, 7), -1));
-  /** Elle değiştirilen ödeme günleri; dönem değişince takvime döner. */
-  const [changed, setChanged] = useState<Partial<SlipDates>>({});
+  /** Elle seçilen dönemler. */
+  const [periods, setPeriods] = useState<Record<string, string>>({});
   const [again, setAgain] = useState<string[]>([]);
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [dialog, setDialog] = useState<"send" | "text" | null>(null);
@@ -67,27 +74,61 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
     setError("");
     const skipped: string[] = [];
     const next: Item[] = [];
-    const { pdfText } = await import("@/lib/pdf-pages");
+    const texts: Array<{ digest: string; file: File; text: string | null }> = [];
     for (const file of files) {
       if (!SLIP_FILES.test(file.name) || file.size > MAX_SLIP_BYTES) {
         skipped.push(file.name);
         continue;
       }
       const digest = await digestOf(file);
-      if ([...items, ...next].some((item) => item.digest === digest)) {
-        continue;
+      if (![...items, ...texts].some((item) => item.digest === digest)) {
+        texts.push({ digest, file, text: await textOfFile(file).catch(() => null) });
       }
-      const text = isPdfFile(file) ? await pdfText(file).catch(() => null) : "";
-      const found = text ? clientsInSlip(text, data.clients) : [];
+    }
+    // Pusula ve bordroda hem vergi hem işyeri numarası yazar; SGK belgeleri buradan öğrenilen numarayla bulunur.
+    const clients = data.clients.map((client) => ({ ...client }));
+    const learned = new Set<OfficeClient>();
+    for (const { text } of texts) {
+      const workplace = workplaceInSlip(text ?? "");
+      const [owner, ...others] = workplace ? clientsInSlip(text ?? "", clients) : [];
+      if (owner && !others.length && !clients.some((client) => hasWorkplace(client, workplace))) {
+        owner.workplaces = [owner.workplaces, workplace].filter(Boolean).join(", ");
+        learned.add(owner);
+      }
+    }
+    for (const { digest, file, text } of texts) {
+      const found = text ? clientsInSlip(text, clients) : [];
+      const code = text ? kindInSlip(text) : "";
+      const workplace = workplaceInSlip(text ?? "");
       next.push({
         digest, file, found: found.map((client) => client.id), clientId: target?.client.id ?? (found.length === 1 ? found[0].id : ""),
-        code: text ? kindInSlip(text) : "", kind: target?.kind ?? (text ? kindInSlip(text) : ""),
+        code, kind: target?.kind ?? code, period: text ? periodInSlip(text) : null, due: text && code ? dueInSlip(text) : "", workplace,
         note: found.length > 1 ? `Dosyada birden çok mükellefin numarası var: ${found.map((client) => client.name).join(", ")}`
-          : !isPdfFile(file) ? "Excel ve Word dosyasının mükellefini siz seçin" : text === null ? "Dosya okunamadı" : text.trim() ? "Dosyadaki vergi numarası listenizde yok" : "Dosya taranmış resim, içindeki yazı okunamıyor",
+          : /\.docx?$/i.test(file.name) ? "Word dosyasının mükellefini siz seçin" : text === null ? "Dosya okunamadı"
+          : workplace ? "Bu SGK işyeri numarası henüz kayıtlı değil. Pusulayı ya da bordroyu da yükleyin veya mükellefi seçin"
+          : text.trim() ? "Dosyada listenizdeki bir vergi numarası yok" : "Dosya taranmış resim, içindeki yazı okunamıyor",
       });
     }
-    setItems((value) => [...value, ...next]);
+    setItems((value) => [
+      ...value.map((item) => {
+        const owner = item.clientId || !item.workplace ? undefined : [...learned].find((client) => hasWorkplace(client, item.workplace));
+        return owner ? { ...item, clientId: owner.id, found: [owner.id] } : item;
+      }),
+      ...next,
+    ]);
     setReading(false);
+    if (learned.size) {
+      try {
+        for (const client of learned) {
+          await saveClient(client);
+        }
+        await onReload();
+        onNotice(`SGK işyeri numarası karta kaydedildi: ${[...learned].map((client) => client.name).join(", ")}`);
+      } catch (cause) {
+        onFail(cause);
+        setError(`SGK işyeri numarası karta kaydedilemedi. ${messageOf(cause)}`);
+      }
+    }
     if (skipped.length) {
       setError(`Eklenmedi: ${skipped.join(", ")}. 4 MB'tan küçük PDF, Excel ve Word dosyası yüklenir.`);
     }
@@ -95,17 +136,19 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
 
   function addSamples() {
     const samples = data.clients.slice(0, 4);
+    const month = lastMonth.split("-").reverse().join("/");
+    const due = slipDates(lastMonth, data.official);
     void add([
-      ...samples.flatMap((client) => ([["KDV tahakkuk", "0015 - KDV"], ["Muhtasar tahakkuk", "0003 STPJ"], ["ücret bordrosu", ""]] as const).slice(0, client.type === "ŞAHIS" ? 1 : 3).map(([title, code]) =>
-        samplePdf(`${client.name} ${title}.pdf`, ["ORNEK BELGE", code, `Vergi No: ${client.taxNo}`]))),
+      ...samples.flatMap((client) => ([["KDV tahakkuk", `0015 0,00 ${formatDate(due.kdv).replaceAll(".", "/")} KDV`], ["Muhtasar tahakkuk", `0003 0,00 ${formatDate(due.muhtasar).replaceAll(".", "/")} STPJ`], ["ücret bordrosu", ""]] as const).slice(0, client.type === "ŞAHIS" ? 1 : 3).map(([title, code]) =>
+        samplePdf(`${client.name} ${title}.pdf`, ["ORNEK BELGE", `${month}-${month}`, code, `Vergi No: ${client.taxNo}`]))),
       samplePdf("Bilinmeyen tahakkuk.pdf", ["ORNEK TAHAKKUK FISI", "Vergi No: 9999999999"]),
     ]);
   }
 
   const assign = (digest: string, clientId: string) => setItems((value) => value.map((item) => (item.digest === digest ? { ...item, clientId } : item)));
   const remove = (digest: string) => setItems((value) => value.filter((item) => item.digest !== digest));
+  const lastMonth = addMonths(data.today.slice(0, 7), -1);
   const unknown = items.filter((item) => !item.clientId);
-  const dates = { ...slipDates(month, data.official), ...changed };
   const groups = data.clients.flatMap((client): Group[] => {
     const own = items.filter((item) => item.clientId === client.id);
     // Bordro, pusula ve SGK belgelerinde vergi kodu yoktur; muhtasar maili varsa onunla gider.
@@ -116,14 +159,29 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
         return [];
       }
       const text = info.templates[kind].body.toLocaleLowerCase("tr");
+      const lead = files.find((item) => item.code === kind && item.period) ?? files.find((item) => item.period);
+      const read = lead?.period ?? null;
+      const slot = `${client.id}|${kind}|${read?.to ?? ""}`;
+      const period = periods[slot] ?? read?.to ?? lastMonth;
+      // Dönem elle değiştirildiyse tahakkuktaki vade o döneme ait değildir.
+      const source = read?.to === period ? lead : undefined;
+      const dates = slipDates(period, data.official);
+      if (source?.due && source.code === kind && kind !== "genel") {
+        dates[kind] = source.due;
+      }
+      const strays = read ? files.flatMap((item) => (item.period && (item.period.to < read.from || item.period.from > read.to) ? [item.period.to] : [])) : [];
       return [{
-        key: `${client.id}|${kind}`, client, kind, items: files,
+        key: `${client.id}|${kind}`, client, kind, items: files, slot, period, from: source?.code === "muhtasar" ? source.period?.from : undefined, dates,
         sent: info.slips.find((slip) => slip.clientId === client.id && slip.status !== "hata" && files.some((item) => item.digest === slip.digest)),
         problem: !isEmail(client.email) ? "E-posta adresini yazın"
           : files.length > MAX_SLIPS || files.reduce((sum, item) => sum + item.file.size, 0) > MAX_SLIP_BYTES ? `Bir mailde en çok ${MAX_SLIPS} dosya ve 4 MB gider` : "",
-        hint: kind !== "muhtasar" ? ""
-          : dutiesAt(client, addMonths(month, 1))?.sgk === false ? "Bu mükellefte SGK yok, göndermeden metne bakın"
-          : text.includes("bordro") && files.every((item) => item.code) ? "Metinde bordro ekte yazıyor, bordroyu ekleyin" : "",
+        hints: [
+          ...(!read && !periods[slot] ? ["Dosyada dönem yazmıyor, seçili ayı kontrol edin"] : []),
+          ...(read && strays.length ? [`Farklı ayların dosyaları var: ${[...new Set([read.to, ...strays])].sort().map(monthLabel).join(", ")}`] : []),
+          ...(kind !== "muhtasar" ? []
+            : dutiesAt(client, addMonths(period, 1))?.sgk === false ? ["Bu mükellefte SGK yok, göndermeden metne bakın"]
+            : text.includes("bordro") && files.every((item) => item.code) ? ["Metinde bordro ekte yazıyor, bordroyu ekleyin"] : []),
+        ],
       }];
     });
   });
@@ -146,7 +204,7 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
   const months = Array.from({ length: 13 }, (_, index) => addMonths(data.today.slice(0, 7), -index));
   return (
     <>
-      <PageHeader title="Tahakkuk gönder" description="Tahakkuk PDF’lerini yükleyin. Panel mükellefi vergi numarasından, gidecek maili vergi kodundan bulur." />
+      <PageHeader title="Tahakkuk gönder" description="Tahakkuk PDF’lerini yükleyin. Panel mükellefi, dönemi ve gidecek maili dosyanın içinden okur." />
       {info.mailReady ? null : <div className="mb-4"><Alert tone="warn">Sitenin e-posta hesabı henüz tanımlı değil. Tanımlanana kadar hiçbir mail gitmez.</Alert></div>}
       {error ? <div className="mb-4"><Alert tone="err">{error}</Alert></div> : null}
 
@@ -164,10 +222,7 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
             onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ""; void add(files); }}
           />
         </label>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
-          <SelectField label="Dönem" value={month} onChange={(event) => { setMonth(event.target.value); setChanged({}); }}>
-            {months.map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}
-          </SelectField>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => setDialog("text")}>Mail metinlerini düzenle</Button>
           {info.demo ? <Button variant="outline" disabled={reading} onClick={addSamples}>Örnek tahakkuk ekle</Button> : null}
         </div>
@@ -197,24 +252,23 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
             <h2 className="font-semibold">Gönderilecekler ({ready.length})</h2>
             <Button icon={FiSend} disabled={!ready.length || !info.mailReady || reading} onClick={() => setDialog("send")}>{ready.length ? `${ready.length} mail gönder` : "Gönder"}</Button>
           </div>
-          <div className="flex flex-wrap items-end gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
-            <p className="w-full text-sm text-slate-600">Maillerde yazacak son ödeme tarihleri. Takvimden gelir, gerekirse değiştirin.</p>
-            {(["muhtasar", "sgk", "kdv", "gecici"] as const).filter((item) => groups.some((group) => group.kind === (item === "sgk" ? "muhtasar" : item))).map((item) => (
-              <label key={item} className="text-sm font-medium text-slate-700">{DATE_LABELS[item]}
-                <input type="date" value={dates[item]} onChange={(event) => { const { value } = event.target; if (value) { setChanged((current) => ({ ...current, [item]: value })); } }} className="mt-1 block h-11 rounded-lg border border-slate-300 bg-white px-3 font-normal" />
-              </label>
-            ))}
-          </div>
           <ul className="divide-y divide-slate-200">
             {groups.map((group) => {
-              const { key, client, kind, items: own, sent, problem, hint } = group;
+              const { key, client, kind, items: own, sent, problem, period, dates } = group;
+              const hints = [...group.hints, ...overdue(kind, dates, data.today)];
               return (
                 <li key={key} className="grid gap-x-5 gap-y-3 p-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_17rem_13rem] lg:items-start">
                   <div className="min-w-0">
                     <p className="font-semibold">{client.name}</p>
-                    <select aria-label={`${client.name} mail türü`} value={kind} onChange={(event) => setKind(group, event.target.value as SlipKind)} className="my-1 h-9 max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
-                      {SLIP_KINDS.map((value) => <option key={value} value={value}>{SLIP_LABELS[value]}</option>)}
-                    </select>
+                    <div className="flex flex-wrap gap-x-2">
+                      <select aria-label={`${client.name} mail türü`} value={kind} onChange={(event) => setKind(group, event.target.value as SlipKind)} className="my-1 h-9 max-w-full rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                        {SLIP_KINDS.map((value) => <option key={value} value={value}>{SLIP_LABELS[value]}</option>)}
+                      </select>
+                      <select aria-label={`${client.name} dönemi`} value={period} onChange={(event) => { const { value } = event.target; setPeriods((current) => ({ ...current, [group.slot]: value })); }} className="my-1 h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                        {(months.includes(period) ? months : [period, ...months]).map((value) => <option key={value} value={value}>{monthLabel(value)}</option>)}
+                      </select>
+                    </div>
+                    {SLIP_DATE_KEYS[kind].length ? <p className="py-1 text-sm text-slate-600">Son ödeme: {SLIP_DATE_KEYS[kind].map((item) => `${SLIP_DATE_KEYS[kind].length > 1 ? `${DATE_LABELS[item]} ` : ""}${formatDate(dates[item])}`).join(", ")}</p> : null}
                     <ul>{own.map((item) => {
                       const other = item.found.length && !item.found.includes(client.id) ? nameOf(item.found[0]) : "";
                       return (
@@ -223,7 +277,7 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
                             <FileLink file={item.file} />
                             <RemoveButton name={item.file.name} onClick={() => remove(item.digest)} />
                           </span>
-                          {other ? <span className="block text-sm font-medium text-red-700">Dikkat: bu dosyada {other} mükellefinin vergi numarası var</span> : null}
+                          {other ? <span className="block text-sm font-medium text-red-700">Dikkat: bu dosyada {other} mükellefinin numarası var</span> : null}
                         </li>
                       );
                     })}</ul>
@@ -246,7 +300,7 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
                           </label>
                         </>
                       ) : problem ? <p className="text-amber-900">{problem}</p> : <p className="text-slate-600">Hazır</p>}
-                    {hint && !sent ? <p className="mt-1 text-amber-900">{hint}</p> : null}
+                    {sent ? null : hints.map((hint) => <p key={hint} className="mt-1 text-amber-900">{hint}</p>)}
                   </div>
                 </li>
               );
@@ -272,10 +326,10 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
       {createPortal(
         <AnimatePresence>
           {dialog === "text" ? (
-            <TextForm key="text" info={info} client={groups[0]?.client ?? data.clients[0]} first={groups[0]?.kind ?? "muhtasar"} month={month} dates={dates} onClose={() => setDialog(null)} onFail={onFail} onSaved={(templates) => { setInfo({ ...info, templates }); setDialog(null); onNotice("Mail metinleri kaydedildi"); }} />
+            <TextForm key="text" info={info} client={groups[0]?.client ?? data.clients[0]} first={groups[0]?.kind ?? "muhtasar"} month={groups[0]?.period ?? lastMonth} dates={groups[0]?.dates ?? slipDates(lastMonth, data.official)} onClose={() => setDialog(null)} onFail={onFail} onSaved={(templates) => { setInfo({ ...info, templates }); setDialog(null); onNotice("Mail metinleri kaydedildi"); }} />
           ) : dialog === "send" ? (
             <SendForm
-              key="send" groups={ready} info={info} month={month} dates={dates} again={again} onFail={onFail}
+              key="send" groups={ready} info={info} today={data.today} again={again} onFail={onFail}
               onClose={(result) => {
                 setDialog(null);
                 if (result) {
@@ -292,6 +346,13 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
       )}
     </>
   );
+}
+
+async function textOfFile(file: File) {
+  if (isPdfFile(file)) {
+    return (await import("@/lib/pdf-pages")).pdfText(file);
+  }
+  return /\.xlsx?$/i.test(file.name) ? (await import("@/lib/office/excel-text")).excelText(file) : "";
 }
 
 /** Göndermeden önce dosyaya bakılabilsin. */
@@ -363,17 +424,21 @@ function TextForm({ info, client = SAMPLE_CLIENT, first, month, dates, onSaved, 
 type Result = { sent: string[]; failed: Record<string, string> };
 
 /** Son kontrol; buradaki değişiklik yalnızca o maile yazılır. Birinin adresi hatalıysa diğerleri yine gider; art arda iki mail gitmezse sorun hesaptadır, durur. */
-function SendForm({ groups: initial, info, month, dates, again, onClose, onFail }: {
-  groups: Group[]; info: Info; month: string; dates: SlipDates; again: string[];
+function SendForm({ groups: initial, info, today, again, onClose, onFail }: {
+  groups: Group[]; info: Info; today: string; again: string[];
   onClose: (result: Result | null) => void; onFail: (cause: unknown) => void;
 }) {
   const [groups] = useState(initial);
   const [shownKey, setShownKey] = useState(groups[0].key);
   const [edits, setEdits] = useState<Record<string, MailText>>({});
+  /** Yalnızca bu mailde değiştirilen ödeme günleri. */
+  const [changed, setChanged] = useState<Record<string, Partial<SlipDates>>>({});
   const [progress, setProgress] = useState<number | null>(null);
   const shown = groups.find((group) => group.key === shownKey) ?? groups[0];
   const textOf = (group: Group) => edits[group.key] ?? info.templates[group.kind];
-  const valuesOf = (group: Group) => slipValues(group.client, group.kind, month, dates);
+  const datesOf = (group: Group) => ({ ...group.dates, ...changed[group.key] });
+  const valuesOf = (group: Group) => slipValues(group.client, group.kind, group.period, datesOf(group), group.from);
+  const dates = datesOf(shown);
   const wrong = groups.find((group) => slipProblem(textOf(group)));
 
   async function send() {
@@ -382,7 +447,7 @@ function SendForm({ groups: initial, info, month, dates, again, onClose, onFail 
     for (const [index, group] of groups.entries()) {
       setProgress(index + 1);
       try {
-        await sendSlips(group.client.id, month, slipMail(textOf(group), valuesOf(group)), group.items.map((item) => item.file), again.includes(group.key));
+        await sendSlips(group.client.id, group.period, slipMail(textOf(group), valuesOf(group)), group.items.map((item) => item.file), again.includes(group.key));
         result.sent.push(group.key);
         streak = 0;
       } catch (cause) {
@@ -410,12 +475,21 @@ function SendForm({ groups: initial, info, month, dates, again, onClose, onFail 
           <dt className="text-slate-600">Alıcı</dt><dd className="break-all font-medium">{shown.client.email}</dd>
           <dt className="pt-2 text-slate-600">Ekler</dt><dd>{shown.items.map((item) => <FileLink key={item.digest} file={item.file} />)}</dd>
         </dl>
-        {shown.hint ? <Alert tone="warn">{shown.hint}</Alert> : null}
+        {SLIP_DATE_KEYS[shown.kind].length ? (
+          <div className="flex flex-wrap gap-3">
+            {SLIP_DATE_KEYS[shown.kind].map((item) => (
+              <label key={item} className="text-sm text-slate-600">{DATE_LABELS[item]} son ödeme
+                <input type="date" disabled={busy} value={dates[item]} onChange={(event) => { const { value } = event.target; if (value) { setChanged((current) => ({ ...current, [shown.key]: { ...current[shown.key], [item]: value } })); } }} className="mt-1 block h-11 rounded-lg border border-slate-300 bg-white px-3 text-[#102033]" />
+              </label>
+            ))}
+          </div>
+        ) : null}
+        {[...shown.hints, ...overdue(shown.kind, dates, today)].map((hint) => <Alert key={hint} tone="warn">{hint}</Alert>)}
         <section>
           <h3 className="text-sm font-medium text-slate-700">Mail böyle görünecek</h3>
           <p className="mb-2 text-sm text-slate-600">Yazının üstüne tıklayıp yalnızca bu maili değiştirebilirsiniz.</p>
           <fieldset disabled={busy} className={busy ? "pointer-events-none opacity-60" : ""}>
-            <MailEditor key={shown.key} initial={textOf(shown)} values={valuesOf(shown)} settings={info.settings} onChange={(patch) => setEdits((value) => ({ ...value, [shown.key]: { ...(value[shown.key] ?? info.templates[shown.kind]), ...patch } }))} />
+            <MailEditor key={`${shown.key}${Object.values(dates).join()}`} initial={textOf(shown)} values={valuesOf(shown)} settings={info.settings} onChange={(patch) => setEdits((value) => ({ ...value, [shown.key]: { ...(value[shown.key] ?? info.templates[shown.kind]), ...patch } }))} />
           </fieldset>
         </section>
         {wrong ? <Alert tone="warn">{wrong.client.name}: {slipProblem(textOf(wrong))}</Alert> : null}

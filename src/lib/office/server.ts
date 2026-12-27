@@ -249,6 +249,7 @@ export function readClient(body: Record<string, unknown> | null): OfficeClient |
     tckn: cleanText(body.tckn, 20),
     tradeNo: cleanText(body.tradeNo, 40),
     mersis: cleanText(body.mersis, 40),
+    workplaces: cleanText(body.workplaces, 300),
     capital: cleanText(body.capital, 40),
     address: cleanText(body.address, 500),
     phone: cleanText(body.phone, 40),

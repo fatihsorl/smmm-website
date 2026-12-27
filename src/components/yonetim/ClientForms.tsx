@@ -52,6 +52,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
     tckn: client?.tckn ?? "",
     tradeNo: client?.tradeNo ?? "",
     mersis: client?.mersis ?? "",
+    workplaces: client?.workplaces ?? "",
     capital: client?.capital ?? "",
     address: client?.address ?? "",
     phone: client?.phone ?? "",
@@ -168,6 +169,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
           <div className="sm:col-span-2"><TextField label="Adres" optional placeholder="Merkez adresi" maxLength={500} {...text("address")} /></div>
           <TextField label="Ticaret sicil numarası" optional placeholder="Sicil no" maxLength={40} {...text("tradeNo")} />
           <TextField label="Mersis numarası" optional placeholder="16 hane" maxLength={40} {...text("mersis")} />
+          <TextField label="SGK işyeri sicil numarası" optional placeholder="26 hane" hint="Birden çoksa virgülle ayırın" maxLength={300} {...text("workplaces")} />
           <TextField label="Sermaye" optional placeholder="50000" maxLength={40} {...text("capital")} />
           <TextField label="Aylık ücret" optional placeholder="0,00" suffix="TL" inputMode="decimal" {...text("fee")} />
           <TextField label="e-Defter ücreti (yıllık)" optional placeholder="0,00" suffix="TL" inputMode="decimal" {...text("ledgerFee")} />

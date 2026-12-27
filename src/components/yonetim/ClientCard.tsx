@@ -79,6 +79,7 @@ function Plate({ client, data, onCopy, onEdit }: { client: OfficeClient; data: O
           <Fact label="TC kimlik numarası" value={client.tckn} onCopy={onCopy} />
           <Fact label="Ticaret sicil numarası" value={client.tradeNo} onCopy={onCopy} />
           <Fact label="Mersis numarası" value={client.mersis} onCopy={onCopy} />
+          <Fact label="SGK işyeri sicil numarası" value={client.workplaces ?? ""} onCopy={onCopy} />
         </dl>
 
         <div className="mt-5 flex min-h-20 flex-wrap items-center justify-between gap-4 border-t border-[#0f2a4d]/15 pt-4">

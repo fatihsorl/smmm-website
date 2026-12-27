@@ -105,6 +105,47 @@ export function kindInSlip(text: string): SlipKind | "" {
   return found.length === 1 ? found[0] : "";
 }
 
+/** Dosyanın ait olduğu dönem ("2026-04"); üç aylık beyannamede from ilk, to son aydır. */
+export type SlipPeriod = { from: string; to: string };
+
+/** Vergi tahakkukunda "04/2026-04/2026", SGK belgelerinde "2026/04", pusulada "04/2026", bordroda "NİSAN 2026" yazar. Birden çok ay varsa tahmin edilmez. */
+export function periodInSlip(text: string): SlipPeriod | null {
+  const range = text.match(/(?<![\d/])(0[1-9]|1[0-2])\/(20\d\d)\s*-\s*(0[1-9]|1[0-2])\/(20\d\d)(?![\d/])/);
+  if (range) {
+    const [from, to] = [`${range[2]}-${range[1]}`, `${range[4]}-${range[3]}`];
+    return from <= to ? { from, to } : null;
+  }
+  const names = MONTHS.map((name) => name.toLocaleLowerCase("tr"));
+  const found = new Set([
+    ...[...text.matchAll(/(?<![\d/.])(20\d\d)\/(0[1-9]|1[0-2])(?![\d/])/g)].map(([, year, month]) => `${year}-${month}`),
+    ...[...text.matchAll(/(?<![\d/.])(0[1-9]|1[0-2])\/(20\d\d)(?![\d/])/g)].map(([, month, year]) => `${year}-${month}`),
+    // "24 Nisan 2026" bir gündür, dönem değildir.
+    ...[...text.toLocaleLowerCase("tr").matchAll(new RegExp(`(?<!\\p{L}|\\d[ .])(${names.join("|")})\\s+(20\\d\\d)(?!\\d)`, "gu"))]
+      .map(([, name, year]) => `${year}-${String(names.indexOf(name) + 1).padStart(2, "0")}`),
+  ]);
+  const [only] = found;
+  return found.size === 1 ? { from: only, to: only } : null;
+}
+
+/** Tahakkukun tablosunda tutarlardan sonra yazan vade. Satırlarda farklı günler varsa boş döner, takvimdeki gün kullanılır. */
+export function dueInSlip(text: string) {
+  const days = new Set([...text.matchAll(/\d,\d{2}\s+(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/(20\d\d)(?![\d/])/g)].map(([, day, month, year]) => `${year}-${month}-${day}`));
+  return days.size === 1 ? [...days][0] : "";
+}
+
+/** SGK işyeri sicil numarası. Fişte "…430-23/000", pusulada 26 hane bitişik yazar. */
+export function workplaceInSlip(text: string) {
+  const found = new Set([...text.matchAll(/(?<!\d)(\d{21})-?(\d{2})\/?(\d{3})(?!\d)/g)].map(([, place, check, agent]) => place + check + agent));
+  return new Set([...found].map(workplaceKey)).size === 1 ? [...found][0] : "";
+}
+/** Bordro programı kontrol hanelerini boş bırakabildiği için o iki hane karşılaştırılmaz. */
+const workplaceKey = (value: string) => value.slice(0, 21) + value.slice(23);
+export const hasWorkplace = (client: Pick<OfficeClient, "workplaces">, workplace: string) =>
+  (client.workplaces ?? "").split(/[,;\n]/).some((item) => workplaceKey(item.replace(/\D/g, "")) === workplaceKey(workplace));
+
+/** Maildeki tarihler; geçmiş olanlar için uyarı verilir. */
+export const SLIP_DATE_KEYS: Record<SlipKind, Array<keyof SlipDates>> = { muhtasar: ["muhtasar", "sgk"], kdv: ["kdv"], gecici: ["gecici"], genel: [] };
+
 /** Bir mailde en çok bu kadar dosya; sunucu daha büyük isteği kabul etmez. */
 export const MAX_SLIPS = 10;
 export const MAX_SLIP_BYTES = 4_000_000;
@@ -126,12 +167,12 @@ export function slipProblem({ subject, body }: MailText) {
 }
 
 /** Hazır metindeki yerlerin bu mükellefteki karşılığı. */
-export function slipValues(client: Pick<OfficeClient, "name" | "fullName" | "type" | "duties" | "endMonth">, kind: SlipKind, period: string, dates: SlipDates): Record<string, string> {
+export function slipValues(client: Pick<OfficeClient, "name" | "fullName" | "type" | "duties" | "endMonth">, kind: SlipKind, period: string, dates: SlipDates, from?: string): Record<string, string> {
   const name = client.fullName || client.name;
   // Geçici vergi mailindeki yıl ve dönem, seçilen aya kadar biten son üç aylık dönemdir.
   const [year, month] = splitMonth(kind === "gecici" ? quarterEnd(period) : period);
-  // Muhtasarı üç ayda bir veren mükellefte dönem "Ekim-Kasım-Aralık" olur.
-  const quarterly = kind === "muhtasar" && month % 3 === 0 && dutiesAt(client, addMonths(period, 1))?.muhtasar === "uc";
+  // Muhtasarı üç ayda bir veren mükellefte dönem "Ekim-Kasım-Aralık" olur. Tahakkukta dönemin ilk ayı (from) yazıyorsa ona bakılır.
+  const quarterly = kind === "muhtasar" && month % 3 === 0 && (from ? from === addMonths(period, -2) : dutiesAt(client, addMonths(period, 1))?.muhtasar === "uc");
   const label = quarterly ? quarterMonths(month / 3) : MONTHS[month - 1];
   return {
     unvan: name,
@@ -148,13 +189,15 @@ export function slipMail(template: MailText, values: Record<string, string>): Ma
 }
 
 /**
- * Tahakkukta vergi ya da TC kimlik numarası geçen mükellefler. Birden çok çıkarsa hangisi olduğuna kullanıcı karar verir;
+ * Dosyada vergi, TC kimlik ya da SGK işyeri numarası geçen mükellefler. Birden çok çıkarsa hangisi olduğuna kullanıcı karar verir;
  * yanlış kişiye tahakkuk gitmesin diye ada bakarak tahmin yapılmaz.
  */
-export function clientsInSlip<T extends Pick<OfficeClient, "taxNo" | "tckn">>(text: string, clients: T[]): T[] {
+export function clientsInSlip<T extends Pick<OfficeClient, "taxNo" | "tckn" | "workplaces">>(text: string, clients: T[]): T[] {
   // PDF'te rakamlar tek tek ya da boşlukla yazılmış olabilir.
   const has = (id: string) => /^\d{10,11}$/.test(id) && new RegExp(`(?<!\\d)${[...id].join("[ \\t]?")}(?!\\d)`).test(text);
-  return clients.filter((client) => has(client.taxNo) || has(client.tckn));
+  // SGK belgesi, pusula ve bordroda çalışanların TC numarası da yazar; çalışan başka bir mükellefiniz olabilir.
+  const workplace = workplaceInSlip(text);
+  return clients.filter((client) => has(client.taxNo) || (workplace ? hasWorkplace(client, workplace) : has(client.tckn)));
 }
 
 /** Sunucudaki kayıtla aynı parmak izi. */
