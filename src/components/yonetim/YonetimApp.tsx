@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiClipboard, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
@@ -19,6 +19,7 @@ const SUBTITLE = "Yönetim paneli";
 
 const NAV_ITEMS = [
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare, admin: false },
+  { key: "ebeyan" as const, label: "e-Beyan karşılaştır", icon: FiClipboard, admin: false },
   { key: "slips" as const, label: "Tahakkuk gönder", icon: FiSend, admin: false },
   { key: "clients" as const, label: "Mükellefler", icon: FiUsers, admin: false },
   { key: "receipts" as const, label: "E-SMM", icon: FiFileText, admin: false },
@@ -94,7 +95,7 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
   );
 }
 
-type View = (typeof NAV_ITEMS)[number]["key"] | "ebeyan";
+type View = (typeof NAV_ITEMS)[number]["key"];
 type Place = { view: View; clientId: string | null };
 const START: Place = { view: "board", clientId: null };
 
@@ -102,8 +103,7 @@ const START: Place = { view: "board", clientId: null };
 function readPlace(): Place {
   const [key, clientId] = window.location.hash.slice(1).split("/");
   const item = NAV_ITEMS.find((entry) => entry.key === key);
-  const view = key === "ebeyan" ? key : item?.key;
-  return view ? { view, clientId: clientId || null } : START;
+  return item ? { view: item.key, clientId: clientId || null } : START;
 }
 const hashOf = ({ view, clientId }: Place) => `#${view}${clientId ? `/${clientId}` : ""}`;
 
@@ -195,7 +195,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   }
 
   const items = NAV_ITEMS.filter((item) => !item.admin || office?.admin);
-  const page = view === "ebeyan" || items.some((item) => item.key === view) ? view : START.view;
+  const page = items.some((item) => item.key === view) ? view : START.view;
 
   if (authenticated === null) {
     return <PanelLoading />;
@@ -209,7 +209,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
             logo={OFFICE_LOGO}
             subtitle={office && !office.admin ? office.name : SUBTITLE}
             items={items}
-            active={page === "ebeyan" ? "board" : page}
+            active={page}
             // Menüler aynı veriyi kullanır; geçişte yeniden yüklenmesin.
             pageKey="office"
             rail
@@ -226,7 +226,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
               {authenticated && page === "offices" ? (
                 <OfficeList onExpired={expire} />
               ) : authenticated && page !== "offices" ? (
-                <OfficeApp view={page} clientId={clientId} onView={(next) => go({ view: next, clientId: null })} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
+                <OfficeApp view={page} clientId={clientId} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
               ) : null}
             </div>
             {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}

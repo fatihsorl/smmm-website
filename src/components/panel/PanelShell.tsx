@@ -129,7 +129,7 @@ export function PanelShell<Key extends string>({
   active: Key;
   /** Değişince sayfa yumuşakça yenilenir; verilmezse menü seçimi kullanılır. */
   pageKey?: string;
-  /** Menü yalnızca simge olarak durur, üzerine gelince açılır; tablolara yer kalır. */
+  /** Menü yalnızca simge olarak durur, üzerine gelince açılır; tablolara yer kalır. Kısa ekranda satırlar daralır ki hepsi sığsın. */
   rail?: boolean;
   onSelect: (key: Key) => void;
   onLogout: () => void;
@@ -155,7 +155,7 @@ export function PanelShell<Key extends string>({
               type="button"
               aria-current={active === item.key ? "page" : undefined}
               onClick={() => onSelect(item.key)}
-              className={`relative flex w-full shrink-0 ${item.bottom && !items[index - 1]?.bottom ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
+              className={`relative flex w-full ${rail ? "h-10 min-h-7 shrink" : "shrink-0"} ${item.bottom && !items[index - 1]?.bottom ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "px-3.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
                 active === item.key
                   ? "text-[#0f2a4d]"
                   : "text-white/70 hover:bg-white/10 hover:text-white"

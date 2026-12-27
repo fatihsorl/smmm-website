@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FiArrowLeft, FiCheck, FiMail, FiTrash2 } from "react-icons/fi";
+import { FiCheck, FiMail, FiTrash2 } from "react-icons/fi";
 import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, PageHeader } from "@/components/panel/ui";
 import { mailDifferences } from "@/components/yonetim/store";
@@ -19,9 +19,8 @@ const NOTES = {
   kapali: "Mükellefin kartındaki beyanname seçimlerine bakın.",
 };
 
-export default function OfficeEbeyan({ data, onBack, onOpenClient, onApprove, onNotice, onFail }: {
+export default function OfficeEbeyan({ data, onOpenClient, onApprove, onNotice, onFail }: {
   data: OfficeData;
-  onBack: () => void;
   onOpenClient: (id: string, month: string) => void;
   onApprove: (items: Item[]) => void;
   onNotice: (message: string) => void;
@@ -49,9 +48,6 @@ export default function OfficeEbeyan({ data, onBack, onOpenClient, onApprove, on
   const count = result ? result.differences.length + result.strangers.length : 0;
   return (
     <>
-      <button type="button" onClick={onBack} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[#21579f]">
-        <FiArrowLeft className="h-4 w-4" aria-hidden />Beyannameler
-      </button>
       <PageHeader
         title="e-Beyan ile karşılaştır"
         actions={pasted ? <Button variant="neutral" icon={FiTrash2} onClick={() => { setPasted(null); setProblem(""); mail.setError(""); }}>Listeyi temizle</Button> : undefined}
