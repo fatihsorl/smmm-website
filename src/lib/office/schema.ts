@@ -24,6 +24,33 @@ export async function migrateOffices(sql: NeonQueryFunction<false, false>) {
       )`,
     ]);
   }
+  const [{ work }] = await sql`select to_regclass('office_payments') is not null as work`;
+  if (!work) {
+    await sql.transaction([
+      sql`select pg_advisory_xact_lock(726354)`,
+      // Yazılım işi yapan ofis: danışan, iş ve ödeme ekranları yalnızca burada açılır.
+      sql`alter table offices add column if not exists software boolean not null default false`,
+      sql`update offices set software = true where name = 'Soral Danışmanlık Yazılım'`,
+      sql`create table if not exists office_customers (
+        id uuid primary key,
+        office_id uuid not null references offices on delete cascade,
+        data jsonb not null
+      )`,
+      sql`create index if not exists office_customers_office on office_customers (office_id)`,
+      sql`create table if not exists office_jobs (
+        id uuid primary key,
+        customer_id uuid not null references office_customers on delete cascade,
+        data jsonb not null
+      )`,
+      sql`create table if not exists office_payments (
+        id uuid primary key,
+        customer_id uuid not null references office_customers on delete cascade,
+        date date not null,
+        amount bigint not null check (amount > 0),
+        note text not null default ''
+      )`,
+    ]);
+  }
 }
 
 /**

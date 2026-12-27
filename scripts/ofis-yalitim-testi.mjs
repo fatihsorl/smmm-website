@@ -144,13 +144,13 @@ const imported = (await b("GET", "")).json();
 assert.deepEqual([imported.clients.length, imported.people.length, Object.keys(imported.receipts).length], [1, 1, 2], "aktarılanlar B'ye yazılır");
 
 // Yönetim yalnızca Soral'da.
-for (const [method, path, body] of [["GET", "/offices"], ["POST", "/offices", { name: "x", email: "x@example.com", username: `c-${stamp}`, receiptLimit: 1 }], ["PUT", "/offices", {}], ["POST", "/offices/password", {}]]) {
+for (const [method, path, body] of [["GET", "/offices"], ["POST", "/offices", { name: "x", email: "x@example.com", username: `c-${stamp}`, receiptLimit: 1 }], ["PUT", "/offices", {}], ["POST", "/offices/password", {}], ["DELETE", "/offices", { id: randomUUID(), name: "x" }]]) {
   assert.equal((await b(method, path, body)).status, 403, `${method} ${path}`);
 }
 
 // Kapatılan ofisin açık oturumu da düşer, verisi durur; şifre yenilenince eski oturum kapanır.
 const row = (await soral("GET", "/offices")).json().find((item) => item.username === `a-${stamp}`);
-const change = (active) => soral("PUT", "/offices", { id: row.id, name: row.name, email: row.email, receiptLimit: 2, active });
+const change = (active, software = false) => soral("PUT", "/offices", { id: row.id, name: row.name, email: row.email, receiptLimit: 2, active, software });
 assert.equal((await change(false)).status, 200);
 assert.equal((await a("GET", "")).status, 401, "kapalı ofis girebiliyor");
 await change(true);
@@ -160,4 +160,47 @@ assert.equal((await a("GET", "")).status, 401, "şifre yenilenince eski oturum a
 assert.equal(await snapshot(await signIn(`a-${stamp}`, fresh.json().password)), before.a);
 assert.equal((await b("GET", "")).status, 200, "diğer ofisin oturumu etkilendi");
 assert.equal((await soral("POST", "/offices", { name: "x", email: "x@example.com", username: `a-${stamp}`, receiptLimit: 1 })).status, 409);
+
+// Yazılım işi ekranları: kapalı ofiste çalışmaz, açık iki ofis birbirinin danışanını göremez ve değiştiremez.
+const again = await signIn(`a-${stamp}`, (await soral("POST", "/offices/password", { id: row.id })).json().password);
+assert.equal((await again("GET", "/work")).status, 403, "kapalıyken açıldı");
+const other = (await soral("GET", "/offices")).json().find((item) => item.username === `b-${stamp}`);
+assert.equal((await change(true, true)).status, 200);
+assert.equal((await soral("PUT", "/offices", { ...other, software: true })).status, 200);
+const work = { customer: randomUUID(), job: randomUUID(), payment: randomUUID() };
+const workWrites = (word, amount, customerId = work.customer) => [
+  { type: "customer", id: work.customer, name: word },
+  { type: "job", id: work.job, customerId, title: word, status: "devam", price: amount, due: "2027-01-31", note: word },
+  { type: "payment", id: work.payment, customerId, date: "2026-12-01", amount, note: word },
+];
+for (const body of workWrites("GIZLI-A", 700)) {
+  assert.equal((await again("POST", "/work", body)).status, 200, body.type);
+}
+const mine = (await again("GET", "/work")).text;
+assert.equal(mine.split("GIZLI-A").length, 5);
+const own = randomUUID();
+assert.equal((await b("POST", "/work", { type: "customer", id: own, name: "B danışanı" })).status, 200);
+for (const body of [...workWrites("SALDIRI", 999), ...workWrites("SALDIRI", 999, own).slice(1)]) {
+  assert.equal((await b("POST", "/work", body)).status, 404, `B yazabildi: ${body.type}`);
+}
+for (const type of ["customer", "job", "payment"]) {
+  await b("DELETE", `/work?type=${type}&id=${work[type]}`);
+}
+assert.equal((await again("GET", "/work")).text, mine, "B, A'nın danışanını değiştirdi");
+assert.equal((await b("GET", "/work")).text.includes("GIZLI-A"), false);
+for (const bad of [{ price: -1 }, { price: 1.5 }, { due: "2027-02-31" }, { status: "x" }, { title: "" }]) {
+  assert.equal((await again("POST", "/work", { ...workWrites("x", 1)[1], ...bad })).status, 400, JSON.stringify(bad));
+}
+await again("DELETE", `/work?type=job&id=${work.job}`);
+assert.deepEqual([(await again("GET", "/work")).json().jobs.length, (await again("GET", "/work")).json().payments.length], [0, 1]);
+
+// Silme: ad uymazsa silinmez, Soral silinemez; silinen ofis girişten ve listeden düşer, diğerlerine dokunulmaz.
+const keep = { b: await snapshot(b), soral: await snapshot(soral) };
+assert.equal((await soral("DELETE", "/offices", { id: row.id, name: "yanlış" })).status, 409);
+assert.equal(await snapshot(again), before.a, "yanlış adla veri silindi");
+assert.equal((await soral("DELETE", "/offices", { id: "00000000-0000-4000-8000-000000000001", name: "Soral Danışmanlık" })).status, 400);
+assert.equal((await soral("DELETE", "/offices", { id: row.id, name: row.name })).status, 200);
+assert.equal((await again("GET", "")).status, 401, "silinen ofis girebiliyor");
+assert.equal((await soral("GET", "/offices")).json().some((item) => item.id === row.id), false);
+assert.deepEqual({ b: await snapshot(b), soral: await snapshot(soral) }, keep, "silme diğer ofisleri etkiledi");
 console.log("Ofisler birbirinden ayrı.");

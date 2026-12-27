@@ -47,6 +47,8 @@ export type Office = {
   email: string;
   /** Diğer ofisleri açıp kapatabilir. */
   admin: boolean;
+  /** Danışan, iş ve ödeme ekranları açık. */
+  software: boolean;
   /** Ayda okunabilecek fiş dosyası; null sınırsız. */
   receiptLimit: number | null;
 };
@@ -57,6 +59,7 @@ export const toOffice = (row: Record<string, unknown>): Office => ({
   name: row.name as string,
   email: row.email as string,
   admin: row.id === FIRST_OFFICE,
+  software: row.software === true,
   receiptLimit: row.receipt_limit as number | null,
 });
 
@@ -112,7 +115,7 @@ export async function currentOffice(): Promise<Office | null> {
     return null;
   }
   const [row] = await query`
-    select o.id, o.name, o.email, o.receipt_limit, u.id as user_id
+    select o.id, o.name, o.email, o.receipt_limit, u.id as user_id, coalesce((to_jsonb(o)->>'software')::boolean, false) as software
     from office_sessions s join office_users u on u.id = s.user_id join offices o on o.id = u.office_id
     where s.token_hash = ${sha256(token)} and s.expires_at > now() and o.active`;
   return row ? toOffice(row) : null;

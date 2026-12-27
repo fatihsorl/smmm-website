@@ -7,6 +7,6 @@ export async function GET() {
     console.error("Yonetim session error:", error instanceof Error ? error.message : "bilinmeyen");
     return null;
   });
-  const info: SessionInfo = { office: office && { id: office.id, name: office.name, admin: office.admin } };
+  const info: SessionInfo = { office: office && { id: office.id, name: office.name, admin: office.admin, software: office.software } };
   return NextResponse.json(info, { headers: { "Cache-Control": "no-store" } });
 }

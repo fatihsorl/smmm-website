@@ -153,7 +153,7 @@ export async function demoRequest(path: string, method: string, input: unknown):
 
   switch (`${method} ${url.pathname}`) {
     case "GET /session":
-      return { office: { id: "demo", name: "Örnek Müşavirlik", admin: false } };
+      return { office: { id: "demo", name: "Örnek Müşavirlik", admin: false, software: false } };
     case "GET /":
       return structuredClone(office);
     case "GET /slips":

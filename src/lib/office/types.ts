@@ -87,11 +87,13 @@ export type ImportRow = {
 export type ImportPreview = { month: string; rows: ImportRow[]; added: number };
 
 /** Açık oturumun ofisi; admin yalnızca Soral Danışmanlık'ta true. */
-export type SessionInfo = { office: { id: string; name: string; admin: boolean } | null };
+export type SessionInfo = { office: { id: string; name: string; admin: boolean; software: boolean } | null };
 
 /** Ofisler ekranındaki satır; ofisin mükellef bilgileri burada yer almaz. */
 export type OfficeRow = {
   id: string; name: string; email: string; username: string; active: boolean;
+  /** Danışan, iş ve ödeme ekranları açık. */
+  software: boolean;
   /** Ayda okunabilecek fiş dosyası. */
   receiptLimit: number;
   since: string; clients: number;

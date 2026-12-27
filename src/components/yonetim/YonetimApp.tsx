@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiCreditCard, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
+import { FiArchive, FiBookOpen, FiBriefcase, FiCheckSquare, FiCode, FiCreditCard, FiDollarSign, FiFileText, FiKey, FiLock, FiMail, FiRepeat, FiSend, FiSettings, FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import { messageOf } from "@/lib/masraf-store";
 import { PanelLoading, PanelShell } from "@/components/panel/PanelShell";
 import { Alert, Button, buttonClass, Card, EmptyState, PageHeader, PasswordField, TextField } from "@/components/panel/ui";
@@ -11,12 +11,19 @@ import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp from "@/components/yonetim/OfficeApp";
 import OfficeList from "@/components/yonetim/OfficeList";
+import OfficeWork from "@/components/yonetim/OfficeWork";
 import { loadSession, login, logout, SessionExpired } from "@/components/yonetim/store";
 import { OFFICE_LOGO } from "@/lib/panel-icons";
 import type { SessionInfo } from "@/lib/office/types";
 
 const SUBTITLE = "Yönetim paneli";
 
+/** Yazılım işi yapan ofisin menüsü; muhasebe bölümleri altta tek başlıkta toplanır. */
+const WORK_ITEMS = [
+  { key: "jobs" as const, label: "İşler", icon: FiCode },
+  { key: "customers" as const, label: "Danışanlar", icon: FiUsers },
+  { key: "payments" as const, label: "Ödemeler", icon: FiDollarSign },
+];
 const NAV_ITEMS = [
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare, admin: false },
   { key: "slips" as const, label: "Tahakkuk gönder", icon: FiSend, admin: false },
@@ -94,18 +101,19 @@ function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void>
   );
 }
 
-type View = (typeof NAV_ITEMS)[number]["key"] | "ebeyan";
-type Place = { view: View; clientId: string | null };
-const START: Place = { view: "board", clientId: null };
+type View = (typeof NAV_ITEMS)[number]["key"] | (typeof WORK_ITEMS)[number]["key"] | "ebeyan";
+/** view boşsa ofisin ilk bölümü açılır. */
+type Place = { view: View | null; clientId: string | null };
+const START: Place = { view: null, clientId: null };
 
 /** Bulunulan yer adreste durur (#clients/kimlik); sayfa yenilense de aynı yer açılır, geri tuşu panelde kalır. */
 function readPlace(): Place {
   const [key, clientId] = window.location.hash.slice(1).split("/");
-  const item = NAV_ITEMS.find((entry) => entry.key === key);
+  const item = [...WORK_ITEMS, ...NAV_ITEMS].find((entry) => entry.key === key);
   const view = key === "ebeyan" ? key : item?.key;
   return view ? { view, clientId: clientId || null } : START;
 }
-const hashOf = ({ view, clientId }: Place) => `#${view}${clientId ? `/${clientId}` : ""}`;
+const hashOf = ({ view, clientId }: Place) => `#${view ?? ""}${clientId ? `/${clientId}` : ""}`;
 
 /** Fiş okuma ve Excel karşılaştırma sunucuda çalıştığı için demoda yalnızca anlatılır. */
 function DemoClosed({ title, description }: { title: string; description: string }) {
@@ -194,8 +202,13 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
     window.history.replaceState(null, "", window.location.pathname);
   }
 
-  const items = NAV_ITEMS.filter((item) => !item.admin || office?.admin);
-  const page = view === "ebeyan" || items.some((item) => item.key === view) ? view : START.view;
+  const software = Boolean(office?.software);
+  const allowed = NAV_ITEMS.filter((item) => !item.admin || office?.admin);
+  const items = software
+    ? [...WORK_ITEMS, ...allowed.map((item) => (item.bottom ? item : { ...item, group: "Muhasebe" }))]
+    : allowed;
+  const page: View = view && (view === "ebeyan" || items.some((item) => item.key === view)) ? view : items[0].key;
+  const open = (id: string | null) => go({ view: page, clientId: id });
 
   if (authenticated === null) {
     return <PanelLoading />;
@@ -223,10 +236,12 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
               </div>
             ) : null}
             <div hidden={page === "upload" || page === "compare"}>
-              {authenticated && page === "offices" ? (
+              {authenticated && (page === "jobs" || page === "customers" || page === "payments") ? (
+                <OfficeWork view={page} customerId={clientId} onOpen={open} onExpired={expire} />
+              ) : authenticated && page === "offices" ? (
                 <OfficeList onExpired={expire} />
-              ) : authenticated && page !== "offices" ? (
-                <OfficeApp view={page} clientId={clientId} onView={(next) => go({ view: next, clientId: null })} onClient={(id) => go({ view, clientId: id })} onExpired={expire} />
+              ) : authenticated && page !== "offices" && page !== "jobs" && page !== "customers" && page !== "payments" ? (
+                <OfficeApp view={page} clientId={clientId} onView={(next) => go({ view: next, clientId: null })} onClient={open} onExpired={expire} />
               ) : null}
             </div>
             {/* Bölüm değişince okunan fişler ve karşılaştırma sonucu silinmez. */}

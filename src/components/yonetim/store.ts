@@ -2,6 +2,7 @@ import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/
 import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
 import type { Filing } from "@/lib/office/ebeyan";
 import type { SlipData, SlipKind } from "@/lib/office/slips";
+import type { WorkData, WorkType } from "@/lib/office/work";
 import type { ImportPreview, NewLogin, Note, OfficeClient, OfficeData, OfficeRow, Person, Secrets, SessionInfo, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
@@ -59,8 +60,12 @@ export const login = (username: string, password: string) => call("/login", "POS
 export const loadOffices = () => call<OfficeRow[]>("/offices");
 export type OfficeForm = Pick<OfficeRow, "name" | "email" | "receiptLimit">;
 export const addOffice = (office: OfficeForm & { username: string }) => call<NewLogin>("/offices", "POST", office);
-export const saveOffice = (office: OfficeForm & { id: string; active: boolean }) => call("/offices", "PUT", office);
+export const saveOffice = (office: OfficeForm & { id: string; active: boolean; software: boolean }) => call("/offices", "PUT", office);
+export const deleteOffice = (id: string, name: string) => call("/offices", "DELETE", { id, name });
 export const resetOfficePassword = (id: string) => call<NewLogin>("/offices/password", "POST", { id });
+export const loadWork = () => call<WorkData>("/work");
+export const saveWork = (type: WorkType, item: object) => call("/work", "POST", { ...item, type });
+export const deleteWork = (type: WorkType, id: string) => call(`/work?type=${type}&id=${id}`, "DELETE");
 export const logout = () => call("/logout", "POST");
 export const loadOffice = () => call<OfficeData>("");
 export const loadCari = () => call<CariData>("/cari");

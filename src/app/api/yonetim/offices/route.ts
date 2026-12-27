@@ -27,7 +27,7 @@ function readOffice(body: Record<string, unknown> | null) {
 export async function GET(request: Request) {
   return withAdmin(request, async () => {
     const rows = await query`
-      select o.id, o.name, o.email, o.active, o.receipt_limit, u.username, o.created_at::date::text as since,
+      select o.id, o.name, o.email, o.active, o.software, o.receipt_limit, u.username, o.created_at::date::text as since,
         (select count(*)::int from office_clients c where c.office_id = o.id) as clients,
         coalesce((select files from office_usage g where g.office_id = o.id
           and g.month = to_char(now() at time zone 'Europe/Istanbul', 'YYYY-MM')), 0) as files
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       where o.id <> ${FIRST_OFFICE}
       order by o.created_at desc`;
     const offices = rows.map((row): OfficeRow => ({
-      id: row.id, name: row.name, email: row.email, active: row.active, receiptLimit: row.receipt_limit ?? 0,
+      id: row.id, name: row.name, email: row.email, active: row.active, software: row.software, receiptLimit: row.receipt_limit ?? 0,
       username: row.username, since: row.since, clients: row.clients, files: row.files,
     }));
     return NextResponse.json(offices, { headers: { "Cache-Control": "no-store" } });
@@ -78,12 +78,32 @@ export async function PUT(request: Request) {
     if (typeof office === "string") {
       return fail(office, 400);
     }
-    if (!isUuid(body?.id) || body.id === FIRST_OFFICE || typeof body.active !== "boolean") {
+    if (!isUuid(body?.id) || body.id === FIRST_OFFICE || typeof body.active !== "boolean" || typeof body.software !== "boolean") {
       return fail("Bilgiler eksik.", 400);
     }
     const saved = await query`
-      update offices set name = ${office.name}, email = ${office.email}, receipt_limit = ${office.receiptLimit}, active = ${body.active}
+      update offices set name = ${office.name}, email = ${office.email}, receipt_limit = ${office.receiptLimit}, active = ${body.active},
+        software = ${body.software === true}
       where id = ${body.id} returning 1`;
     return saved.length ? NextResponse.json({ ok: true }) : fail("Ofis bulunamadı.", 404);
+  });
+}
+
+/** Ofisi bütün verisiyle siler. Yanlış ofis silinmesin diye adı da gönderilir; ilk ofis silinemez. */
+export async function DELETE(request: Request) {
+  return withAdmin(request, async () => {
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!isUuid(body?.id) || body.id === FIRST_OFFICE) {
+      return fail("Ofis bulunamadı.", 400);
+    }
+    const name = cleanText(body.name, 80);
+    const sql = await officeDb();
+    const [, removed] = await sql.transaction([
+      // Makbuzların ofise bağı yoktur, kendiliğinden silinmez.
+      sql`delete from office_receipts where exists (select 1 from offices where id = ${body.id} and name = ${name}) and owner_id in (
+        select id from office_clients where office_id = ${body.id} union all select id from office_people where office_id = ${body.id})`,
+      sql`delete from offices where id = ${body.id} and name = ${name} returning 1`,
+    ]);
+    return removed.length ? NextResponse.json({ ok: true }) : fail("Ofis adı uymuyor, silinmedi.", 409);
   });
 }

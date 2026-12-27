@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Fragment, useState } from "react";
 import type { IconType } from "react-icons";
-import { FiLogOut } from "react-icons/fi";
+import { FiChevronDown, FiFolder, FiLogOut } from "react-icons/fi";
 import ReceiptScene from "@/components/panel/ReceiptScene";
 import { Alert, Button, Spinner } from "@/components/panel/ui";
 
@@ -125,7 +126,9 @@ export function PanelShell<Key extends string>({
   logo?: string;
   subtitle: string;
   /** bottom: geniş ekranda menünün en altında, Çıkış'ın üstünde durur; bunlar listenin sonunda olmalı. */
-  items: Array<{ key: Key; label: string; icon: IconType; bottom?: boolean }>;
+  items: Array<{ key: Key; label: string; icon: IconType; bottom?: boolean;
+    /** Aynı başlığı taşıyan ardışık bölümler, dokununca açılan bu başlığın altında durur. */
+    group?: string }>;
   active: Key;
   /** Değişince sayfa yumuşakça yenilenir; verilmezse menü seçimi kullanılır. */
   pageKey?: string;
@@ -135,6 +138,11 @@ export function PanelShell<Key extends string>({
   onLogout: () => void;
   children: React.ReactNode;
 }) {
+  const current = items.find((item) => item.key === active)?.group;
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  // Bulunulan bölüm başlığın altındaysa kendiliğinden açık durur.
+  const isOpen = (group: string) => toggled[group] ?? group === current;
+  const toggle = (group: string) => setToggled((value) => ({ ...value, [group]: !isOpen(group) }));
   return (
     <div className="relative min-h-screen lg:flex print:block">
       {rail ? <div className="hidden w-[72px] shrink-0 lg:block print:hidden" aria-hidden /> : null}
@@ -149,29 +157,48 @@ export function PanelShell<Key extends string>({
           <BrandMark logo={logo} subtitle={subtitle} light rail={rail} />
         </div>
         <nav className={`flex flex-1 flex-col ${rail ? "min-h-0 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "space-y-1 px-4"}`}>
-          {items.map((item, index) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-current={active === item.key ? "page" : undefined}
-              onClick={() => onSelect(item.key)}
-              className={`relative flex w-full shrink-0 ${item.bottom && !items[index - 1]?.bottom ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
-                active === item.key
-                  ? "text-[#0f2a4d]"
-                  : "text-white/70 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              {active === item.key ? (
-                <motion.span
-                  layoutId="panel-nav-side"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-white shadow-lg shadow-black/10"
-                />
-              ) : null}
-              <item.icon className="relative h-5 w-5 shrink-0" aria-hidden />
-              <span className={`relative ${rail ? RAIL_TEXT : ""}`}>{item.label}</span>
-            </button>
-          ))}
+          {items.map((item, index) => {
+            const start = item.bottom && !items[index - 1]?.bottom;
+            const { group } = item;
+            return (
+              <Fragment key={item.key}>
+                {group && group !== items[index - 1]?.group ? (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen(group)}
+                    onClick={() => toggle(group)}
+                    className={`flex w-full shrink-0 items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white`}
+                  >
+                    <FiFolder className="h-5 w-5 shrink-0" aria-hidden />
+                    <span className={`flex-1 ${rail ? RAIL_TEXT : ""}`}>{group}</span>
+                    <FiChevronDown className={`h-4 w-4 shrink-0 transition-transform ${isOpen(group) ? "rotate-180" : ""}`} aria-hidden />
+                  </button>
+                ) : null}
+                {group && !isOpen(group) ? null : (
+                <button
+                  type="button"
+                  aria-current={active === item.key ? "page" : undefined}
+                  onClick={() => onSelect(item.key)}
+                  className={`relative flex w-full shrink-0 ${start ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "py-2.5 pr-3.5" : "py-3 pr-4"} ${!group ? (rail ? "pl-3.5" : "pl-4") : rail ? "pl-3.5 transition-[padding] group-hover/rail:pl-8 group-has-[:focus-visible]/rail:pl-8" : "pl-8"} text-left text-sm font-medium duration-200 ${group ? "" : "transition-colors"} ${
+                    active === item.key
+                      ? "text-[#0f2a4d]"
+                      : "text-white/70 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {active === item.key ? (
+                    <motion.span
+                      layoutId="panel-nav-side"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-xl bg-white shadow-lg shadow-black/10"
+                    />
+                  ) : null}
+                  <item.icon className="relative h-5 w-5 shrink-0" aria-hidden />
+                  <span className={`relative ${rail ? RAIL_TEXT : ""}`}>{item.label}</span>
+                </button>
+                )}
+              </Fragment>
+            );
+          })}
         </nav>
         <div className={rail ? "px-3 py-3" : "px-4 py-6"}>
           <button
@@ -198,27 +225,45 @@ export function PanelShell<Key extends string>({
             </button>
           </div>
           <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 [scrollbar-width:none]">
-            {items.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-current={active === item.key ? "page" : undefined}
-                onClick={() => onSelect(item.key)}
-                className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-200 ${
-                  active === item.key ? "text-white" : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {active === item.key ? (
-                  <motion.span
-                    layoutId="panel-nav-top"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-[#21579f]"
-                  />
-                ) : null}
-                <item.icon className="relative h-4 w-4" aria-hidden />
-                <span className="relative">{item.label}</span>
-              </button>
-            ))}
+            {items.map((item, index) => {
+              const { group } = item;
+              return (
+                <Fragment key={item.key}>
+                  {group && group !== items[index - 1]?.group ? (
+                    <button
+                      type="button"
+                      aria-expanded={isOpen(group)}
+                      // Açılan bölümler sağda kalıp gözden kaçmasın.
+                      onClick={(event) => { const button = event.currentTarget; toggle(group); requestAnimationFrame(() => button.scrollIntoView({ inline: "start", block: "nearest", behavior: "smooth" })); }}
+                      className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+                    >
+                      <FiFolder className="h-4 w-4" aria-hidden />{group}
+                      <FiChevronDown className={`h-4 w-4 transition-transform ${isOpen(group) ? "-rotate-90" : ""}`} aria-hidden />
+                    </button>
+                  ) : null}
+                  {group && !isOpen(group) ? null : (
+                  <button
+                    type="button"
+                    aria-current={active === item.key ? "page" : undefined}
+                    onClick={() => onSelect(item.key)}
+                    className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors duration-200 ${
+                      active === item.key ? "text-white" : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {active === item.key ? (
+                      <motion.span
+                        layoutId="panel-nav-top"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-[#21579f]"
+                      />
+                    ) : null}
+                    <item.icon className="relative h-4 w-4" aria-hidden />
+                    <span className="relative">{item.label}</span>
+                  </button>
+                  )}
+                </Fragment>
+              );
+            })}
           </nav>
         </header>
         <main className={`min-w-0 px-4 py-6 print:p-0 ${rail ? "lg:px-6" : "lg:px-10 lg:py-10"}`}>

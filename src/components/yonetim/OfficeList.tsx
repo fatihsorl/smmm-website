@@ -3,9 +3,9 @@
 import { AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiBriefcase, FiCopy, FiPlus } from "react-icons/fi";
+import { FiBriefcase, FiCopy, FiPlus, FiTrash2 } from "react-icons/fi";
 import { Alert, Button, Card, EmptyState, Modal, PageHeader, Spinner, SwitchField, TextField, Toast } from "@/components/panel/ui";
-import { addOffice, loadOffices, resetOfficePassword, saveOffice, SessionExpired } from "@/components/yonetim/store";
+import { addOffice, deleteOffice, loadOffices, resetOfficePassword, saveOffice, SessionExpired } from "@/components/yonetim/store";
 import { useSubmit } from "@/components/yonetim/use-cari";
 import { formatDate, messageOf } from "@/lib/masraf-store";
 import type { NewLogin, OfficeRow } from "@/lib/office/types";
@@ -78,7 +78,7 @@ export default function OfficeList({ onExpired }: { onExpired: () => void }) {
                 onClose={close}
                 onFail={fail}
                 onLogin={(login, name) => { setDialog({ type: "login", login, name }); void load(); }}
-                onSaved={() => { close(); setNotice("Ofis kaydedildi"); void load(); }}
+                onSaved={(message) => { close(); setNotice(message); void load(); }}
               />
             ) : null}
             {dialog?.type === "login" ? <LoginDialog key="login" login={dialog.login} name={dialog.name} onClose={close} onNotice={setNotice} /> : null}
@@ -96,20 +96,22 @@ function OfficeFormDialog({ office, onClose, onFail, onLogin, onSaved }: {
   onClose: () => void;
   onFail: (cause: unknown) => void;
   onLogin: (login: NewLogin, name: string) => void;
-  onSaved: () => void;
+  onSaved: (message: string) => void;
 }) {
   const [name, setName] = useState(office?.name ?? "");
   const [email, setEmail] = useState(office?.email ?? "");
   const [username, setUsername] = useState("");
   const [limit, setLimit] = useState(String(office?.receiptLimit ?? 300));
   const [active, setActive] = useState(office?.active ?? true);
-  const [asking, setAsking] = useState(false);
+  const [software, setSoftware] = useState(office?.software ?? false);
+  const [asking, setAsking] = useState<"password" | "remove" | null>(null);
+  const [typed, setTyped] = useState("");
   const { busy, error, run } = useSubmit(onFail);
 
   async function submit() {
     const values = { name, email, receiptLimit: Number(limit) };
     if (office) {
-      await run(() => saveOffice({ ...values, id: office.id, active }), onSaved);
+      await run(() => saveOffice({ ...values, id: office.id, active, software }), () => onSaved("Ofis kaydedildi"));
     } else {
       await run(async () => onLogin(await addOffice({ ...values, username }), name), () => undefined);
     }
@@ -124,19 +126,34 @@ function OfficeFormDialog({ office, onClose, onFail, onLogin, onSaved }: {
           <TextField label="Kullanıcı adı" hint="Sonradan değişmez" placeholder="ornek.musavirlik" autoCapitalize="none" autoComplete="off" spellCheck={false} required maxLength={30} value={username} onChange={(event) => setUsername(event.target.value)} />
         )}
         <TextField label="Aylık fiş sınırı" hint="Fiş okuma size ücret yazar" inputMode="numeric" pattern="[0-9]+" required value={limit} onChange={(event) => setLimit(event.target.value)} />
+        {office ? <SwitchField label="Yazılım işi ekranları" hint="İş, danışan ve ödeme takibi açılır; muhasebe bölümleri menüde altta toplanır." checked={software} onChange={setSoftware} /> : null}
         {office ? <SwitchField label="Hesap açık" hint="Kapatınca giriş yapamaz, verisi silinmez." checked={active} onChange={setActive} /> : null}
         {error ? <Alert tone="err">{error}</Alert> : null}
         <Button type="submit" busy={busy} className="w-full">{office ? "Kaydet" : "Ofisi aç"}</Button>
         {office ? (
-          asking ? (
+          asking === "password" ? (
             <div className="space-y-3 rounded-xl border border-slate-200 p-4">
               <p className="text-sm text-slate-600">Eski şifre geçmez olur ve açık oturumlar kapanır.</p>
               <div className="flex gap-2">
-                <Button variant="neutral" className="flex-1" onClick={() => setAsking(false)}>Vazgeç</Button>
+                <Button variant="neutral" className="flex-1" onClick={() => setAsking(null)}>Vazgeç</Button>
                 <Button variant="outline" className="flex-1" busy={busy} onClick={() => void run(async () => onLogin(await resetOfficePassword(office.id), office.name), () => undefined)}>Şifreyi yenile</Button>
               </div>
             </div>
-          ) : <Button variant="outline" className="w-full" onClick={() => setAsking(true)}>Yeni şifre hazırla</Button>
+          ) : asking === "remove" ? (
+            <div className="space-y-3 rounded-xl border border-red-200 p-4">
+              <p className="text-sm text-slate-700">Ofisin girişi, {office.clients} mükellefi ve bütün kayıtları silinir, geri getirilemez. Yalnızca girişini kapatmak isterseniz “Hesap açık” ayarını kapatın.</p>
+              <TextField label="Silmek için ofis adını yazın" placeholder={office.name} autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
+              <div className="flex gap-2">
+                <Button variant="neutral" className="flex-1" onClick={() => setAsking(null)}>Vazgeç</Button>
+                <Button variant="danger" icon={FiTrash2} className="flex-1" busy={busy} disabled={typed.trim() !== office.name} onClick={() => void run(() => deleteOffice(office.id, office.name), () => onSaved(`${office.name} silindi`))}>Ofisi sil</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="outline" className="flex-1" onClick={() => setAsking("password")}>Yeni şifre hazırla</Button>
+              <Button variant="neutral" icon={FiTrash2} className="flex-1" onClick={() => setAsking("remove")}>Ofisi sil</Button>
+            </div>
+          )
         ) : null}
       </form>
     </Modal>
