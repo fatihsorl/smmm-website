@@ -16,7 +16,7 @@ export async function loadCari(office: Office): Promise<CariData> {
     sql`select client_id, start_month, opening, past, ledgers, fees, remind from office_accounts where client_id in (${clientIds})`,
     sql`select id, client_id, kind, date::text as date, amount, note, target from office_entries where client_id in (${clientIds}) order by date, id`,
     sql`select client_id, day::text as day, amount, status, auto from office_reminders where client_id in (${clientIds}) order by day desc`,
-    sql`select auto, payment_info, mail - 'slip' as mail from office_settings where office_id = ${office.id}`,
+    sql`select auto, payment_info, mail - '{slip,slip-muhtasar,slip-kdv,slip-gecici}'::text[] as mail from office_settings where office_id = ${office.id}`,
   ]);
   return {
     accounts: accounts.map((row): Account => ({

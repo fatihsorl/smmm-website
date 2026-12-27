@@ -3,17 +3,25 @@ import { getTransporter } from "@/lib/mail";
 import { composeMail, isEmail, type MailText } from "@/lib/office/cari";
 import { envelope, loadCari } from "@/lib/office/cari-server";
 import { officeDb, query, type Office } from "@/lib/office/server";
-import { DEFAULT_SLIP, type Slip, type SlipData } from "@/lib/office/slips";
+import { DEFAULT_SLIPS, type Slip, type SlipData, type SlipKind } from "@/lib/office/slips";
+
+const read = (value: { subject?: string; body?: string } | null | undefined) =>
+  value?.subject && value.body ? { subject: value.subject, body: value.body } : null;
 
 export async function loadSlips(office: Office): Promise<SlipData> {
   const [rows, [settings], cari] = await Promise.all([
     query`select s.client_id, s.digest, s.name, s.month, s.status, s.at from office_slips s join office_clients c on c.id = s.client_id
       where c.office_id = ${office.id} and s.at > now() - interval '400 days' order by s.at desc, s.name`,
-    query`select mail->'slip' as slip from office_settings where office_id = ${office.id}`,
+    query`select mail->'slip' as genel, mail->'slip-muhtasar' as muhtasar, mail->'slip-kdv' as kdv, mail->'slip-gecici' as gecici from office_settings where office_id = ${office.id}`,
     loadCari(office),
   ]);
   return {
-    template: { ...DEFAULT_SLIP, ...(settings?.slip as Partial<MailText> | null | undefined) },
+    templates: {
+      genel: read(settings?.genel) ?? DEFAULT_SLIPS.genel,
+      muhtasar: read(settings?.muhtasar) ?? DEFAULT_SLIPS.muhtasar,
+      kdv: read(settings?.kdv) ?? DEFAULT_SLIPS.kdv,
+      gecici: read(settings?.gecici) ?? DEFAULT_SLIPS.gecici,
+    },
     slips: rows.map((row): Slip => ({
       clientId: row.client_id, digest: row.digest, name: row.name, month: row.month, status: row.status, at: new Date(row.at).toISOString(),
     })),
@@ -22,8 +30,8 @@ export async function loadSlips(office: Office): Promise<SlipData> {
   };
 }
 
-export const saveSlipTemplate = (officeId: string, template: MailText) => query`
-  insert into office_settings (office_id, mail) values (${officeId}, ${JSON.stringify({ slip: template })}::jsonb)
+export const saveSlipTemplate = (officeId: string, kind: SlipKind, template: MailText) => query`
+  insert into office_settings (office_id, mail) values (${officeId}, ${JSON.stringify({ [kind === "genel" ? "slip" : `slip-${kind}`]: template })}::jsonb)
   on conflict (office_id) do update set mail = office_settings.mail || excluded.mail`;
 
 type SlipMail = MailText & { month: string; files: Array<{ name: string; content: Buffer }>;
@@ -67,7 +75,7 @@ export async function sendSlips(office: Office, clientId: string, mail: SlipMail
       ...envelope(office),
       to: client.email,
       ...composeMail(mail, settings, false),
-      attachments: [...files.values()].map(({ name, content }) => ({ filename: name, content, contentType: "application/pdf" })),
+      attachments: [...files.values()].map(({ name, content }) => ({ filename: name, content })),
     });
   } catch (error) {
     const code = (error as { code?: string }).code ?? "bilinmeyen";

@@ -3,7 +3,7 @@ import { cleanText, fail, isUuid } from "@/lib/masraf/server";
 import { isMonth } from "@/lib/office/rules";
 import { takeAttempt, withOwner } from "@/lib/office/server";
 import { loadSlips, saveSlipTemplate, sendSlips } from "@/lib/office/slip-server";
-import { MAX_SLIP_BYTES, MAX_SLIPS, slipProblem } from "@/lib/office/slips";
+import { MAX_SLIP_BYTES, MAX_SLIPS, SLIP_FILES, SLIP_KINDS, slipProblem } from "@/lib/office/slips";
 
 export const maxDuration = 45;
 
@@ -16,11 +16,12 @@ export async function PUT(request: Request) {
   return withOwner(request, async (office) => {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const template = { subject: cleanText(body?.subject, 150), body: cleanText(body?.body, 4000) };
-    const problem = slipProblem(template);
-    if (problem) {
+    const kind = SLIP_KINDS.find((item) => item === body?.kind);
+    const problem = kind ? slipProblem(template) : "Sayfa eskimiş, yenileyip tekrar deneyin.";
+    if (!kind || problem) {
       return fail(problem, 400);
     }
-    await saveSlipTemplate(office.id, template);
+    await saveSlipTemplate(office.id, kind, template);
     return NextResponse.json({ ok: true });
   });
 }
@@ -44,8 +45,8 @@ export async function POST(request: Request) {
       name: file.name.replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, " ").trim().slice(-120) || "tahakkuk.pdf",
       content: Buffer.from(await file.arrayBuffer()),
     })));
-    if (contents.some(({ content }) => content.subarray(0, 5).toString("latin1") !== "%PDF-")) {
-      return fail("Yalnızca PDF gönderilebilir.", 400);
+    if (contents.some(({ name, content }) => !SLIP_FILES.test(name) || (/\.pdf$/i.test(name) && content.subarray(0, 5).toString("latin1") !== "%PDF-"))) {
+      return fail("Yalnızca PDF, Excel ve Word dosyası gönderilebilir.", 400);
     }
     if (!(await takeAttempt(`tahakkuk:${office.id}`, 200))) {
       return fail("Kısa sürede çok mail gönderildi. 15 dakika sonra devam edin.", 429);

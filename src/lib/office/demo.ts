@@ -2,10 +2,10 @@
  * Demo panelinin verisi: yalnızca tarayıcının belleğinde durur, sunucuya ve veritabanına hiçbir istek gitmez.
  * Sayfa yenilenince baştan başlar. Buradaki bütün kişi, firma, numara ve tutarlar uydurmadır.
  */
-import { DEFAULT_MAIL, statementOf, withFee, type Account, type CariData, type CariSettings, type Entry, type MailText } from "@/lib/office/cari";
+import { DEFAULT_MAIL, statementOf, withFee, type Account, type CariData, type CariSettings, type Entry } from "@/lib/office/cari";
 import { addMonths, markKey, obligationsOf, type ClientType, type Duties, type Kind, type MarkStatus } from "@/lib/office/rules";
 import { EMPTY_SECRETS, receiptKey, type Note, type OfficeClient, type OfficeData, type Person, type Secrets, type VaultSection } from "@/lib/office/types";
-import { DEFAULT_SLIP, digestOf, type SlipData } from "@/lib/office/slips";
+import { DEFAULT_SLIPS, digestOf, type SlipData, type SlipKind } from "@/lib/office/slips";
 import { isoDay } from "@/lib/tax-calendar";
 
 type State = { slips: SlipData; office: OfficeData; cari: CariData; secrets: Record<string, Secrets>; notes: Note[]; vault: VaultSection[] };
@@ -80,7 +80,7 @@ function createState(): State {
   });
 
   return {
-    slips: { template: DEFAULT_SLIP, slips: [], mailReady: true, sender: "ofis@example.com", demo: true },
+    slips: { templates: DEFAULT_SLIPS, slips: [], mailReady: true, sender: "ofis@example.com", demo: true },
     office: {
       people: [{ id: idOf(3, 1), name: "Örnek Kişi", taxNo: "", tckn: "", note: "" }],
       receipts, clients, marks, official: {}, calendarOk: false, unknown: [], today,
@@ -159,7 +159,7 @@ export async function demoRequest(path: string, method: string, input: unknown):
     case "GET /slips":
       return structuredClone(state.slips);
     case "PUT /slips":
-      state.slips.template = body as unknown as MailText;
+      state.slips.templates = { ...state.slips.templates, [body.kind as SlipKind]: { subject: String(body.subject), body: String(body.body) } };
       break;
     case "POST /slips": {
       const form = input as FormData;

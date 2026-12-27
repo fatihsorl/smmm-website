@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { boldLength } from "@/lib/office/cari";
 
 /** Metni {yer} adlarıyla yazıya çevirir. Tarayıcı yeni satırı <br> ya da <div> olarak ekleyebilir. */
 function read(node: Node): string {
@@ -39,7 +40,7 @@ export default function PlaceEditor({ label, initial, values, multiline = false,
       return;
     }
     const { initial: text, values: places } = start.current;
-    element.replaceChildren(...text.split(/(\{[^{}]*\})/).map((part) => {
+    const draw = (piece: string) => piece.split(/(\{[^{}]*\})/).map((part) => {
       const place = part.slice(1, -1).trim().toLocaleLowerCase("tr");
       if (!part.startsWith("{") || !places[place]) {
         return document.createTextNode(part);
@@ -50,6 +51,13 @@ export default function PlaceEditor({ label, initial, values, multiline = false,
       chip.textContent = places[place];
       chip.className = "rounded bg-[#21579f]/10 px-1 text-[#21579f]";
       return chip;
+    });
+    const lines = text.split("\n");
+    element.replaceChildren(...lines.flatMap((line, index) => {
+      const bold = multiline ? boldLength(lines, index) : 0;
+      const strong = document.createElement("strong");
+      strong.append(...draw(line.slice(0, bold)));
+      return [index ? "\n" : "", ...(bold ? [strong] : []), ...draw(line.slice(bold))];
     }));
     const lineBreak = (event: InputEvent) => {
       if (event.inputType === "insertParagraph" || (event.inputType === "insertLineBreak" && !multiline)) {

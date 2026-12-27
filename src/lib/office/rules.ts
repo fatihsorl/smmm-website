@@ -94,7 +94,7 @@ export function isOpen(taxpayer: Taxpayer, kind: Kind, month: string) {
   return Boolean(duties && openMonths(kind, taxpayer.type, duties).includes(splitMonth(month)[1]));
 }
 
-const quarterMonths = (quarter: number) => MONTHS.slice((quarter - 1) * 3, quarter * 3).join("-");
+export const quarterMonths = (quarter: number) => MONTHS.slice((quarter - 1) * 3, quarter * 3).join("-");
 
 /** Verildiği aya göre beyannamenin ait olduğu dönem. */
 function periodOf(kind: Kind, quarterly: boolean, month: string) {
@@ -121,7 +121,17 @@ const HOLIDAYS = ["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"]
 export function legalDeadline(kind: Kind, type: ClientType, month: string) {
   const day = kind === "defter" ? (type === "ŞAHIS" ? 10 : 14) : DAYS[kind];
   const [year, m] = splitMonth(month);
-  const date = new Date(Date.UTC(year, m - 1, day));
+  return workday(new Date(Date.UTC(year, m - 1, day)));
+}
+
+/** SGK primi, ait olduğu ayı izleyen ayın son gününe kadar ödenir. */
+export function sgkPaymentDay(period: string) {
+  const [year, m] = splitMonth(period);
+  return workday(new Date(Date.UTC(year, m + 1, 0)));
+}
+
+/** Tatile denk gelen gün ilk iş gününe kayar. */
+function workday(date: Date) {
   for (;;) {
     const iso = date.toISOString().slice(0, 10);
     if (date.getUTCDay() % 6 !== 0 && !HOLIDAYS.includes(iso.slice(5))) {

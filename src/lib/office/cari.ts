@@ -220,6 +220,13 @@ export function reminderMail(client: Pick<Debtor, "name" | "fullName">, statemen
   return { subject: fill(settings.subject).replace(/\s+/g, " ").trim(), body: fill(settings.body).trim() };
 }
 
+/** Satırın kalın yazılan baş kısmı: "• Başlık: metin" satırında başlık, maddelerin hemen üstündeki satırın tamamı. */
+export function boldLength(lines: string[], index: number) {
+  const line = lines[index];
+  return BULLET.test(line) ? line.indexOf(":") + 1 : line.trim() && BULLET.test(lines[index + 1] ?? "") ? line.length : 0;
+}
+const BULLET = /^•\s*/;
+
 /** Metinle imza arasında durur. */
 export const CLOSING = "Saygılarımızla,";
 
@@ -263,6 +270,21 @@ function bodyHtml(body: string) {
   const row = (label: string, amount: string, tag: string, style: string) =>
     `<tr><${tag} align="left" style="padding:8px 12px;text-align:left;${style}">${toHtml(label)}</${tag}><${tag} align="right" style="padding:8px 12px;text-align:right;white-space:nowrap;${style}">${toHtml(amount)}</${tag}></tr>`;
   for (let index = 0; index < lines.length; index += 1) {
+    if (boldLength(lines, index) || BULLET.test(lines[index])) {
+      flush();
+      if (!BULLET.test(lines[index])) {
+        parts.push(`<p style="margin:0 0 8px"><strong>${toHtml(lines[index])}</strong></p>`);
+        index += 1;
+      }
+      const list: string[] = [];
+      for (; BULLET.test(lines[index] ?? ""); index += 1) {
+        const bold = boldLength(lines, index);
+        list.push(`<li style="margin:0 0 6px"><strong>${toHtml(lines[index].slice(0, bold).replace(BULLET, ""))}</strong>${toHtml(bold ? lines[index].slice(bold) : lines[index].replace(BULLET, ""))}</li>`);
+      }
+      parts.push(`<ul style="margin:0 0 20px;padding-left:24px">${list.join("")}</ul>`);
+      index -= 1;
+      continue;
+    }
     if (!DEBT_LINE.test(lines[index])) {
       text.push(lines[index]);
       continue;
