@@ -32,12 +32,10 @@ type Dialog =
 /** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
 const MONTH_KEY = "yonetim-ay";
 
-/** ebeyan menüde durmaz, Beyannameler sayfasından açılır. */
 export type OfficeView = "board" | "ebeyan" | "slips" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
 
-export default function OfficeApp({ view, clientId, onView, onClient, onExpired }: {
+export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
-  onView: (view: OfficeView) => void;
   /** Kartı açık olan mükellef. */
   clientId: string | null;
   onClient: (id: string | null) => void;
@@ -171,12 +169,10 @@ export default function OfficeApp({ view, clientId, onView, onClient, onExpired 
           onOpenClient={onClient}
           onImport={() => setDialog({ type: "import" })}
           onAdd={() => setDialog({ type: "client", client: null })}
-          onCompare={() => onView("ebeyan")}
         />
       ) : view === "ebeyan" ? (
         <OfficeEbeyan
           data={data}
-          onBack={() => onView("board")}
           onOpenClient={(id, value) => { setMonth(value); onClient(id); }}
           onApprove={(items) => {
             for (const { clientId: id, month: value, kind } of items) {

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import { FiAlertCircle, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiPlus, FiRepeat, FiSearch, FiShield, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
+import { FiAlertCircle, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiPlus, FiSearch, FiShield, FiUpload, FiUserPlus, FiUsers } from "react-icons/fi";
 import TableScroll from "@/components/panel/TableScroll";
 import { Alert, Button, Card, EmptyState, IconButton, PageHeader } from "@/components/panel/ui";
 import { daysBetween, daysLeft, inMonth, joinDates, longDate, matches, planMonths, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
@@ -186,9 +186,8 @@ function KindHead({ kind, data, month, active, onToggle }: {
   );
 }
 
-export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient, onImport, onAdd, onCompare }: {
+export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient, onImport, onAdd }: {
   data: OfficeData;
-  onCompare: () => void;
   month: string;
   onMonth: (month: string) => void;
   onPick: (target: CellTarget) => void;
@@ -264,7 +263,6 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
       <PageHeader
         title={`${monthLabel(month)} beyannameleri`}
         description="Onaylanan beyannamenin kutusuna dokunun."
-        actions={<Button variant="outline" icon={FiRepeat} onClick={onCompare}>e-Beyan ile karşılaştır</Button>}
       />
 
       {data.unknown.length ? (
