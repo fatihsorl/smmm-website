@@ -1,6 +1,6 @@
 import { addMonths, splitMonth, type Kind, type MarkStatus } from "@/lib/office/rules";
 import type { CariData, CariSettings, Entry, MailText } from "@/lib/office/cari";
-import type { SlipData, SlipTemplate } from "@/lib/office/slips";
+import type { SlipData } from "@/lib/office/slips";
 import type { ImportPreview, NewLogin, Note, OfficeClient, OfficeData, OfficeRow, Person, Secrets, SessionInfo, VaultSection } from "@/lib/office/types";
 
 export class SessionExpired extends Error {}
@@ -75,10 +75,10 @@ export const saveRemind = (clientId: string, remind: boolean) => call("/cari/rem
 export const sendTestMail = (settings: CariSettings) => call("/cari/settings", "POST", settings);
 export const sendReminder = (clientId: string, mail: MailText & { payment: boolean }) => call("/cari/remind", "POST", { clientId, ...mail });
 export const loadSlips = () => call<SlipData>("/slips");
-export const saveSlipTemplate = (template: SlipTemplate) => call("/slips", "PUT", template);
-export function sendSlips(clientId: string, month: string, mail: SlipTemplate, files: File[], again: boolean) {
+export const saveSlipTemplate = (template: MailText) => call("/slips", "PUT", template);
+export function sendSlips(clientId: string, month: string, mail: MailText, files: File[], again: boolean) {
   const body = new FormData();
-  Object.entries({ clientId, month, subject: mail.subject, body: mail.body, copy: mail.copy ? "1" : "", again: again ? "1" : "" })
+  Object.entries({ clientId, month, subject: mail.subject, body: mail.body, again: again ? "1" : "" })
     .forEach(([key, value]) => body.append(key, value));
   files.forEach((file) => body.append("files", file));
   return call("/slips", "POST", body);

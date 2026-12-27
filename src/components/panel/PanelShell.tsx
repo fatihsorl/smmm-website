@@ -124,7 +124,8 @@ export function PanelShell<Key extends string>({
   /** Verilmezse sitenin logosu. */
   logo?: string;
   subtitle: string;
-  items: Array<{ key: Key; label: string; icon: IconType }>;
+  /** bottom: geniş ekranda menünün en altında, Çıkış'ın üstünde durur; bunlar listenin sonunda olmalı. */
+  items: Array<{ key: Key; label: string; icon: IconType; bottom?: boolean }>;
   active: Key;
   /** Değişince sayfa yumuşakça yenilenir; verilmezse menü seçimi kullanılır. */
   pageKey?: string;
@@ -147,14 +148,14 @@ export function PanelShell<Key extends string>({
         <div className={rail ? "px-4 py-4" : "px-6 py-6"}>
           <BrandMark logo={logo} subtitle={subtitle} light rail={rail} />
         </div>
-        <nav className={`flex-1 ${rail ? "min-h-0 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "space-y-1 px-4"}`}>
-          {items.map((item) => (
+        <nav className={`flex flex-1 flex-col ${rail ? "min-h-0 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 [scrollbar-width:none]" : "space-y-1 px-4"}`}>
+          {items.map((item, index) => (
             <button
               key={item.key}
               type="button"
               aria-current={active === item.key ? "page" : undefined}
               onClick={() => onSelect(item.key)}
-              className={`relative flex w-full items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
+              className={`relative flex w-full shrink-0 ${item.bottom && !items[index - 1]?.bottom ? "mt-auto" : ""} items-center gap-3 rounded-xl ${rail ? "px-3.5 py-2.5" : "px-4 py-3"} text-left text-sm font-medium transition-colors duration-200 ${
                 active === item.key
                   ? "text-[#0f2a4d]"
                   : "text-white/70 hover:bg-white/10 hover:text-white"

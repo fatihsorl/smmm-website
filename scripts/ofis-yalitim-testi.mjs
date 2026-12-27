@@ -82,7 +82,7 @@ const writes = (id, word, amount) => [
   ["POST", "/smm", { ownerId: id.person, month, amount }],
   ["POST", "/notes", { id: id.note, title: word, body: word }],
 ];
-for (const [method, path, body] of [...writes(ids, "GIZLI-A", 700), ["PUT", "/cari/settings", settings("GIZLI-A")], ["PUT", "/slips", { subject: "GIZLI-A", body: "GIZLI-A", copy: true }], ["PUT", "/vault", [{ title: "GIZLI-A", rows: [{ label: "x", value: "GIZLI-A" }] }]]]) {
+for (const [method, path, body] of [...writes(ids, "GIZLI-A", 700), ["PUT", "/cari/settings", settings("GIZLI-A")], ["PUT", "/slips", { subject: "GIZLI-A", body: "GIZLI-A" }], ["PUT", "/vault", [{ title: "GIZLI-A", rows: [{ label: "x", value: "GIZLI-A" }] }]]]) {
   const answer = await a(method, path, body);
   assert.equal(answer.status, 200, `A ${method} ${path}: ${answer.text}`);
 }
@@ -114,7 +114,7 @@ for (const [method, path, body] of [
   ["DELETE", `/notes?id=${ids.note}`],
   ["DELETE", `/smm/people?id=${ids.person}`],
   ["PUT", "/cari/settings", settings("SALDIRI")],
-  ["PUT", "/slips", { subject: "SALDIRI", body: "SALDIRI", copy: false }],
+  ["PUT", "/slips", { subject: "SALDIRI", body: "SALDIRI" }],
   ["POST", "/slips", slip(ids.client, "SALDIRI")],
   ["PUT", "/vault", [{ title: "SALDIRI", rows: [] }]],
   ["POST", "/password", { current: "yanlis-sifre", next: "yeni-sifre-123" }],

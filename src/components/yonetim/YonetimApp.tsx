@@ -26,11 +26,11 @@ const NAV_ITEMS = [
   { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail, admin: false },
   { key: "upload" as const, label: "Fatura yükle", icon: FiUpload, admin: false },
   { key: "compare" as const, label: "Excel karşılaştır", icon: FiRepeat, admin: false },
-  { key: "vault" as const, label: "Şifreler", icon: FiKey, admin: false },
   { key: "archive" as const, label: "Geçmiş aylar", icon: FiArchive, admin: false },
-  { key: "settings" as const, label: "Ayarlar", icon: FiSettings, admin: false },
-  { key: "notes" as const, label: "Notlar", icon: FiBookOpen, admin: false },
   { key: "offices" as const, label: "Ofisler", icon: FiBriefcase, admin: true },
+  { key: "vault" as const, label: "Şifreler", icon: FiKey, admin: false, bottom: true },
+  { key: "settings" as const, label: "Ayarlar", icon: FiSettings, admin: false, bottom: true },
+  { key: "notes" as const, label: "Notlar", icon: FiBookOpen, admin: false, bottom: true },
 ];
 
 function Login({ notice, onDone }: { notice: string; onDone: () => Promise<void> }) {

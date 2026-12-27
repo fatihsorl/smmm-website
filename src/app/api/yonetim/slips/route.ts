@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   return withOwner(request, async (office) => {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    const template = { subject: cleanText(body?.subject, 150), body: cleanText(body?.body, 4000), copy: body?.copy === true };
+    const template = { subject: cleanText(body?.subject, 150), body: cleanText(body?.body, 4000) };
     const problem = slipProblem(template);
     if (problem) {
       return fail(problem, 400);
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       return fail("Kısa sürede çok mail gönderildi. 15 dakika sonra devam edin.", 429);
     }
     const problem = await sendSlips(office, clientId, {
-      subject, body, month, files: contents, copy: form.get("copy") === "1", again: form.get("again") === "1",
+      subject, body, month, files: contents, again: form.get("again") === "1",
     });
     return problem ? fail(problem, 409) : NextResponse.json({ ok: true });
   });

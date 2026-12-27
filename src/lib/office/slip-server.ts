@@ -3,7 +3,7 @@ import { getTransporter } from "@/lib/mail";
 import { composeMail, isEmail, type MailText } from "@/lib/office/cari";
 import { envelope, loadCari } from "@/lib/office/cari-server";
 import { officeDb, query, type Office } from "@/lib/office/server";
-import { DEFAULT_SLIP, type Slip, type SlipData, type SlipTemplate } from "@/lib/office/slips";
+import { DEFAULT_SLIP, type Slip, type SlipData } from "@/lib/office/slips";
 
 export async function loadSlips(office: Office): Promise<SlipData> {
   const [rows, [settings], cari] = await Promise.all([
@@ -13,7 +13,7 @@ export async function loadSlips(office: Office): Promise<SlipData> {
     loadCari(office),
   ]);
   return {
-    template: { ...DEFAULT_SLIP, ...(settings?.slip as Partial<SlipTemplate> | null | undefined) },
+    template: { ...DEFAULT_SLIP, ...(settings?.slip as Partial<MailText> | null | undefined) },
     slips: rows.map((row): Slip => ({
       clientId: row.client_id, digest: row.digest, name: row.name, month: row.month, status: row.status, at: new Date(row.at).toISOString(),
     })),
@@ -22,11 +22,11 @@ export async function loadSlips(office: Office): Promise<SlipData> {
   };
 }
 
-export const saveSlipTemplate = (officeId: string, template: SlipTemplate) => query`
+export const saveSlipTemplate = (officeId: string, template: MailText) => query`
   insert into office_settings (office_id, mail) values (${officeId}, ${JSON.stringify({ slip: template })}::jsonb)
   on conflict (office_id) do update set mail = office_settings.mail || excluded.mail`;
 
-type SlipMail = MailText & { copy: boolean; month: string; files: Array<{ name: string; content: Buffer }>;
+type SlipMail = MailText & { month: string; files: Array<{ name: string; content: Buffer }>;
   /** Daha önce gitmiş dosya bilerek yeniden gönderiliyor. */
   again: boolean };
 
@@ -66,7 +66,8 @@ export async function sendSlips(office: Office, clientId: string, mail: SlipMail
     const { rejected } = await transporter.sendMail({
       ...envelope(office),
       to: client.email,
-      ...(mail.copy ? { bcc: office.email } : {}),
+      // Mail Outlook'tan çıkmadığı için gönderilenlerin bir kopyası ofiste de dursun.
+      bcc: office.email,
       ...composeMail(mail, settings, false),
       attachments: [...files.values()].map(({ name, content }) => ({ filename: name, content, contentType: "application/pdf" })),
     });

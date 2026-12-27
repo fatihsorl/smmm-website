@@ -4,13 +4,11 @@ import type { OfficeClient } from "@/lib/office/types";
 
 /** Mükellefe gönderilen tahakkuk dosyası. Dosyanın kendisi saklanmaz; digest aynı dosyanın yeniden gittiğini anlamak içindir. */
 export type Slip = { clientId: string; digest: string; name: string; month: string; status: "gonderiliyor" | "gonderildi" | "hata"; at: string };
-/** copy: her mailin gizli bir kopyası ofise de gelsin mi? */
-export type SlipTemplate = MailText & { copy: boolean };
-export type SlipData = { template: SlipTemplate; slips: Slip[]; mailReady: boolean; sender: string;
+export type SlipData = { template: MailText; slips: Slip[]; mailReady: boolean; sender: string;
   /** Demoda denemek için örnek dosya eklenebilir. */
   demo?: boolean };
 
-export const DEFAULT_SLIP: SlipTemplate = {
+export const DEFAULT_SLIP: MailText = {
   subject: "{dönem} tahakkuk fişleriniz",
   body: [
     "Sayın {unvan},",
@@ -19,7 +17,6 @@ export const DEFAULT_SLIP: SlipTemplate = {
     "",
     "Ödemenizi fişte yazan son ödeme gününe kadar yapmanızı rica ederiz.",
   ].join("\n"),
-  copy: true,
 };
 
 /** Bir mailde en çok bu kadar dosya; sunucu daha büyük isteği kabul etmez. */

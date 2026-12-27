@@ -3,16 +3,17 @@
 import { AnimatePresence } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiFileText, FiSend, FiUpload, FiX } from "react-icons/fi";
+import { FiFileText, FiRotateCcw, FiSend, FiUpload, FiX } from "react-icons/fi";
 import { formatDate, messageOf } from "@/lib/masraf-store";
-import { Alert, Button, buttonClass, Card, EmptyState, Modal, PageHeader, SelectField, Spinner, SwitchField, TextAreaField, TextField } from "@/components/panel/ui";
+import { Alert, Button, buttonClass, Card, EmptyState, Modal, PageHeader, SelectField, Spinner } from "@/components/panel/ui";
 import MailPreview from "@/components/yonetim/MailPreview";
+import PlaceEditor from "@/components/yonetim/PlaceEditor";
 import { EmailCell } from "@/components/yonetim/OfficeMail";
 import { loadCari, loadSlips, saveClient, saveSlipTemplate, sendSlips } from "@/components/yonetim/store";
 import { useSubmit } from "@/components/yonetim/use-cari";
-import { isEmail, type CariSettings } from "@/lib/office/cari";
+import { composeMail, isEmail, type CariSettings, type MailText } from "@/lib/office/cari";
 import { addMonths, monthLabel } from "@/lib/office/rules";
-import { clientsInSlip, DEFAULT_SLIP, digestOf, MAX_SLIP_BYTES, MAX_SLIPS, samplePdf, slipMail, slipProblem, type Slip, type SlipData, type SlipTemplate } from "@/lib/office/slips";
+import { clientsInSlip, DEFAULT_SLIP, digestOf, MAX_SLIP_BYTES, MAX_SLIPS, samplePdf, slipMail, slipProblem, type Slip, type SlipData } from "@/lib/office/slips";
 import type { OfficeClient, OfficeData } from "@/lib/office/types";
 import { isPdfFile } from "@/lib/upload-files";
 
@@ -271,21 +272,39 @@ function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) 
   );
 }
 
+/** Metin, mailin görüneceği yerin üstünde değiştirilir; ayrı bir yazma kutusu ve {…} yoktur. */
 function TextForm({ info, client, month, onSaved, onClose, onFail }: {
   info: SlipData & { settings: CariSettings }; client: OfficeClient | undefined; month: string;
-  onSaved: (template: SlipTemplate) => void; onClose: () => void; onFail: (cause: unknown) => void;
+  onSaved: (template: MailText) => void; onClose: () => void; onFail: (cause: unknown) => void;
 }) {
-  const [form, setForm] = useState(info.template);
+  const [form, setForm] = useState<MailText>(info.template);
+  /** Varsayılana dönünce kutular yeniden çizilsin. */
+  const [version, setVersion] = useState(0);
   const { busy, error, run } = useSubmit(onFail);
   const problem = slipProblem(form);
+  const values = { unvan: client?.fullName || client?.name || "Mükellefin unvanı", "dönem": monthLabel(month) };
   return (
-    <Modal wide title="Mail metni" description="Bir kez yazın, her ay aynı metin kullanılır." onClose={onClose}>
+    <Modal wide title="Mail metni" description="Değiştirmek için yazının üstüne tıklayın. Mavi yerler her mükellefe göre kendiliğinden değişir." onClose={onClose}>
       <div className="space-y-4">
-        <TextField label="Konu" maxLength={150} value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} />
-        <TextAreaField label="Mail metni" rows={8} maxLength={4000} hint="{unvan} yerine mükellefin unvanı, {dönem} yerine seçtiğiniz ay yazılır. İmza Ayarlar’dan gelir." value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} />
-        <button type="button" onClick={() => setForm({ ...DEFAULT_SLIP, copy: form.copy })} className="min-h-10 text-sm font-medium text-[#21579f] hover:underline">Hazır metne dön</button>
-        <SwitchField label="Bir kopyası bana da gelsin" hint="Giden her mail ofisin e-posta kutusuna da düşer. Mükellef bunu görmez." checked={form.copy} onChange={(copy) => setForm({ ...form, copy })} />
-        {client ? <MailPreview mail={slipMail(client, month, form)} settings={info.settings} payment={false} /> : null}
+        <section>
+          <h3 className="mb-2 text-sm font-medium text-slate-700">Mail böyle görünecek</h3>
+          <div className="overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-[#21579f]">
+            <div className="flex gap-2 border-b border-slate-200 px-4 py-3 text-[15px]">
+              <span className="shrink-0 text-slate-600">Konu:</span>
+              <PlaceEditor key={version} label="Konu" initial={form.subject} values={values} onChange={(subject) => setForm((value) => ({ ...value, subject }))} className="min-w-0 flex-1 font-semibold" />
+            </div>
+            <div className="p-4 font-[Arial,Helvetica,sans-serif] text-[15px] leading-[1.6] text-slate-800">
+              <PlaceEditor key={version} multiline label="Mail metni" initial={form.body} values={values} onChange={(body) => setForm((value) => ({ ...value, body }))} className="mb-5 min-h-24" />
+              {/* Metin boş verilince yalnızca kapanış ve imza çizilir. */}
+              <div dangerouslySetInnerHTML={{ __html: composeMail({ subject: "", body: "" }, info.settings, false).html }} />
+            </div>
+          </div>
+          <div className="mt-1 flex justify-end">
+            <button type="button" disabled={busy} onClick={() => { setForm(DEFAULT_SLIP); setVersion((value) => value + 1); }} className="flex min-h-10 items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#21579f]">
+              <FiRotateCcw className="h-3.5 w-3.5" aria-hidden />Varsayılan metne dön
+            </button>
+          </div>
+        </section>
         {problem ? <Alert tone="warn">{problem}</Alert> : null}
         {error ? <Alert tone="err">{error}</Alert> : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -315,7 +334,7 @@ function SendForm({ groups: initial, info, month, again, onClose, onFail }: {
     for (const [index, { client, items }] of groups.entries()) {
       setProgress(index + 1);
       try {
-        await sendSlips(client.id, month, { ...slipMail(client, month, info.template), copy: info.template.copy }, items.map((item) => item.file), again.includes(client.id));
+        await sendSlips(client.id, month, slipMail(client, month, info.template), items.map((item) => item.file), again.includes(client.id));
         result.sent.push(client.id);
         streak = 0;
       } catch (cause) {
