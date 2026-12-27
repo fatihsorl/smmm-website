@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiFileText, FiPlus, FiRotateCcw, FiSend, FiUpload, FiX } from "react-icons/fi";
 import { formatDate, messageOf } from "@/lib/masraf-store";
@@ -39,7 +39,6 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
   const [month, setMonth] = useState(() => addMonths(data.today.slice(0, 7), -1));
   /** Elle değiştirilen ödeme günleri; dönem değişince takvime döner. */
   const [changed, setChanged] = useState<Partial<SlipDates>>({});
-  const pending = useRef<Record<string, Partial<OfficeClient>>>({});
   const [again, setAgain] = useState<string[]>([]);
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [dialog, setDialog] = useState<"send" | "text" | null>(null);
@@ -132,20 +131,14 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
   const setKind = (group: Group, kind: SlipKind) =>
     setItems((value) => value.map((item) => (group.items.some((own) => own.digest === item.digest) ? { ...item, kind } : item)));
 
-  async function saveField(client: OfficeClient, patch: Partial<OfficeClient>, message: string) {
-    // Hitap ve adres art arda yazılırsa ikinci kayıt birinciyi eski haline döndürmesin.
-    const values = { ...pending.current[client.id], ...patch };
-    pending.current[client.id] = values;
+  async function saveEmail(client: OfficeClient, email: string) {
     try {
-      await saveClient({ ...client, ...values });
+      await saveClient({ ...client, email });
       await onReload();
-      onNotice(`${client.name}: ${message}`);
+      onNotice(`${client.name}: e-posta adresi kaydedildi`);
     } catch (cause) {
       onFail(cause);
-      setError(`${client.name}: kaydedilemedi. ${messageOf(cause)}`);
-    }
-    if (pending.current[client.id] === values) {
-      delete pending.current[client.id];
+      setError(`${client.name}: adres kaydedilemedi. ${messageOf(cause)}`);
     }
   }
 
@@ -239,10 +232,7 @@ export default function OfficeSlips({ data, onReload, onNotice, onFail }: {
                       <input type="file" accept={ACCEPT} multiple disabled={reading} className="sr-only" onChange={(event) => { const files = [...(event.target.files ?? [])]; event.target.value = ""; void add(files, group); }} />
                     </label>
                   </div>
-                  <div className="space-y-2">
-                    <div className="overflow-hidden rounded-lg border border-slate-300"><EmailCell key={client.email} value={client.email} label={`${client.name} e-posta adresi`} onSave={(email) => void saveField(client, { email }, "e-posta adresi kaydedildi")} /></div>
-                    <GreetingCell key={client.greeting ?? ""} value={client.greeting ?? ""} label={`${client.name} hitap`} onSave={(greeting) => void saveField(client, { greeting }, "hitap kaydedildi")} />
-                  </div>
+                  <div className="overflow-hidden rounded-lg border border-slate-300"><EmailCell key={client.email} value={client.email} label={`${client.name} e-posta adresi`} onSave={(email) => void saveEmail(client, email)} /></div>
                   <div className="text-sm lg:pt-2.5">
                     {failed[key] ? <p className="text-red-700">{failed[key]}</p>
                       : sent ? (
@@ -326,24 +316,7 @@ function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) 
   );
 }
 
-/** Boşsa şirkete "Sayın Yetkili", şahsa adıyla seslenilir. */
-function GreetingCell({ value, label, onSave }: { value: string; label: string; onSave: (greeting: string) => void }) {
-  const [text, setText] = useState(value);
-  return (
-    <input
-      aria-label={label}
-      placeholder="Hitap, örneğin Haluk Bey"
-      maxLength={60}
-      value={text}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => { if (text.trim() !== value) { onSave(text.trim()); } }}
-      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="block h-11 w-full rounded-lg border border-slate-300 px-2 outline-none placeholder:text-slate-500 focus:border-[#21579f] focus:ring-1 focus:ring-[#21579f]"
-    />
-  );
-}
-
-const SAMPLE_CLIENT = { name: "Mükellefin unvanı", fullName: "", greeting: "", type: "LTD" as const, duties: [], endMonth: null };
+const SAMPLE_CLIENT = { name: "Mükellefin unvanı", fullName: "", type: "LTD" as const, duties: [], endMonth: null };
 
 function TextForm({ info, client = SAMPLE_CLIENT, first, month, dates, onSaved, onClose, onFail }: {
   info: Info; client: Parameters<typeof slipValues>[0] | undefined; first: SlipKind; month: string; dates: SlipDates;

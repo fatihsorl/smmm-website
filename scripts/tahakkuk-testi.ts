@@ -25,7 +25,7 @@ assert.equal(slipDates("2026-12", {}).gecici, "2027-02-17");
 assert.equal(slipDates("2026-11", { "muhtasar|Kasım 2026": "2026-12-30" }).muhtasar, "2026-12-30", "süre uzarsa takvimdeki gün");
 
 const duties = [{ from: "2026-01", kdv: true, kdv2: false, muhtasar: "uc" as const, sgk: true, gecici: true, defter: true }];
-const firm = { name: "A", fullName: "A Ltd", greeting: "Haluk Bey", type: "LTD" as const, duties, endMonth: null };
+const firm = { name: "A", fullName: "A Ltd", type: "LTD" as const, duties, endMonth: null };
 const mail = (kind: (typeof SLIP_KINDS)[number], month: string, client: Parameters<typeof slipValues>[0] = firm) => slipMail(DEFAULT_SLIPS[kind], slipValues(client, kind, month, slipDates(month, {})));
 for (const kind of SLIP_KINDS) {
   assert.equal(slipProblem(DEFAULT_SLIPS[kind]), "");
@@ -33,12 +33,11 @@ for (const kind of SLIP_KINDS) {
   assert.doesNotMatch(subject + body, /[{}]|undefined/);
 }
 assert.equal(mail("muhtasar", "2026-11").subject, "Kasım 2026 Dönemi SGK ve Muhtasar Ödemeleri hk.");
-assert.match(mail("muhtasar", "2026-11").body, /^Haluk Bey merhaba,\n\n2026 yılı Kasım dönemine/);
+assert.match(mail("muhtasar", "2026-11").body, /^Sayın A Ltd merhaba,\n\n2026 yılı Kasım dönemine/);
 assert.equal(mail("muhtasar", "2026-12").subject, "Ekim-Kasım-Aralık 2026 Dönemi SGK ve Muhtasar Ödemeleri hk.", "üç aylık muhtasar");
 assert.equal(mail("gecici", "2026-10").subject, "2026 Yılı 3. Dönem Geçici Vergi Ödemesi hk.");
 assert.equal(mail("gecici", "2027-01").subject, "2026 Yılı 4. Dönem Geçici Vergi Ödemesi hk.");
-assert.match(mail("kdv", "2026-11", { ...firm, greeting: "" }).body, /^Sayın Yetkili merhaba,/);
-assert.match(mail("kdv", "2026-11", { ...firm, greeting: "", type: "ŞAHIS" }).body, /^Sayın A Ltd merhaba,/);
+assert.match(mail("kdv", "2026-11", { ...firm, fullName: "" }).body, /^Sayın A merhaba,/);
 
 const settings = { auto: false, payment: false, paymentInfo: "", subject: "", body: "", signature: "", logo: false };
 const html = composeMail(mail("muhtasar", "2026-11"), settings, false).html;

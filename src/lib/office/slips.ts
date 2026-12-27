@@ -126,7 +126,7 @@ export function slipProblem({ subject, body }: MailText) {
 }
 
 /** Hazır metindeki yerlerin bu mükellefteki karşılığı. */
-export function slipValues(client: Pick<OfficeClient, "name" | "fullName" | "greeting" | "type" | "duties" | "endMonth">, kind: SlipKind, period: string, dates: SlipDates): Record<string, string> {
+export function slipValues(client: Pick<OfficeClient, "name" | "fullName" | "type" | "duties" | "endMonth">, kind: SlipKind, period: string, dates: SlipDates): Record<string, string> {
   const name = client.fullName || client.name;
   // Geçici vergi mailindeki yıl ve dönem, seçilen aya kadar biten son üç aylık dönemdir.
   const [year, month] = splitMonth(kind === "gecici" ? quarterEnd(period) : period);
@@ -135,7 +135,7 @@ export function slipValues(client: Pick<OfficeClient, "name" | "fullName" | "gre
   const label = quarterly ? quarterMonths(month / 3) : MONTHS[month - 1];
   return {
     unvan: name,
-    hitap: client.greeting || (client.type === "ŞAHIS" ? `Sayın ${name}` : "Sayın Yetkili"),
+    hitap: `Sayın ${name}`,
     "dönem": `${label} ${year}`, "yıl": String(year), ay: label,
     "muhtasar tarihi": formatDate(dates.muhtasar), "sgk tarihi": formatDate(dates.sgk), "kdv tarihi": formatDate(dates.kdv),
     "geçici dönem": `${Math.ceil(month / 3)}. Dönem`, "geçici vergi tarihi": formatDate(dates.gecici),

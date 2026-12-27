@@ -86,6 +86,8 @@ export default function PlaceEditor({ label, initial, values, tables, multiline 
       aria-multiline={multiline}
       tabIndex={0}
       contentEditable
+      // Tarayıcı Türkçe metnin altını kırmızı çizmesin.
+      spellCheck={false}
       suppressContentEditableWarning
       onInput={(event) => onChange(read(event.currentTarget).trim())}
       onPaste={(event) => {

@@ -26,8 +26,6 @@ export type OfficeClient = Taxpayer & {
   address: string;
   phone: string;
   email: string;
-  /** Maillerde seslenme: "Haluk Bey". */
-  greeting?: string;
   /** Aylık ücret, kuruş. */
   fee: number | null;
   /** Yılda bir alınan e-Defter ücreti, kuruş. */

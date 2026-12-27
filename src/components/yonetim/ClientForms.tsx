@@ -56,7 +56,6 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
     address: client?.address ?? "",
     phone: client?.phone ?? "",
     email: client?.email ?? "",
-    greeting: client?.greeting ?? "",
     fee: client?.fee ? (client.fee / 100).toFixed(2).replace(".", ",") : "",
     ledgerFee: client?.ledgerFee ? (client.ledgerFee / 100).toFixed(2).replace(".", ",") : "",
     note: client?.note ?? "",
@@ -166,7 +165,6 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
         <section className="grid gap-4 sm:grid-cols-2">
           <TextField label="Telefon" optional placeholder="05xx xxx xx xx" type="tel" maxLength={40} {...text("phone")} />
           <TextField label="E-posta" optional placeholder="ornek@firma.com" type="email" maxLength={120} {...text("email")} />
-          <TextField label="Maillerde hitap" optional placeholder="Haluk Bey" maxLength={60} {...text("greeting")} />
           <div className="sm:col-span-2"><TextField label="Adres" optional placeholder="Merkez adresi" maxLength={500} {...text("address")} /></div>
           <TextField label="Ticaret sicil numarası" optional placeholder="Sicil no" maxLength={40} {...text("tradeNo")} />
           <TextField label="Mersis numarası" optional placeholder="16 hane" maxLength={40} {...text("mersis")} />
