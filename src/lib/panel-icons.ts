@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const OFFICE_LOGO = "/panel/logo.svg";
 export const officeIcons: Metadata["icons"] = {
   icon: [
-    { url: "/panel/logo.svg", type: "image/svg+xml" },
+    { url: "/panel/simge.svg", type: "image/svg+xml" },
     { url: "/panel/simge-32.png", sizes: "32x32", type: "image/png" },
   ],
   apple: [{ url: "/panel/simge-180.png", sizes: "180x180", type: "image/png" }],

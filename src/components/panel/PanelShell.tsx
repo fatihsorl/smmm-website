@@ -13,7 +13,7 @@ function BrandMark({ logo = "/logo.png", subtitle, light = false, rail = false }
   return (
     <div className="flex items-center gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={logo} alt="" className="h-10 w-auto shrink-0 bg-white" />
+      <img src={logo} alt="" className="h-10 w-auto shrink-0 rounded-xl bg-white p-1" />
       <div className={rail ? RAIL_TEXT : undefined}>
         <p className={`text-sm font-semibold tracking-wide ${light ? "text-white" : "text-[#21579f]"}`}>
           Soral Danışmanlık
