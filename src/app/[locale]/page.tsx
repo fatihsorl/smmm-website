@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { LatestPosts, TaxDates } from "@/components/home/CurrentInfo";
+import PanelSection from "@/components/home/PanelSection";
 import HomePage from "@/components/home/HomePage";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -33,6 +34,7 @@ export default async function Page({ params }: HomePageProps) {
 
   return (
     <HomePage
+      panel={isTurkish ? <PanelSection /> : null}
       taxDates={isTurkish ? <TaxDates /> : null}
       latestPosts={isTurkish ? <LatestPosts /> : null}
     />

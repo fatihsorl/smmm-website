@@ -17,11 +17,12 @@ import { withFromHome } from "@/lib/navigation";
 
 type HomePageProps = {
   /** Sunucuda hazırlanan bölümler (yalnızca Türkçe). */
+  panel?: ReactNode;
   taxDates?: ReactNode;
   latestPosts?: ReactNode;
 };
 
-export default function HomePage({ taxDates, latestPosts }: HomePageProps) {
+export default function HomePage({ panel, taxDates, latestPosts }: HomePageProps) {
   const t = useTranslations("home");
   const tContact = useTranslations("contact");
   const tAbout = useTranslations("about");
@@ -117,6 +118,8 @@ export default function HomePage({ taxDates, latestPosts }: HomePageProps) {
           </ul>
         </div>
       </section>
+
+      {panel}
 
       {taxDates}
 

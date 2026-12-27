@@ -9,6 +9,7 @@ import { services } from "@/data/services";
 import { expertiseSectors } from "@/data/expertise";
 import Collapse from "@/components/Collapse";
 import { OFFICE_PHONE, WHATSAPP_URL } from "@/data/contact";
+import { PANEL_URL } from "@/lib/site";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 type OpenDropdown = "services" | "expertise" | null;
@@ -256,7 +257,7 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
             <div className="relative" data-nav-dropdown>
               <button
                 type="button"
@@ -321,6 +322,12 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
               >
                 {t("blog")}
               </Link>
+            ) : null}
+            {/* Panel yalnızca Türkçe */}
+            {locale === "tr" ? (
+              <a href={PANEL_URL} className={navTriggerClass}>
+                Ypanel
+              </a>
             ) : null}
             <Link
               href={`/${locale}/iletisim`}
@@ -427,7 +434,14 @@ const Header = ({ showBlog = false }: { showBlog?: boolean }) => {
                 </Link>
               </MobileMenuRow>
             ) : null}
-            <MobileMenuRow isOpen={isMenuOpen} order={3}>
+            {locale === "tr" ? (
+              <MobileMenuRow isOpen={isMenuOpen} order={3}>
+                <a href={PANEL_URL} onClick={closeMenu} className={menuLinkClass}>
+                  Ypanel
+                </a>
+              </MobileMenuRow>
+            ) : null}
+            <MobileMenuRow isOpen={isMenuOpen} order={4}>
               <Link
                 href={`/${locale}/iletisim`}
                 onClick={closeMenu}
