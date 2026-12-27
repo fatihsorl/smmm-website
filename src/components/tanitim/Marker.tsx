@@ -1,11 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 
 /** Panel sitesinin işareti: fosforlu kalem çizgisi. "on" kalkınca çizgi silinir. */
 export default function Marker({ on = true, delay = 0, children }: { on?: boolean; delay?: number; children: React.ReactNode }) {
   return (
-    <span className="relative isolate inline-block px-1.5">
+    <MotionConfig reducedMotion="user"><span className="relative isolate inline-block px-1.5">
       <motion.span
         aria-hidden
         initial={{ scaleX: 0 }}
@@ -15,6 +15,6 @@ export default function Marker({ on = true, delay = 0, children }: { on?: boolea
         style={{ borderRadius: "3px 10px 4px 8px / 10px 3px 9px 4px" }}
       />
       {children}
-    </span>
+    </span></MotionConfig>
   );
 }
