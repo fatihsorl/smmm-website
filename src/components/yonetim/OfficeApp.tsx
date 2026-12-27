@@ -14,6 +14,7 @@ import OfficeMail from "@/components/yonetim/OfficeMail";
 import OfficeNotes from "@/components/yonetim/OfficeNotes";
 import OfficeReceipts from "@/components/yonetim/OfficeReceipts";
 import OfficeSettings from "@/components/yonetim/OfficeSettings";
+import OfficeSlips from "@/components/yonetim/OfficeSlips";
 import OfficeVault from "@/components/yonetim/OfficeVault";
 import OfficeBoard, { type CellTarget } from "@/components/yonetim/OfficeBoard";
 import { loadOffice, saveMark, SessionExpired } from "@/components/yonetim/store";
@@ -30,7 +31,7 @@ type Dialog =
 /** Seçilen ay sayfa yenilenince de kalsın; bu ay seçiliyse saklanmaz ki ay değişince liste de ilerlesin. */
 const MONTH_KEY = "yonetim-ay";
 
-export type OfficeView = "board" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
+export type OfficeView = "board" | "slips" | "clients" | "receipts" | "cari" | "mail" | "vault" | "archive" | "upload" | "compare" | "settings" | "notes";
 
 export default function OfficeApp({ view, clientId, onClient, onExpired }: {
   view: OfficeView;
@@ -168,6 +169,8 @@ export default function OfficeApp({ view, clientId, onClient, onExpired }: {
           onImport={() => setDialog({ type: "import" })}
           onAdd={() => setDialog({ type: "client", client: null })}
         />
+      ) : view === "slips" ? (
+        <OfficeSlips data={data} onReload={reload} onNotice={setNotice} onFail={fail} />
       ) : view === "receipts" ? (
         <OfficeReceipts data={data} onData={setData} onReload={reload} onOpenClient={onClient} onNotice={setNotice} onFail={fail} />
       ) : view === "cari" ? (

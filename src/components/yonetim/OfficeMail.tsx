@@ -149,7 +149,7 @@ export default function OfficeMail({ data, onReload, onNotice, onFail }: {
 }
 
 /** Adres listede yazılır, kutudan çıkınca mükellefin kartına kaydedilir. */
-function EmailCell({ value, label, onSave }: { value: string; label: string; onSave: (email: string) => void }) {
+export function EmailCell({ value, label, onSave }: { value: string; label: string; onSave: (email: string) => void }) {
   const [text, setText] = useState(value);
   const [invalid, setInvalid] = useState(false);
   function commit() {

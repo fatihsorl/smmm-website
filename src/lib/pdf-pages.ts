@@ -53,6 +53,23 @@ export async function pdfToJpegPages(file: File): Promise<File[]> {
   return pages;
 }
 
+/** PDF'in içindeki yazı; taranmış (resim) PDF'te boş döner. */
+export async function pdfText(file: File) {
+  ensureWorker();
+  const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  try {
+    const doc = await task.promise;
+    const pages: string[] = [];
+    for (let index = 1; index <= Math.min(doc.numPages, MAX_PAGES); index += 1) {
+      const { items } = await (await doc.getPage(index)).getTextContent();
+      pages.push(items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join(" "));
+    }
+    return pages.join("\n");
+  } finally {
+    await task.destroy();
+  }
+}
+
 export async function prepareUploadFiles(files: File[]) {
   const prepared: File[] = [];
 

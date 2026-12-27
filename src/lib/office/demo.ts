@@ -5,9 +5,10 @@
 import { DEFAULT_MAIL, statementOf, withFee, type Account, type CariData, type CariSettings, type Entry } from "@/lib/office/cari";
 import { addMonths, markKey, obligationsOf, type ClientType, type Duties, type Kind, type MarkStatus } from "@/lib/office/rules";
 import { EMPTY_SECRETS, receiptKey, type Note, type OfficeClient, type OfficeData, type Person, type Secrets, type VaultSection } from "@/lib/office/types";
+import { DEFAULT_SLIP, digestOf, type SlipData, type SlipTemplate } from "@/lib/office/slips";
 import { isoDay } from "@/lib/tax-calendar";
 
-type State = { office: OfficeData; cari: CariData; secrets: Record<string, Secrets>; notes: Note[]; vault: VaultSection[] };
+type State = { slips: SlipData; office: OfficeData; cari: CariData; secrets: Record<string, Secrets>; notes: Note[]; vault: VaultSection[] };
 
 /** late: ödenmemiş ay sayısı (bu ay dahil). */
 const SAMPLES: Array<{ name: string; fullName: string; type: ClientType; fee: number; late: number; duties?: Partial<Duties> }> = [
@@ -79,6 +80,7 @@ function createState(): State {
   });
 
   return {
+    slips: { template: DEFAULT_SLIP, slips: [], mailReady: true, sender: "ofis@example.com", demo: true },
     office: {
       people: [{ id: idOf(3, 1), name: "Örnek Kişi", taxNo: "", tckn: "", note: "" }],
       receipts, clients, marks, official: {}, calendarOk: false, unknown: [], today,
@@ -154,6 +156,20 @@ export async function demoRequest(path: string, method: string, input: unknown):
       return { office: { id: "demo", name: "Örnek Müşavirlik", admin: false } };
     case "GET /":
       return structuredClone(office);
+    case "GET /slips":
+      return structuredClone(state.slips);
+    case "PUT /slips":
+      state.slips.template = body as unknown as SlipTemplate;
+      break;
+    case "POST /slips": {
+      const form = input as FormData;
+      for (const file of form.getAll("files") as File[]) {
+        const digest = await digestOf(file);
+        const slip = { clientId: String(form.get("clientId")), digest, name: file.name, month: String(form.get("month")), status: "gonderildi" as const, at: new Date().toISOString() };
+        state.slips.slips = [slip, ...state.slips.slips.filter((item) => item.clientId !== slip.clientId || item.digest !== digest)];
+      }
+      break;
+    }
     case "GET /cari":
       return structuredClone(cari);
     case "GET /secrets":

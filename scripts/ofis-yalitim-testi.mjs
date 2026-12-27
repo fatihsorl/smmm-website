@@ -28,7 +28,7 @@ async function signIn(username, secret) {
     return { status: answer.status, text, json: () => JSON.parse(text) };
   };
 }
-const READS = ["", "/cari", "/secrets", "/notes", "/vault"];
+const READS = ["", "/cari", "/secrets", "/notes", "/vault", "/slips"];
 /** Ofisin bütün verisi, tek metin. */
 async function snapshot(call) {
   const parts = await Promise.all(READS.map(async (path) => {
@@ -56,6 +56,12 @@ const client = (id, name) => ({
   address: "", phone: "", email: "x@example.com", fee: 5000, ledgerFee: 700, note: "", endMonth: null,
   duties: [{ from: "2026-01", kdv: true, kdv2: false, muhtasar: "aylik", sgk: true, gecici: true, defter: true }],
 });
+const slip = (clientId, word) => {
+  const form = new FormData();
+  Object.entries({ clientId, month, subject: word, body: word }).forEach(([key, value]) => form.append(key, value));
+  form.append("files", new File([`%PDF-1.4 ${word}`], `${word}.pdf`));
+  return form;
+};
 const settings = (word) => ({ auto: false, payment: true, paymentInfo: word, subject: word, body: word, signature: word });
 const account = (clientId, opening) => ({ clientId, startMonth: "2026-01", opening, fee: 5000, feeFrom: "2026-01", remind: true, ledgerFee: 700 });
 /** Bir ofisin her türden kaydını yazan istekler; başka ofisin kimlikleriyle de denenir. */
@@ -76,7 +82,7 @@ const writes = (id, word, amount) => [
   ["POST", "/smm", { ownerId: id.person, month, amount }],
   ["POST", "/notes", { id: id.note, title: word, body: word }],
 ];
-for (const [method, path, body] of [...writes(ids, "GIZLI-A", 700), ["PUT", "/cari/settings", settings("GIZLI-A")], ["PUT", "/vault", [{ title: "GIZLI-A", rows: [{ label: "x", value: "GIZLI-A" }] }]]]) {
+for (const [method, path, body] of [...writes(ids, "GIZLI-A", 700), ["PUT", "/cari/settings", settings("GIZLI-A")], ["PUT", "/slips", { subject: "GIZLI-A", body: "GIZLI-A", copy: true }], ["PUT", "/vault", [{ title: "GIZLI-A", rows: [{ label: "x", value: "GIZLI-A" }] }]]]) {
   const answer = await a(method, path, body);
   assert.equal(answer.status, 200, `A ${method} ${path}: ${answer.text}`);
 }
@@ -108,6 +114,8 @@ for (const [method, path, body] of [
   ["DELETE", `/notes?id=${ids.note}`],
   ["DELETE", `/smm/people?id=${ids.person}`],
   ["PUT", "/cari/settings", settings("SALDIRI")],
+  ["PUT", "/slips", { subject: "SALDIRI", body: "SALDIRI", copy: false }],
+  ["POST", "/slips", slip(ids.client, "SALDIRI")],
   ["PUT", "/vault", [{ title: "SALDIRI", rows: [] }]],
   ["POST", "/password", { current: "yanlis-sifre", next: "yeni-sifre-123" }],
 ]) {

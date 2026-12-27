@@ -5,11 +5,32 @@ export const FIRST_OFFICE = "00000000-0000-4000-8000-000000000001";
 const FIRST_USER = "00000000-0000-4000-8000-000000000002";
 export const FIRST_USERNAME = "soral";
 
+/** Tabloları yeni sürüme getirir; yapılmış adımı tekrarlamaz. */
+export async function migrateOffices(sql: NeonQueryFunction<false, false>) {
+  await splitOffices(sql);
+  const [{ done }] = await sql`select to_regclass('office_slips') is not null as done`;
+  if (!done) {
+    await sql.transaction([
+      sql`select pg_advisory_xact_lock(726354)`,
+      // Gönderilen tahakkukların kaydı; PDF'in kendisi saklanmaz.
+      sql`create table if not exists office_slips (
+        client_id uuid not null references office_clients on delete cascade,
+        digest text not null,
+        name text not null,
+        month text not null,
+        status text not null,
+        at timestamptz not null default now(),
+        primary key (client_id, digest)
+      )`,
+    ]);
+  }
+}
+
 /**
  * Tek ofislik tabloları çok ofisli yapıya geçirir. Tek işlemde çalışır: ya hepsi olur ya hiçbiri.
  * Hiçbir kaydı silmez; eski kayıtlar ilk ofise bağlanır, eski tek satırlık tablolar yedek olarak kalır.
  */
-export async function migrateOffices(sql: NeonQueryFunction<false, false>) {
+async function splitOffices(sql: NeonQueryFunction<false, false>) {
   const [{ done }] = await sql`select to_regclass('office_usage') is not null as done`;
   if (done) {
     return;
