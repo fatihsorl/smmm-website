@@ -147,16 +147,14 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
             <SwitchField label="KDV 2" hint="Her ay" {...toggle("kdv2")} />
             <SwitchField label="SGK" hint="Her ay" {...toggle("sgk")} />
             <SwitchField label="Geçici vergi" hint="Şubat, Mayıs, Ağustos, Kasım" {...toggle("gecici")} />
+            {/* İkisinden yalnızca biri açık olabilir; birini açmak diğerini kapatır. */}
+            <SwitchField label="3 aylık e-berat" hint={form.type === "ŞAHIS" ? "Nisan, Haziran, Eylül, Aralık" : "Mayıs, Haziran, Eylül, Aralık"} checked={duties.defter && !duties.defterAylik} onChange={(checked) => setDuties((value) => ({ ...value, defter: checked, defterAylik: false }))} />
+            <SwitchField label="Aylık e-berat" hint="Her ay" checked={duties.defter && Boolean(duties.defterAylik)} onChange={(checked) => setDuties((value) => ({ ...value, defter: checked, defterAylik: checked }))} />
           </div>
           <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-2">
             <SelectField label="Muhtasar" value={duties.muhtasar} onChange={(event) => setDuties((value) => ({ ...value, muhtasar: event.target.value as Duties["muhtasar"] }))}>
               <option value="aylik">Aylık</option>
               <option value="uc">3 aylık (Ocak, Nisan, Temmuz, Ekim)</option>
-              <option value="yok">Vermiyor</option>
-            </SelectField>
-            <SelectField label="e-Defter beratı" value={!duties.defter ? "yok" : duties.defterAylik ? "aylik" : "uc"} onChange={(event) => setDuties((value) => ({ ...value, defter: event.target.value !== "yok", defterAylik: event.target.value === "aylik" }))}>
-              <option value="aylik">Aylık</option>
-              <option value="uc">3 aylık ({form.type === "ŞAHIS" ? "Nisan" : "Mayıs"}, Haziran, Eylül, Aralık)</option>
               <option value="yok">Vermiyor</option>
             </SelectField>
             {changed ? (
