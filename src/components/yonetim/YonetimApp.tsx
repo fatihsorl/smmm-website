@@ -26,12 +26,12 @@ const WORK_ITEMS = [
   { key: "payments" as const, label: "Ödemeler", icon: FiDollarSign },
 ];
 const NAV_ITEMS = [
+  { key: "clients" as const, label: "Mükellefler", icon: FiUsers, admin: false },
   { key: "board" as const, label: "Beyannameler", icon: FiCheckSquare, admin: false },
   { key: "papers" as const, label: "Evrak takibi", icon: FiInbox, admin: false },
   { key: "deadlines" as const, label: "Süreli işler", icon: FiClock, admin: false },
   { key: "ebeyan" as const, label: "e-Beyan karşılaştır", icon: FiClipboard, admin: false },
   { key: "slips" as const, label: "Tahakkuk gönder", icon: FiSend, admin: false },
-  { key: "clients" as const, label: "Mükellefler", icon: FiUsers, admin: false },
   { key: "receipts" as const, label: "E-SMM", icon: FiFileText, admin: false },
   { key: "cari" as const, label: "Cari Hesap", icon: FiCreditCard, admin: false },
   { key: "mail" as const, label: "Hatırlatma mailleri", icon: FiMail, admin: false },
@@ -211,7 +211,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
   const items = software
     ? [...WORK_ITEMS, ...allowed.map((item) => (item.bottom ? item : { ...item, group: "Muhasebe" }))]
     : allowed;
-  const page: View = view && items.some((item) => item.key === view) ? view : items[0].key;
+  const page: View = view && items.some((item) => item.key === view) ? view : software ? "jobs" : "board";
   const open = (id: string | null) => go({ view: page, clientId: id });
 
   if (authenticated === null) {
