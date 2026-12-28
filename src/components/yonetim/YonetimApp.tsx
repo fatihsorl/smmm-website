@@ -11,6 +11,7 @@ import InvoiceCompare from "@/components/yonetim/InvoiceCompare";
 import InvoiceUpload from "@/components/yonetim/InvoiceUpload";
 import OfficeApp from "@/components/yonetim/OfficeApp";
 import OfficeList from "@/components/yonetim/OfficeList";
+import { catchInstall } from "@/components/yonetim/OfficeSettings";
 import OfficeWork from "@/components/yonetim/OfficeWork";
 import { loadSession, login, logout, SessionExpired } from "@/components/yonetim/store";
 import { OFFICE_LOGO } from "@/lib/panel-icons";
@@ -149,6 +150,7 @@ export default function YonetimApp({ demo = false }: { demo?: boolean }) {
     }
   }, []);
 
+  useEffect(catchInstall, []);
   useEffect(() => {
     const follow = () => setPlace(readPlace());
     follow();
