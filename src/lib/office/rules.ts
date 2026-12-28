@@ -31,6 +31,8 @@ export type Duties = {
   sgk: boolean;
   gecici: boolean;
   defter: boolean;
+  /** e-Defter beratını her ay yükler; yoksa üç ayda bir. */
+  defterAylik?: boolean;
 };
 
 export type Taxpayer = { type: ClientType; duties: Duties[]; endMonth: string | null };
@@ -77,6 +79,9 @@ export function openMonths(kind: Kind, type: ClientType, duties: Duties): number
     case "kurumlar":
       return person ? [] : [4];
     case "defter":
+      if (duties.defter && duties.defterAylik) {
+        return every;
+      }
       // Üç aylık yükleme. Yılın son dönemi şahısta Nisan'da, şirkette Mayıs'ta yüklenir.
       return duties.defter ? [person ? 4 : 5, 6, 9, 12] : [];
   }
@@ -95,6 +100,9 @@ export function isOpen(taxpayer: Taxpayer, kind: Kind, month: string) {
 }
 
 export const quarterMonths = (quarter: number) => MONTHS.slice((quarter - 1) * 3, quarter * 3).join("-");
+
+/** Aylık yüklenen e-Defter beratı dört ay öncesine aittir (Aralık listesi = Ağustos dönemi). */
+export const ledgerPeriod = (month: string) => addMonths(month, -4);
 
 /** Verildiği aya göre beyannamenin ait olduğu dönem. */
 function periodOf(kind: Kind, quarterly: boolean, month: string) {
@@ -118,9 +126,11 @@ const DAYS: Record<Exclude<Kind, "defter">, number> = {
 const HOLIDAYS = ["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"];
 
 /** GİB takvimi yayımlanmadan önce kullanılan yasal gün; tatile denk gelirse ilk iş gününe kayar. */
-export function legalDeadline(kind: Kind, type: ClientType, month: string) {
-  const day = kind === "defter" ? (type === "ŞAHIS" ? 10 : 14) : DAYS[kind];
-  const [year, m] = splitMonth(month);
+export function legalDeadline(kind: Kind, type: ClientType, month: string, monthlyLedger = false) {
+  const person = type === "ŞAHIS";
+  const day = kind === "defter" ? (person ? 10 : 14) : DAYS[kind];
+  // Aylık yükleyen şirketin Aralık dönemi, Nisan yerine Mayıs'a kadar yüklenir.
+  const [year, m] = splitMonth(kind === "defter" && monthlyLedger && !person && month.endsWith("-04") ? addMonths(month, 1) : month);
   return workday(new Date(Date.UTC(year, m - 1, day)));
 }
 
@@ -142,13 +152,16 @@ function workday(date: Date) {
 }
 
 /** GİB takvimindeki kaydın anahtarı. SGK, muhtasarla aynı beyannamede verildiği için onun tarihini alır. */
-export function officialKey(kind: Kind, type: ClientType, quarterly: boolean, month: string) {
+export function officialKey(kind: Kind, type: ClientType, quarterly: boolean, month: string, monthlyLedger = false) {
   const { year, quarter, month: m } = periodOf(kind, kind === "muhtasar" && quarterly, month);
   const group = type === "ŞAHIS" ? "gelir" : "kurum";
   switch (kind) {
     case "gecici":
       return `gecici|${year} ${ROMAN[quarter - 1]}|${group}`;
     case "defter":
+      if (monthlyLedger) {
+        return `berat|${monthLabel(ledgerPeriod(month))}|${group}`;
+      }
       return `defter|${year} ${quarter}|${group}`;
     case "gelir":
     case "kurumlar":
@@ -191,10 +204,15 @@ export function keyOfCalendarItem(item: CalendarItem): string | null {
   if (/^Kurumlar Vergisi Beyan/.test(title)) {
     return `kurumlar|${period}`;
   }
-  if (/^Elektronik Defter Berat/.test(title) && item.description.trim().startsWith("Geçici Vergi Dönemleri")) {
+  if (/^Elektronik Defter Berat/.test(title)) {
     const [name, year] = period.split(" ");
-    const quarter = Math.floor(MONTHS.indexOf(name) / 3) + 1;
-    return `defter|${year} ${quarter}|${item.description.includes("Gelir Vergisi Mükellef") ? "gelir" : "kurum"}`;
+    const group = item.description.includes("Gelir Vergisi Mükellef") ? "gelir" : "kurum";
+    if (item.description.trim().startsWith("Aylık Yükleme")) {
+      return `berat|${name} ${year}|${group}`;
+    }
+    if (item.description.trim().startsWith("Geçici Vergi Dönemleri")) {
+      return `defter|${year} ${Math.floor(MONTHS.indexOf(name) / 3) + 1}|${group}`;
+    }
   }
   return null;
 }
@@ -217,7 +235,7 @@ const ALL_DUTIES: Duties = {
 };
 
 /** Bir ayda kurallara göre açılabilecek bütün beyannamelerin takvim anahtarları. */
-export function expectedKeys(month: string) {
+export function expectedKeys(month: string, ledgers = true) {
   const m = splitMonth(month)[1];
   const keys = new Map<string, Kind>();
   for (const type of ["LTD", "ŞAHIS"] as const) {
@@ -227,6 +245,9 @@ export function expectedKeys(month: string) {
           keys.set(officialKey(kind, type, muhtasar === "uc", month), kind);
         }
       }
+    }
+    if (ledgers) {
+      keys.set(officialKey("defter", type, false, month, true), "defter");
     }
   }
   return keys;
@@ -273,12 +294,13 @@ export function obligationsOf(
     if (!open && !mark) {
       continue;
     }
-    const quarterly = dutiesAt(client, month)?.muhtasar === "uc";
-    const date = official[officialKey(kind, client.type, quarterly, month)];
+    const duties = dutiesAt(client, month);
+    const monthlyLedger = duties?.defterAylik === true;
+    const date = official[officialKey(kind, client.type, duties?.muhtasar === "uc", month, monthlyLedger)];
     result.push({
       kind,
       state: mark?.status === "onay" ? "onay" : mark?.status === "yok" ? "yok" : "bekliyor",
-      deadline: date ?? legalDeadline(kind, client.type, month),
+      deadline: date ?? legalDeadline(kind, client.type, month, monthlyLedger),
       official: Boolean(date),
       extra: !open,
       approvedAt: mark?.status === "onay" ? mark.at : null,

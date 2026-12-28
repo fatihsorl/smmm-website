@@ -27,7 +27,7 @@ function periodicOf(clients: OfficeClient[], month: string) {
     }
   }
   // Yılın son e-Defter dönemi şahısta Nisan'da, şirkette Mayıs'ta; kimin için olduğu yazılır.
-  const ledger = clients.filter((client) => isOpen(client, "defter", month));
+  const ledger = clients.filter((client) => !dutiesAt(client, month)?.defterAylik && isOpen(client, "defter", month));
   if (ledger.length) {
     const people = ledger.filter((client) => client.type === "ŞAHIS").length;
     labels.push(people === ledger.length ? "e-Defter (şahıs)" : people ? "e-Defter" : "e-Defter (şirket)");
@@ -246,7 +246,7 @@ export default function OfficeBoard({ data, month, onMonth, onPick, onOpenClient
   const idle = data.clients.filter(
     (client) => dutiesAt(client, month) && !obligationsOf(client, month, data.marks, data.official).length,
   ).length;
-  const expected = [...expectedKeys(month)];
+  const expected = [...expectedKeys(month, data.clients.some((client) => dutiesAt(client, month)?.defterAylik))];
   const checked = data.calendarOk && expected.every(([key]) => data.official[key]);
   const heads = (kind: Kind) => (
     <KindHead

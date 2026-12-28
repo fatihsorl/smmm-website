@@ -23,6 +23,9 @@ const EXPECTED: Array<[string, Taxpayer, Record<string, string>]> = [
   ["Şahıs, işletme defteri", client("ŞAHIS", { muhtasar: "uc", sgk: false, defter: false }), {
     kdv: "111111111111", kdv2: "000000000000", muhtasar: "100100100100", sgk: "000000000000",
     gecici: "010010010010", gelir: "001000000000", kurumlar: "000000000000", defter: "000000000000" }],
+  ["Şirket, aylık e-Defter", client("LTD", { defterAylik: true }), {
+    kdv: "111111111111", kdv2: "000000000000", muhtasar: "111111111111", sgk: "111111111111",
+    gecici: "010010010010", gelir: "000000000000", kurumlar: "000100000000", defter: "111111111111" }],
   ["KDV'den muaf şirket", client("LTD", { kdv: false }), {
     kdv: "000000000000", kdv2: "000000000000", muhtasar: "111111111111", sgk: "111111111111",
     gecici: "010010010010", gelir: "000000000000", kurumlar: "000100000000", defter: "000011001001" }],
@@ -39,7 +42,12 @@ for (const [name, taxpayer, rows] of EXPECTED) {
   }
 }
 
-const quarterly = client("LTD", { muhtasar: "uc" });
+// Aylık e-Defter: dört ay öncesi; şirkette Aralık dönemi Mayıs'a kalır.
+const ledgerDay = (type: Taxpayer["type"], month: string) =>
+  obligationsOf(client(type, { defterAylik: true }), month, {}, {}).find((item) => item.kind === "defter")?.deadline;
+assert.deepEqual(["2026-12", "2027-01", "2027-04", "2027-05"].map((month) => ledgerDay("LTD", month)), ["2026-12-14", "2027-01-14", "2027-05-14", "2027-05-14"]);
+assert.deepEqual(["2026-12", "2027-01", "2027-04", "2027-05"].map((month) => ledgerDay("ŞAHIS", month)), ["2026-12-10", "2027-01-11", "2027-04-12", "2027-05-10"]);
+assert.equal(officialKey("defter", "LTD", false, "2026-12", true), "berat|Ağustos 2026|kurum");
 assert.equal(legalDeadline("kdv", "LTD", "2026-02"), "2026-03-02");
 assert.equal(legalDeadline("kurumlar", "LTD", "2027-04"), "2027-04-30");
 
@@ -76,6 +84,8 @@ assert.deepEqual(missing, [], "Bizde olup GİB'de olmayan beyanname");
 assert.equal(official[officialKey("gecici", "LTD", false, "2026-02")], "2026-02-17");
 assert.equal(official[officialKey("defter", "ŞAHIS", false, "2027-04")], "2027-04-12");
 assert.equal(official[officialKey("defter", "LTD", false, "2027-05")], "2027-05-14");
+assert.equal(official[officialKey("defter", "LTD", false, "2027-01", true)], "2027-01-14");
+assert.equal(official[officialKey("defter", "ŞAHIS", false, "2027-03", true)], "2027-03-12");
 console.log(`GİB takvimi: 2026'daki ${matched} beyanname tarihinin hepsi eşleşti, fazla ya da eksik yok`);
 }
 

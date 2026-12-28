@@ -10,7 +10,7 @@ import { Button, buttonClass, Card, IconButton } from "@/components/panel/ui";
 import { daysLeft, loadSecrets, longDate, planMonths, SessionExpired, shortDate, TYPE_LABELS } from "@/components/yonetim/store";
 import type { CellTarget } from "@/components/yonetim/OfficeBoard";
 import {
-  addMonths, dutiesAt, KIND_LABELS, KINDS, monthLabel, MONTHS, obligationsOf, openMonths,
+  addMonths, dutiesAt, KIND_LABELS, KINDS, ledgerPeriod, monthLabel, MONTHS, obligationsOf, openMonths,
 } from "@/lib/office/rules";
 import { BOOK_LABELS, INVOICE_LABELS, receiptKey, type OfficeClient, type OfficeData, type Secrets } from "@/lib/office/types";
 
@@ -157,6 +157,7 @@ function MonthTasks({ client, data, month, onMonth, onPick, onSkip }: {
             <li key={item.kind} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="font-medium">{KIND_LABELS[item.kind]}</p>
+                {item.kind === "defter" && dutiesAt(client, month)?.defterAylik ? <p className="text-sm text-slate-500">{monthLabel(ledgerPeriod(month))} dönemi</p> : null}
                 {item.extra ? <p className="text-sm text-slate-500">Bu ay için elle açıldı</p> : null}
                 {span ? (
                   <p className={`text-sm ${slips.length ? "font-medium text-[#21579f]" : "text-slate-500"}`}>
@@ -211,7 +212,7 @@ function YearPlan({ client, data, month, onSelect }: { client: OfficeClient; dat
         <h2 className="text-lg font-semibold">12 aylık plan</h2>
         <p className="mt-0.5 text-sm text-slate-500">{monthLabel(months[0])} ile {monthLabel(months[11])} arası. Aya dokununca o ayın listesi açılır.</p>
       </div>
-      <TableScroll className="overflow-x-auto px-3 pb-4 pt-3 sm:px-4">
+      <TableScroll className="relative overflow-x-auto px-3 pb-4 pt-3 sm:px-4">
         <table className="w-full min-w-[500px] border-separate border-spacing-0 text-center text-sm">
           <thead>
             <tr>

@@ -31,7 +31,7 @@ function useSubmit(onFail: (cause: unknown) => void) {
 }
 
 const sameDuties = (a: Duties, b: Duties) =>
-  (["kdv", "kdv2", "muhtasar", "sgk", "gecici", "defter"] as const).every((key) => a[key] === b[key]);
+  (["kdv", "kdv2", "muhtasar", "sgk", "gecici", "defter"] as const).every((key) => a[key] === b[key]) && Boolean(a.defterAylik) === Boolean(b.defterAylik);
 
 export function ClientForm({ client, today, onClose, onSaved, onFail }: {
   client: OfficeClient | null;
@@ -71,7 +71,7 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
     value: form[key],
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((value) => ({ ...value, [key]: event.target.value })),
   });
-  const toggle = (key: "kdv" | "kdv2" | "sgk" | "gecici" | "defter") => ({
+  const toggle = (key: "kdv" | "kdv2" | "sgk" | "gecici") => ({
     checked: duties[key],
     onChange: (checked: boolean) => setDuties((value) => ({ ...value, [key]: checked })),
   });
@@ -147,12 +147,16 @@ export function ClientForm({ client, today, onClose, onSaved, onFail }: {
             <SwitchField label="KDV 2" hint="Her ay" {...toggle("kdv2")} />
             <SwitchField label="SGK" hint="Her ay" {...toggle("sgk")} />
             <SwitchField label="Geçici vergi" hint="Şubat, Mayıs, Ağustos, Kasım" {...toggle("gecici")} />
-            <SwitchField label="e-Defter beratı" hint={form.type === "ŞAHIS" ? "Nisan, Haziran, Eylül, Aralık" : "Mayıs, Haziran, Eylül, Aralık"} {...toggle("defter")} />
           </div>
           <div className="grid gap-4 pb-2 pt-3 sm:grid-cols-2">
             <SelectField label="Muhtasar" value={duties.muhtasar} onChange={(event) => setDuties((value) => ({ ...value, muhtasar: event.target.value as Duties["muhtasar"] }))}>
               <option value="aylik">Aylık</option>
               <option value="uc">3 aylık (Ocak, Nisan, Temmuz, Ekim)</option>
+              <option value="yok">Vermiyor</option>
+            </SelectField>
+            <SelectField label="e-Defter beratı" value={!duties.defter ? "yok" : duties.defterAylik ? "aylik" : "uc"} onChange={(event) => setDuties((value) => ({ ...value, defter: event.target.value !== "yok", defterAylik: event.target.value === "aylik" }))}>
+              <option value="aylik">Aylık</option>
+              <option value="uc">3 aylık ({form.type === "ŞAHIS" ? "Nisan" : "Mayıs"}, Haziran, Eylül, Aralık)</option>
               <option value="yok">Vermiyor</option>
             </SelectField>
             {changed ? (

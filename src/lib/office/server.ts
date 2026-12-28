@@ -209,6 +209,7 @@ function readDuties(value: unknown): Duties | null {
     sgk: item.sgk === true,
     gecici: item.gecici === true,
     defter: item.defter === true,
+    ...(item.defter === true && item.defterAylik === true ? { defterAylik: true } : {}),
   };
 }
 
