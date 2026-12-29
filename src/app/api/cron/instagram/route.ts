@@ -4,31 +4,43 @@ import { getAllPosts, parsePost, type BlogPostMeta } from "@/lib/blog";
 import {
   countFeedPosts,
   findInstagramChannel,
+  listDeliveries,
   listSharedPosts,
+  publishCarousel,
   publishNow,
   uploadJpeg,
   type BufferChannel,
 } from "@/lib/instagram/buffer";
 import { renderCardJpeg, type CardTheme } from "@/lib/instagram/card";
 import {
+  CAROUSEL_MAX_AGE_DAYS,
+  getCarousels,
+  pickCarousel,
+  slideAltText,
+  type Carousel,
+} from "@/lib/instagram/carousel";
+import { renderCarouselJpegs } from "@/lib/instagram/carousel-card";
+import {
   buildCaption,
   isShared,
   MAX_AGE_DAYS,
   pickNextPost,
+  SHARE_BLOG_CARDS,
   sharedToday,
   THEME_START,
   themeForIndex,
 } from "@/lib/instagram/queue";
 
 /**
- * Blog yazılarını Buffer üzerinden Instagram'da gönderi olarak paylaşır.
- * Hikâyeler elle eklenir, otomatik paylaşılmaz.
+ * Günü gelen onaylı kaydırmalı gönderiyi (content/instagram) Buffer üzerinden
+ * Instagram'da paylaşır. Hikâyeler elle eklenir, otomatik paylaşılmaz.
+ * Blog yazılarının tek görselli kartları SHARE_BLOG_CARDS ile açılıp kapanır.
  *
  * - ?slugs=a,b  Sabahki blog görevi yeni yazıları yayınlar yayınlamaz çağırır.
  *               Hemen 202 döner, paylaşım arka planda sürer.
- * - parametresiz  Öğlen Vercel Cron çağırır (vercel.json). O gün hiç paylaşım
- *               yapılmadıysa sıradaki paylaşılmamış yazıyı gönderir.
- * - ?dry=1      Paylaşmaz, sıradaki yazıyı gösterir.
+ * - parametresiz  Öğlen Vercel Cron çağırır (vercel.json). Günü gelen
+ *               kaydırmalı gönderiyi paylaşır.
+ * - ?dry=1      Paylaşmaz, sıradaki gönderiyi ve onay bekleyenleri gösterir.
  *
  * "Authorization: Bearer <CRON_SECRET>" başlığı gerekir.
  */
@@ -59,6 +71,19 @@ async function sharePost(channel: BufferChannel, post: BlogPostMeta, theme: Card
   const assetId = await uploadJpeg(channel, bytes.buffer, "post.jpg");
   const postId = await publishNow(channel, "post", buildCaption(post), assetId, post.title);
   return { slug: post.slug, theme, postId };
+}
+
+/** Görseller tek tek yüklenir ki sıraları ve Buffer'ın yükleme sınırı bozulmasın. */
+async function shareCarousel(channel: BufferChannel, carousel: Carousel) {
+  const theme = themeForIndex(await nextThemeIndex(channel));
+  const jpegs = await renderCarouselJpegs(carousel, theme);
+  const images: { assetId: string; altText: string }[] = [];
+  for (const [index, jpeg] of jpegs.entries()) {
+    const assetId = await uploadJpeg(channel, new Uint8Array(jpeg).buffer, `${carousel.slug}-${index + 1}.jpg`);
+    images.push({ assetId, altText: slideAltText(carousel.slides[index]) });
+  }
+  const postId = await publishCarousel(channel, carousel.caption, images);
+  return { slug: carousel.slug, theme, slides: images.length, postId };
 }
 
 /** Az önce commit'lenen yazılar; deploy beklenmeden GitHub'dan okunur. */
@@ -98,16 +123,42 @@ export async function GET(request: NextRequest) {
   const fresh = request.nextUrl.searchParams.get("slugs");
   if (fresh !== null) {
     const slugs = fresh.split(",").filter((slug) => /^[a-z0-9-]+$/.test(slug));
+    if (!SHARE_BLOG_CARDS) return NextResponse.json({ accepted: [] });
     after(() => shareFresh(slugs));
     return NextResponse.json({ accepted: slugs }, { status: 202 });
   }
 
   try {
     const channel = await findInstagramChannel();
+    const dryRun = request.nextUrl.searchParams.get("dry") === "1";
+    const carousels = getCarousels();
+    const since = new Date(Date.now() - (CAROUSEL_MAX_AGE_DAYS + 2) * 86_400_000);
+    const deliveries = await listDeliveries(channel, since);
+    const carousel = pickCarousel(carousels, deliveries);
+    if (dryRun && (carousel || !SHARE_BLOG_CARDS)) {
+      return NextResponse.json({
+        shared: false,
+        dryRun: true,
+        channel: channel.name,
+        slug: carousel?.slug ?? null,
+        caption: carousel?.caption ?? null,
+        waitingApproval: carousels.filter((item) => !item.approved).map(({ slug, date }) => ({ slug, date })),
+        failed: deliveries.filter(({ status }) => status === "error"),
+      });
+    }
+    if (carousel) {
+      const result = await shareCarousel(channel, carousel);
+      console.log("[instagram] Buffer kabul etti:", JSON.stringify(result));
+      return NextResponse.json({ shared: true, ...result });
+    }
+    if (!SHARE_BLOG_CARDS) {
+      return NextResponse.json({ shared: false, reason: "Bugün için onaylı gönderi yok" });
+    }
+
     const posts = getAllPosts();
     const shared = await recentShares(channel);
     const post = pickNextPost(posts, shared);
-    if (request.nextUrl.searchParams.get("dry") === "1") {
+    if (dryRun) {
       return NextResponse.json({
         shared: false,
         dryRun: true,

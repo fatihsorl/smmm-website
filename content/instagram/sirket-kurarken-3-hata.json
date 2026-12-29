@@ -1,0 +1,26 @@
+{
+  "date": "2027-01-07",
+  "approved": true,
+  "caption": "Şirket kurmak kısa sürüyor. Asıl dikkat isteyen kısım, kayıt açıldıktan sonra başlıyor.\n\nSık yapılan üç hata:\n\n1. Hazırlık bitmeden kayıt açmak. Yükümlülükler ilk satışla değil, kayıtla başlar.\n2. Faaliyet kodunu yanlış seçmek. Vergi uygulamaları ve izinler koda göre değişebilir.\n3. Satış yok diye beyanname vermemek. Boş dönemde de verilmesi gereken beyannameler var.\n\nKayıt açmadan önce ne iş yapacağınızı, adresinizi ve başlama tarihinizi netleştirin.\n\nŞirket kurmayı düşünen bir tanıdığınız varsa ona gönderin.\n\n#şirketkurmak #şahısşirketi #girişimci #vergi",
+  "slides": [
+    { "title": "Şirket kurarken sık yapılan 3 hata", "text": "Üçü de baştan bilinirse kolayca önlenir." },
+    {
+      "title": "Hazırlık bitmeden kayıt açmak",
+      "big": "1",
+      "text": "Vergi kaydı açıldığı gün yükümlülükler başlar.",
+      "note": "Hiç satış yapmasanız da beyanname verilir. Şahıs şirketinde kural olarak Bağ-Kur da başlar."
+    },
+    {
+      "title": "Faaliyet kodunu yanlış seçmek",
+      "big": "2",
+      "text": "Kod, yaptığınız işi tam karşılamalı.",
+      "note": "Vergi uygulamaları ve bazı izinler bu koda göre değişebilir."
+    },
+    {
+      "title": "“Satış yok” deyip beyanname vermemek",
+      "big": "3",
+      "text": "Satış olmayan dönemde de verilmesi gereken beyannameler vardır.",
+      "note": "Verilmezse ceza kesilebilir."
+    }
+  ]
+}

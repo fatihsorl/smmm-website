@@ -253,6 +253,18 @@ export async function publishNow(
   });
 }
 
+/** Kaydırmalı gönderiyi hemen yayınlar. Buffer bunu ayrı bir tür değil, çok görselli "post" olarak ister. */
+export function publishCarousel(channel: BufferChannel, text: string, images: { assetId: string; altText: string }[]) {
+  return createPost({
+    channelId: channel.id,
+    text,
+    schedulingType: "automatic",
+    mode: "shareNow",
+    assets: images.map(({ assetId, altText }) => ({ image: { id: assetId, metadata: { altText } } })),
+    metadata: { instagram: { type: "post", shouldShareToFeed: true } },
+  });
+}
+
 async function createPost(input: Record<string, unknown>) {
   const { createPost: result } = await graphql<{
     createPost: { post?: { id: string }; message?: string };

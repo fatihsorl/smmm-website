@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-30",
+  "until": "2026-12-31",
+  "approved": true,
+  "caption": "Hâlâ kâğıt fatura kesiyorsanız bu tarih önemli: 1 Ocak 2027.\n\nİşletme defteri tutanlar ve basit usulde vergilendirilenler, 3.000 TL'yi aşmayan faturalarını kâğıtla kesebiliyordu. Bu süre 31 Aralık 2026'da bitiyor. 1 Ocak'tan itibaren tutarı ne olursa olsun faturalar elektronik düzenlenecek.\n\nYılbaşından önce Dijital Vergi Dairesi şifrenizi kontrol edin ve faturayı nereden keseceğinize karar verin.\n\nTebliğde sayılan istisnalar var. Kendi durumunuzu mali müşavirinize sorun.\n\nSonra bakmak için kaydedin.\n\nKaynak: 509 Sıra No.lu Vergi Usul Kanunu Genel Tebliği\n\n#earşiv #fatura #esnaf #vergi",
+  "slides": [
+    { "title": "1 Ocak'ta kâğıt fatura bitiyor.", "text": "Küçük işletmeler için tanınan süre 31 Aralık 2026'da doluyor." },
+    {
+      "title": "Kimi ilgilendiriyor?",
+      "list": [
+        { "title": "İşletme defteri tutanlar", "text": "Birçok şahıs işletmesi bu gruptadır." },
+        { "title": "Basit usulde vergilendirilenler", "text": "Küçük esnafın bir bölümü." }
+      ],
+      "note": "Bilanço esasına göre defter tutanlarda bu kural 2026 başında başlamıştı."
+    },
+    {
+      "title": "Ne değişiyor?",
+      "compare": [
+        { "label": "31 Aralık 2026'ya kadar", "title": "3.000 TL'yi aşmayan", "lines": ["faturalar kâğıtla kesilebiliyordu."] },
+        { "label": "1 Ocak 2027'den itibaren", "title": "Tutar fark etmiyor", "lines": ["Faturalar elektronik düzenlenecek."], "strong": true }
+      ],
+      "note": "Yazar kasa fişi verdiğiniz satışlarda fiş uygulaması sürüyor."
+    },
+    {
+      "title": "Şimdi ne yapmalı?",
+      "list": [
+        { "title": "Şifrenizi kontrol edin", "text": "Dijital Vergi Dairesi'ne girebildiğinizden emin olun." },
+        { "title": "Yönteminizi seçin", "text": "GİB'in e-Arşiv Portalı, özel entegratör ya da uygun yeni nesil yazar kasa." },
+        { "title": "Bir kez deneyin", "text": "İlk faturayı müşteri beklerken öğrenmeye çalışmayın." }
+      ]
+    }
+  ]
+}

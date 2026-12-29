@@ -21,7 +21,7 @@ export const CARD_SIZES: Record<CardFormat, { width: number; height: number }> =
 /** Profilde sırayla dönen iki tema (bkz. queue.ts, themeForIndex). */
 export type CardTheme = "blue" | "white";
 
-const THEMES = {
+export const THEMES = {
   blue: {
     background: "#0a1630",
     gradient: "linear-gradient(160deg, #0a1630 0%, #12285a 55%, #21579f 100%)",
@@ -65,7 +65,7 @@ let cachedAssets: {
   logo: string;
 } | null = null;
 
-function assets() {
+export function assets() {
   if (!cachedAssets) {
     cachedAssets = {
       fonts: ([500, 700, 800] as const).map((weight) => ({

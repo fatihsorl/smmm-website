@@ -4,6 +4,12 @@ import { localeUrl } from "@/lib/seo";
 import type { SharedPost } from "./buffer";
 import type { CardTheme } from "./card";
 
+/**
+ * Blog yazıları tek görselli kart olarak da paylaşılsın mı? Okuru siteye
+ * yönlendiren bu kartların yerini kaydırmalı gönderiler aldı (carousel.ts).
+ */
+export const SHARE_BLOG_CARDS = false;
+
 /** Bundan eski yazılar Instagram'a gönderilmez. */
 export const MAX_AGE_DAYS = 14;
 

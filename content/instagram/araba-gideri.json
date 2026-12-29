@@ -1,0 +1,30 @@
+{
+  "date": "2027-01-04",
+  "approved": true,
+  "caption": "\"Arabamı gider yazabilir miyim?\"\n\nKısa cevap: Evet, ama hepsini değil.\n\nBinek otomobilde yakıt, bakım, sigorta ve otopark gibi giderlerin en fazla %70'i gider yazılabilir. Bunun için aracın işletmeye kayıtlı ya da kiralık olması ve işte kullanılması gerekir.\n\nBinek otomobilin motorlu taşıtlar vergisi ve trafik cezaları ise gider yazılmaz.\n\nAracın kira bedeli ve amortismanı için ayrıca her yıl güncellenen sınırlar var. Araç almadan ya da kiralamadan önce hesabı mali müşavirinizle yapın.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir Vergisi Kanunu, 40. ve 41. maddeler\n\n#vergi #şirketaracı #gider #muhasebe",
+  "slides": [
+    { "title": "Arabamı gider yazabilir miyim?", "text": "İşletme sahiplerinin en çok merak ettiği konulardan biri." },
+    {
+      "title": "Evet, ama hepsini değil.",
+      "big": "%70",
+      "text": "Binek otomobilde yakıt, bakım ve sigorta gibi giderlerin en fazla %70'i gider yazılabilir.",
+      "note": "Örnek: KDV hariç 10.000 TL yakıtın en fazla 7.000 TL'si gider olur."
+    },
+    {
+      "title": "Hangisi yazılır?",
+      "compare": [
+        { "label": "En fazla %70'i", "lines": ["Yakıt", "Bakım ve tamir", "Sigorta ve kasko", "Otopark", "Köprü ve otoyol"], "strong": true },
+        { "label": "Yazılmaz", "lines": ["Motorlu taşıtlar vergisi", "Trafik cezaları", "Özel kullanım masrafları"] }
+      ],
+      "note": "Araç kiralama ve taksicilik gibi işlerde, bu işte kullanılan araçlar için kurallar farklıdır."
+    },
+    {
+      "title": "Önce bu üçüne bakın",
+      "list": [
+        { "title": "Araç işletmeye kayıtlı ya da kiralık mı?", "text": "Şahsi aracın masrafı kendiliğinden gider olmaz." },
+        { "title": "Araç işte kullanılıyor mu?", "text": "Gider, işle ilgili olmalıdır." },
+        { "title": "Fatura işletme adına mı?", "text": "Belgesi olmayan masraf kayda girmez." }
+      ]
+    }
+  ]
+}
