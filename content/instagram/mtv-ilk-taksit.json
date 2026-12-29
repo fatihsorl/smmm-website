@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-25",
+  "until": "2027-02-01",
+  "approved": true,
+  "caption": "Aracınız varsa bu hafta motorlu taşıtlar vergisini kontrol edin.\n\n2027'nin ilk taksiti için son gün 1 Şubat Pazartesi. 31 Ocak pazar gününe geldiği için süre bir gün uzuyor. İkinci taksit temmuz ayında.\n\nÖdeme Dijital Vergi Dairesi'nden, bankalardan ve PTT'den yapılabilir. Geciken ödemeye gecikme zammı eklenir.\n\nİşletmeye kayıtlı binek otomobilin motorlu taşıtlar vergisi gider yazılmaz.\n\n#mtv #araçsahibi #vergi #esnaf",
+  "slides": [
+    {
+      "title": "Aracı olanlar için son hafta",
+      "text": "Motorlu taşıtlar vergisinin ilk taksiti bekliyor."
+    },
+    {
+      "title": "İlk taksitte son gün",
+      "big": "1 Şubat",
+      "text": "31 Ocak pazar olduğu için süre pazartesiye kayıyor.",
+      "note": "İkinci taksit temmuz ayında ödenir."
+    },
+    {
+      "title": "Nereden ödenir?",
+      "list": [
+        {
+          "title": "Dijital Vergi Dairesi",
+          "text": "İnternetten ödeyebilirsiniz."
+        },
+        {
+          "title": "Bankalar",
+          "text": "Şube ya da mobil uygulama."
+        },
+        {
+          "title": "PTT ve vergi daireleri"
+        }
+      ]
+    },
+    {
+      "title": "Bilmekte fayda var",
+      "list": [
+        {
+          "title": "Gecikirse zam eklenir",
+          "text": "Borç her gün büyür."
+        },
+        {
+          "title": "Satıştan önce ödenmeli",
+          "text": "Vergi borcu olan araç devredilemez."
+        },
+        {
+          "title": "Binek otomobilde gider olmaz",
+          "text": "İşletmeye kayıtlı olsa da yazılmaz."
+        }
+      ]
+    }
+  ]
+}

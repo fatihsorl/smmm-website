@@ -1,0 +1,55 @@
+{
+  "date": "2027-01-23",
+  "approved": true,
+  "caption": "İşyerinizi taşıdınız. Vergi dairesine haber verdiniz mi?\n\nAdres ve iş değişikliği, bir ay içinde vergi dairesine bildirilir. Bildirim Dijital Vergi Dairesi üzerinden de yapılabilir.\n\nBildirmezseniz ceza kesilebilir ve eski adresinizde yapılan yoklamada bulunamayabilirsiniz.\n\nŞirketlerde adres değişikliği ayrıca ticaret siciline tescil ettirilir.\n\nSonra bakmak için kaydedin.\n\nKaynak: Vergi Usul Kanunu, 157. ve 168. maddeler\n\n#esnaf #vergidairesi #işyeri #muhasebe",
+  "slides": [
+    {
+      "title": "İşyerinizi taşıdıysanız haber verin",
+      "text": "Yeni adres kendiliğinden kayda geçmez."
+    },
+    {
+      "title": "Vergi dairesine",
+      "big": "1 ay",
+      "text": "içinde bildirilir.",
+      "note": "Dijital Vergi Dairesi üzerinden de yapılabilir."
+    },
+    {
+      "title": "Başka neler bildirilir?",
+      "list": [
+        {
+          "title": "İş değişikliği",
+          "text": "Yeni bir faaliyete başlamak gibi."
+        },
+        {
+          "title": "Şube ya da depo açılması",
+          "text": "İşyeri sayısındaki değişiklik."
+        },
+        {
+          "title": "İşi bırakmak",
+          "text": "Bunun da süresi bir aydır."
+        }
+      ]
+    },
+    {
+      "title": "Taşınırken kontrol edin",
+      "list": [
+        {
+          "title": "Ticaret sicili",
+          "text": "Şirketlerde yeni adres tescil edilir."
+        },
+        {
+          "title": "SGK işyeri dosyası",
+          "text": "Çalışanınız varsa."
+        },
+        {
+          "title": "Belediye ruhsatı",
+          "text": "Yeni adres için gerekebilir."
+        },
+        {
+          "title": "Faturalardaki adres",
+          "text": "Programınızda güncelleyin."
+        }
+      ]
+    }
+  ]
+}

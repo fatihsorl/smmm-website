@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-19",
+  "approved": true,
+  "caption": "Faturayı kestiniz, müşteri ödemedi. KDV'sini yine de öder misiniz?\n\nKural olarak evet. KDV, para tahsil edildiğinde değil, mal teslim edildiğinde ya da hizmet yapıldığında doğar. Fatura daha önce kesildiyse fatura tarihi esas alınır.\n\nBu yüzden vadeli satışta KDV'yi cebinizden ödeyebilirsiniz. Vadeyi konuşurken bunu hesaba katın.\n\nTahsil edilemeyen alacaklar için belirli şartlarda farklı uygulamalar vardır. Mali müşavirinize sorun.\n\nSonra bakmak için kaydedin.\n\nKaynak: Katma Değer Vergisi Kanunu, 10. madde\n\n#kdv #fatura #esnaf #tahsilat",
+  "slides": [
+    {
+      "title": "Müşteri ödemedi, KDV yine de çıkar mı?",
+      "text": "Vadeli satış yapanların bilmesi gereken kural."
+    },
+    {
+      "title": "Kural olarak evet",
+      "text": "KDV'yi doğuran, paranın gelmesi değil malın teslimi ya da hizmetin yapılmasıdır.",
+      "note": "Fatura daha önce kesildiyse fatura tarihi esas alınır."
+    },
+    {
+      "title": "Örnek",
+      "compare": [
+        {
+          "label": "Ocak",
+          "title": "Satış",
+          "lines": [
+            "100.000 TL + 20.000 TL KDV",
+            "Vade üç ay sonra."
+          ]
+        },
+        {
+          "label": "Şubat",
+          "title": "Beyanname",
+          "lines": [
+            "20.000 TL KDV hesaba girer.",
+            "Para henüz gelmedi."
+          ],
+          "strong": true
+        }
+      ],
+      "note": "Alışlarınızın KDV'si bu tutardan düşülür."
+    },
+    {
+      "title": "Zorlanmamak için",
+      "list": [
+        {
+          "title": "KDV'yi peşin isteyin",
+          "text": "Kalanı vadeye bağlayabilirsiniz."
+        },
+        {
+          "title": "Vadeyi kısa tutun",
+          "text": "KDV ödeme gününü göz önünde bulundurun."
+        },
+        {
+          "title": "Batık alacağı bildirin",
+          "text": "Belirli şartlarda farklı uygulamalar vardır."
+        }
+      ]
+    }
+  ]
+}

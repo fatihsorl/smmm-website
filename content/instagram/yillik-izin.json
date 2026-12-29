@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-14",
+  "approved": true,
+  "caption": "Çalışanınızın kaç gün yıllık izni var?\n\nEn az bir yıl çalışan işçinin yıllık ücretli izin hakkı doğar. Süre çalışma yılına göre 14, 20 ya da 26 günden az olamaz.\n\n18 yaş ve altındaki işçilerle 50 yaş ve üzerindekilere en az 20 gün verilir. İzne denk gelen hafta tatili ve resmî tatiller izinden sayılmaz.\n\nBunlar en az sürelerdir, sözleşmeyle artırılabilir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 4857 sayılı İş Kanunu, 53. ve 56. maddeler\n\n#yıllıkizin #işveren #işkanunu #bordro",
+  "slides": [
+    {
+      "title": "Kaç gün yıllık izin verilir?",
+      "text": "Süre, çalışanın işyerindeki yılına göre değişir."
+    },
+    {
+      "title": "En az izin süreleri",
+      "list": [
+        {
+          "title": "14 gün",
+          "text": "1 yıldan 5 yıla kadar çalışanlar, 5 yıl dahil."
+        },
+        {
+          "title": "20 gün",
+          "text": "5 yıldan fazla, 15 yıldan az çalışanlar."
+        },
+        {
+          "title": "26 gün",
+          "text": "15 yıl ve daha fazla çalışanlar."
+        }
+      ]
+    },
+    {
+      "title": "Yaşa göre fark var",
+      "big": "20 gün",
+      "text": "18 yaş ve altı ile 50 yaş ve üzeri çalışanlara bundan az izin verilemez.",
+      "note": "İzin hakkı için işyerinde en az bir yıl çalışmış olmak gerekir."
+    },
+    {
+      "title": "Sık yapılan hatalar",
+      "list": [
+        {
+          "title": "Tatil günlerini izinden saymak",
+          "text": "Hafta tatili ve resmî tatiller sayılmaz."
+        },
+        {
+          "title": "İzni kayda geçirmemek",
+          "text": "İmzalı izin kaydı tutun."
+        },
+        {
+          "title": "İzni küçük parçalara bölmek",
+          "text": "Bir bölümü en az 10 gün olmalı."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "date": "2027-01-13",
+  "approved": true,
+  "caption": "Eski faturaları atmadan önce bunu okuyun.\n\nVergi Usul Kanunu'na göre defter ve belgeler, ait oldukları yılı izleyen yılın başından itibaren 5 yıl saklanır. Yani 2026'nın faturasını 2031 sonuna kadar saklamanız gerekir.\n\nTacirler için Türk Ticaret Kanunu ayrıca 10 yıllık saklama süresi öngörür. Bu yüzden atmadan önce mali müşavirinize sorun.\n\nSonra bakmak için kaydedin.\n\nKaynak: Vergi Usul Kanunu 253. madde, Türk Ticaret Kanunu 82. madde\n\n#fatura #muhasebe #esnaf #işletme",
+  "slides": [
+    {
+      "title": "Eski faturaları ne zaman atabilirsiniz?",
+      "text": "Erken atılan belge sonradan sorun çıkarabilir."
+    },
+    {
+      "title": "Vergi için",
+      "big": "5 yıl",
+      "text": "Süre, belgenin ait olduğu yılı izleyen yılın başında başlar.",
+      "note": "Örnek: 2026 yılının faturası 2031 sonuna kadar saklanır."
+    },
+    {
+      "title": "Tacirseniz",
+      "big": "10 yıl",
+      "text": "Türk Ticaret Kanunu ticari defter ve belgeler için daha uzun süre öngörür.",
+      "note": "Şirketler tacirdir. Esnaf mı tacir mi olduğunuzu mali müşavirinize sorun."
+    },
+    {
+      "title": "Doğru saklamak için",
+      "list": [
+        {
+          "title": "Yıllara göre ayırın",
+          "text": "Aradığınızı kolay bulursunuz."
+        },
+        {
+          "title": "Elektronik belgeyi yedekleyin",
+          "text": "e-Fatura ve e-Arşiv dosyaları da saklanır."
+        },
+        {
+          "title": "Atmadan önce sorun",
+          "text": "Devam eden inceleme ya da dava olabilir."
+        }
+      ]
+    }
+  ]
+}

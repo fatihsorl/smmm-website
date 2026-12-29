@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-24",
+  "approved": true,
+  "caption": "Kıdem tazminatı hangi durumda ödenir?\n\nAynı işverende en az bir yıl çalışmış olmak ve sözleşmenin kanunda sayılan bir nedenle bitmesi gerekir. Her tam yıl için 30 günlük brüt ücret ödenir, düzenli yemek ve yol gibi ödemeler de hesaba katılır.\n\nKendi isteğiyle ayrılan çalışan kural olarak kıdem tazminatı alamaz. Emeklilik, askerlik ve haklı nedenle ayrılma gibi istisnalar vardır.\n\nTazminatın her dönem güncellenen bir üst sınırı bulunur.\n\nSonra bakmak için kaydedin.\n\nKaynak: 1475 sayılı İş Kanunu, 14. madde\n\n#kıdemtazminatı #işveren #işkanunu #bordro",
+  "slides": [
+    {
+      "title": "Kıdem tazminatı ne zaman ödenir?",
+      "text": "Her ayrılıkta ödenmez, her istifada da kaybedilmez."
+    },
+    {
+      "title": "Her tam yıl için",
+      "big": "30 gün",
+      "text": "tutarında brüt ücret ödenir.",
+      "note": "Düzenli yemek ve yol gibi ödemeler de hesaba katılır. Ücretin bir üst sınırı vardır."
+    },
+    {
+      "title": "Kim alır?",
+      "compare": [
+        {
+          "label": "Alır",
+          "lines": [
+            "İşverenin haklı neden olmadan çıkardığı",
+            "Emeklilik için ayrılan",
+            "Askerlik için ayrılan"
+          ],
+          "strong": true
+        },
+        {
+          "label": "Kural olarak almaz",
+          "lines": [
+            "Kendi isteğiyle ayrılan",
+            "Bir yılı dolmayan"
+          ]
+        }
+      ],
+      "note": "Haklı nedenle ayrılan çalışan da tazminat alabilir."
+    },
+    {
+      "title": "İşveren ne yapmalı?",
+      "list": [
+        {
+          "title": "Önceden hesaplayın",
+          "text": "Tazminat yükünü bilin."
+        },
+        {
+          "title": "Ayrılma nedenini belgeleyin",
+          "text": "Yazılı ve imzalı olsun."
+        },
+        {
+          "title": "Fesihten önce danışın",
+          "text": "Yanlış adım davaya dönüşebilir."
+        }
+      ]
+    }
+  ]
+}

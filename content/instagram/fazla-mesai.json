@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-22",
+  "approved": true,
+  "caption": "Fazla mesai ücreti nasıl hesaplanır?\n\nHaftalık 45 saati aşan her saat için normal saat ücretinin en az %50 fazlası ödenir. Saat ücreti 200 TL olan çalışana fazla mesaide saatine en az 300 TL ödenir.\n\nÇalışan isterse ücret yerine, her fazla saat için 1,5 saat serbest zaman kullanabilir. Fazla mesai yılda 270 saati geçemez ve çalışanın onayı gerekir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 4857 sayılı İş Kanunu, 41. madde\n\n#fazlamesai #işveren #işkanunu #bordro",
+  "slides": [
+    {
+      "title": "Fazla mesai ücreti nasıl hesaplanır?",
+      "text": "Haftalık 45 saati aşan çalışma için ayrı ödeme gerekir."
+    },
+    {
+      "title": "Her saat için en az",
+      "big": "%50",
+      "text": "zamlı ücret ödenir.",
+      "note": "Örnek: Saat ücreti 200 TL ise fazla mesainin saati en az 300 TL olur."
+    },
+    {
+      "title": "Para yerine izin olur mu?",
+      "compare": [
+        {
+          "label": "1 saat fazla mesai",
+          "title": "1,5 saat",
+          "lines": [
+            "Serbest zaman"
+          ],
+          "strong": true
+        },
+        {
+          "label": "Kim karar verir?",
+          "title": "Çalışan",
+          "lines": [
+            "İşveren tek başına seçemez."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sınırlar",
+      "list": [
+        {
+          "title": "Yılda en fazla 270 saat",
+          "text": "Çalışan başına hesaplanır."
+        },
+        {
+          "title": "Günde en fazla 11 saat",
+          "text": "Fazla mesai dahil toplam çalışma."
+        },
+        {
+          "title": "Çalışanın onayı gerekir",
+          "text": "Yazılı alın ve dosyasında saklayın."
+        }
+      ]
+    }
+  ]
+}

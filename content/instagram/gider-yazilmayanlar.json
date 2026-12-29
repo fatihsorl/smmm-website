@@ -1,0 +1,46 @@
+{
+  "date": "2027-01-21",
+  "approved": true,
+  "caption": "Faturası var diye her harcama gider yazılmaz.\n\nTrafik ve vergi cezaları, vergi borcunun gecikme zammı ve faizi, kişisel harcamalar vergi hesabında gider olarak düşülemez.\n\nŞahıs işletmesi sahibinin kendisine ödediği maaş ve kasadan çektiği para da gider sayılmaz.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir Vergisi Kanunu, 41. madde\n\n#gider #vergi #esnaf #muhasebe",
+  "slides": [
+    {
+      "title": "Bunları gider yazamazsınız",
+      "text": "Faturası olsa bile vergiden düşülmeyen harcamalar var."
+    },
+    {
+      "title": "Ceza ve gecikme",
+      "list": [
+        {
+          "title": "Trafik ve vergi cezaları",
+          "text": "Ödeseniz de gider olmaz."
+        },
+        {
+          "title": "Vergi gecikme zammı ve faizi",
+          "text": "Geç ödemenin bedeli vergiden düşülmez."
+        }
+      ]
+    },
+    {
+      "title": "Kişisel harcamalar",
+      "list": [
+        {
+          "title": "Evin alışverişi ve faturaları",
+          "text": "Faturanın işletme adına olması yetmez."
+        },
+        {
+          "title": "Kendinize ödediğiniz maaş",
+          "text": "Şahıs işletmesinde sahibin aldığı para gider değildir."
+        },
+        {
+          "title": "Tatil ve özel eğlence",
+          "text": "İşle ilgisi yoksa yazılmaz."
+        }
+      ]
+    },
+    {
+      "title": "Kendinize tek soru sorun",
+      "text": "“Bu harcamayı işim için mi yaptım?”",
+      "note": "Cevap net değilse belgeyi ayırın ve mali müşavirinize sorun."
+    }
+  ]
+}

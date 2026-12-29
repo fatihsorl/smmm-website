@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-16",
+  "approved": true,
+  "caption": "Dükkân kirasını ev sahibine öderken vergisini de siz yatırıyor olabilirsiniz.\n\nİş yeri kirasında kiracı, brüt kiranın %20'sini keser ve mülk sahibi adına vergi dairesine yatırır. Buna stopaj denir.\n\nSözleşmede kira net yazıyorsa vergi üstüne eklenir. Net 20.000 TL kiranın brütü 25.000 TL, stopajı 5.000 TL'dir.\n\nBasit usulde vergilendirilenler bu kesintiyi yapmaz. Mülk sahibi şirketse kurallar farklıdır.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir İdaresi Başkanlığı, Kira Geliri Rehberi\n\n#stopaj #işyerikirası #esnaf #vergi",
+  "slides": [
+    {
+      "title": "Dükkân kirasında vergiyi kim öder?",
+      "text": "Kira sözleşmesini imzalamadan önce bilmeniz gerekir."
+    },
+    {
+      "title": "Kiracının kestiği vergi",
+      "big": "%20",
+      "text": "Kiracı, brüt kiradan bu oranı keser ve vergi dairesine yatırır.",
+      "note": "Basit usulde vergilendirilen kiracılar kesinti yapmaz."
+    },
+    {
+      "title": "Sözleşmede ne yazıyor?",
+      "compare": [
+        {
+          "label": "Brüt 20.000 TL",
+          "title": "16.000 TL",
+          "lines": [
+            "Mülk sahibine ödenir.",
+            "4.000 TL vergi dairesine yatırılır."
+          ]
+        },
+        {
+          "label": "Net 20.000 TL",
+          "title": "20.000 TL",
+          "lines": [
+            "Mülk sahibine ödenir.",
+            "5.000 TL ayrıca vergi dairesine yatırılır."
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "İmzadan önce",
+      "list": [
+        {
+          "title": "Kira net mi, brüt mü?",
+          "text": "Sözleşmede açıkça yazsın."
+        },
+        {
+          "title": "Mülk sahibi kişi mi, şirket mi?",
+          "text": "Şirketse kurallar farklıdır."
+        },
+        {
+          "title": "Peşin mi ödeyeceksiniz?",
+          "text": "Peşin ödenen kiradan da kesinti yapılır."
+        }
+      ]
+    }
+  ]
+}

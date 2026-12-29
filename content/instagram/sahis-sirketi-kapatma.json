@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-26",
+  "approved": true,
+  "caption": "Şahıs şirketini kapatmak için dükkânı boşaltmak yetmez.\n\nİşi bıraktığınızı bir ay içinde vergi dairesine bildirmeniz gerekir. Bildirmediğiniz sürece beyanname yükümlülüğü ve Bağ-Kur primi sürebilir.\n\nKapattıktan sonra da işler bitmez: o yılın gelir vergisi beyannamesi ertesi yıl mart ayında verilir, defter ve belgeler saklanmaya devam eder.\n\nSonra bakmak için kaydedin.\n\nKaynak: Vergi Usul Kanunu, 160. ve 168. maddeler\n\n#şahısşirketi #esnaf #işikapatma #bağkur",
+  "slides": [
+    {
+      "title": "Şahıs şirketi nasıl kapatılır?",
+      "text": "Dükkânı boşaltmak kapatmak sayılmaz."
+    },
+    {
+      "title": "Vergi dairesine bildirim",
+      "big": "1 ay",
+      "text": "İşi bıraktığınız tarihten itibaren.",
+      "note": "Dijital Vergi Dairesi üzerinden de bildirilebilir."
+    },
+    {
+      "title": "Kapatmadan önce",
+      "list": [
+        {
+          "title": "Kalan mal ve demirbaşlar",
+          "text": "Fatura ve KDV gerekebilir."
+        },
+        {
+          "title": "Çalışanların çıkışı",
+          "text": "SGK'ya ayrıca bildirilir."
+        },
+        {
+          "title": "Oda ve sicil kaydı",
+          "text": "Kaydınız varsa sildirin."
+        }
+      ]
+    },
+    {
+      "title": "Kapattıktan sonra",
+      "list": [
+        {
+          "title": "Son beyannameler",
+          "text": "Kapanış dönemine ait olanlar verilir."
+        },
+        {
+          "title": "Gelir vergisi beyannamesi",
+          "text": "Ertesi yıl mart ayında."
+        },
+        {
+          "title": "Defter ve belgeler",
+          "text": "Saklama süresi devam eder."
+        }
+      ]
+    }
+  ]
+}

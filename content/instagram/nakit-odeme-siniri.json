@@ -1,0 +1,53 @@
+{
+  "date": "2027-01-15",
+  "approved": true,
+  "caption": "Müşteriniz 40.000 TL'yi elden ödemek istiyor. Alabilir misiniz?\n\nİşletmelerin 30.000 TL'yi aşan tahsilat ve ödemelerini banka ya da PTT gibi kurumlar üzerinden yapması gerekir. Müşterinin şahıs olması bunu değiştirmez.\n\nTutarı bölmek de çözüm değil. Aynı gün aynı kişiyle yapılan işlemler toplanır.\n\nKurala uymayan iki tarafa da ceza kesilebilir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 459 ve 575 Sıra No.lu Vergi Usul Kanunu Genel Tebliğleri\n\n#esnaf #tahsilat #vergi #işletme",
+  "slides": [
+    {
+      "title": "Elden ne kadar para alabilirsiniz?",
+      "text": "İşletmeler için nakit ödemenin bir sınırı var."
+    },
+    {
+      "title": "Sınır",
+      "big": "30.000 TL",
+      "text": "Bunu aşan tahsilat ve ödeme banka ya da PTT gibi kurumlardan yapılır.",
+      "note": "Kural hem para alırken hem öderken geçerlidir."
+    },
+    {
+      "title": "Bölmek işe yarar mı?",
+      "compare": [
+        {
+          "label": "Yanlış",
+          "lines": [
+            "“Aynı gün iki kez 20.000 TL alırım, sınırı aşmam.”"
+          ]
+        },
+        {
+          "label": "Doğru",
+          "lines": [
+            "Aynı gün aynı kişiyle yapılan işlemler toplanır.",
+            "Toplam 40.000 TL olur."
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Ne yapmalı?",
+      "list": [
+        {
+          "title": "Havale, EFT ya da kart kullanın",
+          "text": "Ödemenin izi kalır."
+        },
+        {
+          "title": "Açıklama yazın",
+          "text": "Fatura numarası ya da işin adı yeterli."
+        },
+        {
+          "title": "İşletme hesabını ayrı tutun",
+          "text": "Kişisel işlemlerle karışmasın."
+        }
+      ]
+    }
+  ]
+}

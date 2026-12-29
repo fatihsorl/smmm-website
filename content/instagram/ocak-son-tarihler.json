@@ -1,0 +1,36 @@
+{
+  "date": "2027-01-18",
+  "until": "2027-01-26",
+  "approved": true,
+  "caption": "Ocak bitmeden takviminize yazmanız gereken üç tarih var.\n\n26 Ocak Salı: Muhtasar ve prim hizmet beyannamesi\n28 Ocak Perşembe: KDV beyannamesi ve ödemesi\n1 Şubat Pazartesi: SGK prim ödemesi ve motorlu taşıtlar vergisinin ilk taksiti\n\n31 Ocak pazar gününe geldiği için son gün 1 Şubat'a kayıyor.\n\nTarihler uzatılabilir. Eksik belgeniz varsa bu hafta iletin.\n\n#vergitakvimi #kdv #sgk #esnaf",
+  "slides": [
+    {
+      "title": "Ocak bitmeden 3 önemli tarih",
+      "text": "Takviminize şimdiden yazın."
+    },
+    {
+      "title": "26 Ocak Salı",
+      "text": "Muhtasar ve prim hizmet beyannamesinin son günü.",
+      "note": "Çalışanların vergi ve sigorta bildirimleri ile kira stopajı bu beyannamede yer alır."
+    },
+    {
+      "title": "28 Ocak Perşembe",
+      "text": "Aralık ayının KDV beyannamesi ve ödemesi için son gün.",
+      "note": "Aralık faturalarınız eksikse hemen iletin."
+    },
+    {
+      "title": "1 Şubat Pazartesi",
+      "list": [
+        {
+          "title": "SGK prim ödemesi",
+          "text": "Aralık ayının primleri."
+        },
+        {
+          "title": "Motorlu taşıtlar vergisi",
+          "text": "2027'nin ilk taksiti."
+        }
+      ],
+      "note": "31 Ocak pazar olduğu için son gün pazartesiye kayıyor."
+    }
+  ]
+}
