@@ -1,0 +1,53 @@
+{
+  "date": "2027-01-10",
+  "approved": true,
+  "caption": "Yeni çalışanınız pazartesi başlıyor. Sigortasını ne zaman yaptırmalısınız?\n\nİşe giriş bildirgesi, kural olarak çalışan işe başlamadan en geç bir gün önce SGK'ya verilir. Deneme süresinde de sigorta zorunludur.\n\nİnşaat, balıkçılık ve tarım işyerlerinde bildirge en geç işe başlanan gün verilebilir.\n\nÇalışan başlamadan mali müşavirinize haber verin. Geç bildirimde ceza kesilir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 5510 sayılı Kanun, 8. madde\n\n#sgk #işveren #sigorta #bordro",
+  "slides": [
+    {
+      "title": "Çalışan başlamadan önce sigortası yapılır",
+      "text": "“Bir deneyelim, sonra yaparız” işvereni cezayla karşılaştırır."
+    },
+    {
+      "title": "En geç ne zaman?",
+      "big": "1 gün",
+      "text": "İşe başlamadan en geç bir gün önce SGK'ya bildirilir.",
+      "note": "İnşaat, balıkçılık ve tarımda en geç işe başlanan gün bildirilebilir."
+    },
+    {
+      "title": "Sık yapılan hatalar",
+      "list": [
+        {
+          "title": "“Deneme süresinde gerekmez”",
+          "text": "Deneme süresinde de ilk günden sigorta zorunludur."
+        },
+        {
+          "title": "“Yarım gün çalışıyor”",
+          "text": "Kısmi süreli çalışan da bildirilir."
+        },
+        {
+          "title": "“Ay sonunda bildiririz”",
+          "text": "Geç bildirimde ceza kesilir."
+        }
+      ]
+    },
+    {
+      "title": "Müşavirinize ne iletmelisiniz?",
+      "list": [
+        {
+          "title": "Kimlik bilgileri"
+        },
+        {
+          "title": "İşe başlama tarihi",
+          "text": "Başlamadan önce haber verin."
+        },
+        {
+          "title": "Ücret ve yapacağı iş"
+        },
+        {
+          "title": "Çalışma şekli",
+          "text": "Tam gün mü, kısmi süreli mi?"
+        }
+      ]
+    }
+  ]
+}

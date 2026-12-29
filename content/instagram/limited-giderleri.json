@@ -1,0 +1,50 @@
+{
+  "date": "2027-01-11",
+  "approved": true,
+  "caption": "Limited şirket hiç satış yapmasa da her ay bazı giderler devam eder.\n\nOrtakların Bağ-Kur primi, muhasebe ücreti, kira ve varsa çalışan maaşları ay ay ödenir. Yıl içinde oda aidatı ve kâr varsa kurumlar vergisi eklenir.\n\nŞirketi kullanmamak bu giderleri bitirmez. Bunun için şirketin resmen kapatılması gerekir.\n\nŞirket kurmadan önce ilk altı ayın bütçesini çıkarın.\n\nSonra bakmak için kaydedin.\n\n#limitedşirket #şirketkurmak #girişimci #muhasebe",
+  "slides": [
+    {
+      "title": "Limited şirketin her ay ne gideri olur?",
+      "text": "Hiç satış yapmasa da devam edenler var."
+    },
+    {
+      "title": "Her ay",
+      "list": [
+        {
+          "title": "Ortakların Bağ-Kur primi",
+          "text": "Her ortak için ayrı hesaplanır."
+        },
+        {
+          "title": "Muhasebe ücreti",
+          "text": "Belge ve çalışan sayısına göre değişir."
+        },
+        {
+          "title": "Kira, maaş ve KDV",
+          "text": "Ofis, çalışan ve satış durumuna göre."
+        }
+      ]
+    },
+    {
+      "title": "Yıl içinde",
+      "list": [
+        {
+          "title": "Geçici vergi",
+          "text": "Kâr varsa üç aylık dönemlerle, yıllık vergiden düşülür."
+        },
+        {
+          "title": "Kurumlar vergisi",
+          "text": "Nisanda, genel oran kârın %25'i."
+        },
+        {
+          "title": "Oda aidatı",
+          "text": "Haziran ve ekimde iki taksit."
+        }
+      ]
+    },
+    {
+      "title": "Satış yoksa gider biter mi?",
+      "text": "Hayır. Şirket resmen kapatılana kadar Bağ-Kur, muhasebe ve beyannameler sürer.",
+      "note": "Limited şirketin kapanışı tasfiye süreci ister ve şahıs şirketine göre uzun sürer."
+    }
+  ]
+}

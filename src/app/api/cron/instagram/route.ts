@@ -38,7 +38,7 @@ import {
  *
  * - ?slugs=a,b  Sabahki blog görevi yeni yazıları yayınlar yayınlamaz çağırır.
  *               Hemen 202 döner, paylaşım arka planda sürer.
- * - parametresiz  Öğlen Vercel Cron çağırır (vercel.json). Günü gelen
+ * - parametresiz  Her sabah 09.00'da Vercel Cron çağırır (vercel.json). Günü gelen
  *               kaydırmalı gönderiyi paylaşır.
  * - ?dry=1      Paylaşmaz, sıradaki gönderiyi ve onay bekleyenleri gösterir.
  *

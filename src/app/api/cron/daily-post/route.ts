@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
     log.push(`Yayınlandı: ${ready.length} yazı (${sha})`);
 
     // Instagram paylaşımını ayrı bir çağrıda başlatır. Başarısız olursa yazı
-    // yayında kalır; öğlenki Instagram görevi yeniden dener.
+    // yayında kalır; Instagram görevi yeniden dener.
     try {
       const slugs = ready.map(({ post }) => post.slug).join(",");
       const response = await fetch(absoluteUrl(`/api/cron/instagram?slugs=${slugs}`), {

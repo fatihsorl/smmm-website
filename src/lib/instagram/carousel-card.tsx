@@ -65,7 +65,7 @@ function Slide({ slide, index, total, theme }: { slide: CarouselSlide; index: nu
           </div>
           <div style={{ ...column, flexGrow: 1, justifyContent: "center" }}>
             {slide.big && (
-              <div style={{ display: "flex", fontSize: 270, fontWeight: 800, lineHeight: 1, letterSpacing: -6, color: colors.accent }}>{slide.big}</div>
+              <div style={{ display: "flex", fontSize: slide.big.length > 6 ? 168 : slide.big.length > 4 ? 240 : 270, fontWeight: 800, lineHeight: 1, letterSpacing: -6, color: colors.accent }}>{slide.big}</div>
             )}
             {slide.text && (
               <div style={{ display: "block", marginTop: slide.big ? 40 : 0, fontSize: 50, lineHeight: 1.4 }}>{slide.text}</div>

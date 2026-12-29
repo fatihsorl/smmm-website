@@ -1,0 +1,44 @@
+{
+  "date": "2027-01-01",
+  "approved": true,
+  "caption": "Asgari ücretli bir çalışanın 2027'de işverene maliyeti ne kadar?\n\nNet ücret 36.521,10 TL, brüt ücret 42.966 TL. İşveren buna sigorta ve işsizlik primi de ekliyor.\n\n2 puanlık prim indiriminden yararlanan işyerinde aylık toplam 52.311,11 TL. İmalat sektöründe 5 puanlık indirimle 51.022,13 TL, indirim olmadan 53.170,43 TL.\n\nYemek, yol, tazminat ve asgari ücret desteği bu hesaba dahil değil.\n\nSonra bakmak için kaydedin.\n\nKaynak: Çalışma ve Sosyal Güvenlik Bakanlığı\n\n#asgariücret #işveren #sgk #bordro",
+  "slides": [
+    {
+      "title": "Bir asgari ücretli işverene kaça mal oluyor?",
+      "text": "2027 rakamlarıyla, aylık."
+    },
+    {
+      "title": "Çalışanın eline geçen",
+      "big": "36.521 TL",
+      "text": "2027 net asgari ücret",
+      "note": "Brüt ücret 42.966 TL. Aradaki fark çalışandan kesilen sigorta ve işsizlik primidir."
+    },
+    {
+      "title": "İşverenin ödediği",
+      "big": "52.311 TL",
+      "text": "2 puanlık prim indirimiyle aylık toplam",
+      "note": "Brüt ücrete 8.485,79 TL sigorta ve 859,32 TL işsizlik primi eklenir."
+    },
+    {
+      "title": "İndirime göre değişir",
+      "compare": [
+        {
+          "label": "İmalat, 5 puan indirim",
+          "title": "51.022 TL",
+          "lines": [
+            "Aylık toplam maliyet"
+          ],
+          "strong": true
+        },
+        {
+          "label": "İndirim yoksa",
+          "title": "53.170 TL",
+          "lines": [
+            "Aylık toplam maliyet"
+          ]
+        }
+      ],
+      "note": "İndirim için primlerin düzenli ödenmesi gerekir. Yemek, yol ve tazminat hesaba dahil değildir."
+    }
+  ]
+}

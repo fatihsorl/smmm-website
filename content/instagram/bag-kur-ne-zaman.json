@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-12",
+  "approved": true,
+  "caption": "Şirketi açtınız, henüz satış yok. Bağ-Kur başladı mı?\n\nEvet. Şahıs şirketinde kural olarak vergi kaydının başladığı tarihte, limited şirkette şirketin tescil edildiği gün başlar. İlk satışı ya da kârı beklemez.\n\nBaşka bir iş yerinde sigortalı çalışıyorsanız, o çalışma sürdükçe genel olarak ayrıca Bağ-Kur ödemezsiniz. İşten ayrılınca Bağ-Kur'unuz başlar.\n\nEmekliler için kurallar farklıdır. Şirket açmadan önce kendi durumunuzu sorun.\n\nSonra bakmak için kaydedin.\n\n#bağkur #sgk #girişimci #şirketkurmak",
+  "slides": [
+    {
+      "title": "Bağ-Kur ne zaman başlar?",
+      "text": "İlk satışı beklemez."
+    },
+    {
+      "title": "Başlangıç günü",
+      "compare": [
+        {
+          "label": "Şahıs şirketi",
+          "title": "Vergi kaydı",
+          "lines": [
+            "Kaydın başladığı tarihte."
+          ],
+          "strong": true
+        },
+        {
+          "label": "Limited şirket ortağı",
+          "title": "Tescil",
+          "lines": [
+            "Şirketin tescil edildiği gün."
+          ]
+        }
+      ],
+      "note": "Satış yapmamak ya da kâr etmemek primi durdurmaz."
+    },
+    {
+      "title": "Başka yerde çalışıyorsanız",
+      "text": "Sigortalı işiniz sürdükçe genel olarak ayrıca Bağ-Kur ödemezsiniz.",
+      "note": "İşten ayrıldığınızda Bağ-Kur'unuz başlar. Bütçenizi buna göre yapın."
+    },
+    {
+      "title": "Açmadan önce sorun",
+      "list": [
+        {
+          "title": "Emekli misiniz?",
+          "text": "Emekliler için kurallar farklıdır."
+        },
+        {
+          "title": "Kaç ortak var?",
+          "text": "Limited şirkette her ortak için ayrı prim doğar."
+        },
+        {
+          "title": "Hazır mısınız?",
+          "text": "Erken açılan kayıt, boşuna prim demektir."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "date": "2027-01-03",
+  "approved": true,
+  "caption": "Şahıs şirketi mi, limited şirket mi?\n\nTek bir doğru cevap yok. Seçim beklediğiniz kazanca, ortak sayısına ve işin riskine göre değişir.\n\nŞahıs şirketi daha kolay kurulur ve kapanır, ama borçlardan kişisel malvarlığınızla sorumlu olursunuz. Limited şirkette sorumluluk genel olarak sermayeyle sınırlıdır, ama vergi ve SGK borçlarında ortakların sorumluluğu sürebilir.\n\nKarar vermeden önce kendi rakamlarınızla hesap yaptırın.\n\nSonra bakmak için kaydedin.\n\n#şahısşirketi #limitedşirket #şirketkurmak #girişimci",
+  "slides": [
+    {
+      "title": "Şahıs mı, limited mi?",
+      "text": "İş kurarken verilen ilk büyük karar."
+    },
+    {
+      "title": "Borçtan kim sorumlu?",
+      "compare": [
+        {
+          "label": "Şahıs şirketi",
+          "title": "Siz",
+          "lines": [
+            "Kişisel malvarlığınızla da sorumlusunuz."
+          ]
+        },
+        {
+          "label": "Limited şirket",
+          "title": "Şirket",
+          "lines": [
+            "Ortak genel olarak sermayesiyle sorumlu."
+          ],
+          "strong": true
+        }
+      ],
+      "note": "Limited şirkette de vergi ve SGK borçlarında ortakların ve müdürün sorumluluğu sürebilir."
+    },
+    {
+      "title": "Vergi nasıl hesaplanır?",
+      "compare": [
+        {
+          "label": "Şahıs şirketi",
+          "title": "Artan oran",
+          "lines": [
+            "Kazanç yükseldikçe gelir vergisi oranı da yükselir."
+          ]
+        },
+        {
+          "label": "Limited şirket",
+          "title": "Tek oran",
+          "lines": [
+            "Kurumlar vergisi genel olarak %25."
+          ],
+          "strong": true
+        }
+      ],
+      "note": "Limited şirkette kâr ortağa dağıtılırsa ayrıca vergi doğabilir."
+    },
+    {
+      "title": "Kendinize sorun",
+      "list": [
+        {
+          "title": "Yılda ne kadar kazanç bekliyorum?"
+        },
+        {
+          "title": "Tek miyim, ortağım olacak mı?"
+        },
+        {
+          "title": "İşimin borç riski yüksek mi?"
+        },
+        {
+          "title": "Kapatmam gerekirse?",
+          "text": "Şahıs şirketi daha kolay kapanır."
+        }
+      ]
+    }
+  ]
+}

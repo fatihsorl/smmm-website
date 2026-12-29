@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-08",
+  "approved": true,
+  "caption": "29 yaşından küçükseniz ve ilk işinizi kuruyorsanız bu istisnayı bilin.\n\nGenç girişimciler, ilk üç yıl kazançlarının belirli bir kısmı için gelir vergisi ödemez. Tutar her yıl güncellenir.\n\nİstisna yalnızca gelir vergisi içindir. KDV yükümlülüğü ve beyanname verme zorunluluğu devam eder. Bağ-Kur prim desteği ise 1 Ocak 2026'da kaldırıldı.\n\nÜç yıl, işe başladığınız takvim yılından sayılır. Yıl sonunda başlarsanız birkaç hafta da ilk yıl sayılır.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir Vergisi Kanunu, mükerrer 20. madde\n\n#gençgirişimci #girişimci #şahısşirketi #vergi",
+  "slides": [
+    {
+      "title": "29 yaşından küçük girişimciye vergi istisnası",
+      "text": "İlk işini kuranların bilmesi gereken bir hak."
+    },
+    {
+      "title": "Ne kadar sürer?",
+      "big": "3 yıl",
+      "text": "Kazancınızın belirli bir kısmı için gelir vergisi ödemezsiniz.",
+      "note": "Tutar her yıl güncellenir ve satışınız için değil, kazancınız için geçerlidir."
+    },
+    {
+      "title": "Başlıca şartlar",
+      "list": [
+        {
+          "title": "İlk kez mükellef olmak",
+          "text": "Ticari, zirai ya da mesleki faaliyetten."
+        },
+        {
+          "title": "29 yaşını doldurmamış olmak",
+          "text": "İşe başladığınız tarihte."
+        },
+        {
+          "title": "İşin başında kendiniz olmak",
+          "text": "İşi süresinde vergi dairesine bildirmek de gerekir."
+        }
+      ]
+    },
+    {
+      "title": "Sık karıştırılanlar",
+      "list": [
+        {
+          "title": "KDV kalkmaz",
+          "text": "İstisna yalnızca gelir vergisi içindir."
+        },
+        {
+          "title": "Beyanname yine verilir",
+          "text": "Vergi çıkmasa bile."
+        },
+        {
+          "title": "Bağ-Kur desteği artık yok",
+          "text": "1 Ocak 2026'da kaldırıldı."
+        }
+      ]
+    }
+  ]
+}

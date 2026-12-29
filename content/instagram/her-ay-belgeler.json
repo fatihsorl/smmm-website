@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-07",
+  "approved": true,
+  "caption": "Beyannameler neden son güne kalır? Çoğu zaman belgeler geç geldiği için.\n\nHer ay mali müşavirinize satış ve alış faturalarını, banka ve kredi kartı ekstrelerini, yazar kasa raporlarını ve personel değişikliklerini iletin.\n\nİletilmeyen her gider belgesi, gereğinden fazla vergi ödemenize yol açabilir.\n\nSonra bakmak için kaydedin.\n\n#muhasebe #beyanname #esnaf #işletme",
+  "slides": [
+    {
+      "title": "Her ay iletmeniz gereken belgeler",
+      "text": "Eksik belge, gereğinden fazla vergi demek olabilir."
+    },
+    {
+      "title": "Satış ve giderler",
+      "list": [
+        {
+          "title": "Satış belgeleri",
+          "text": "Kestiğiniz faturalar, yazar kasa raporları, iadeler."
+        },
+        {
+          "title": "Alış ve gider faturaları",
+          "text": "Kira, elektrik, internet, akaryakıt ve mal alımları."
+        }
+      ]
+    },
+    {
+      "title": "Banka ve personel",
+      "list": [
+        {
+          "title": "Banka hareketleri",
+          "text": "Hesap, kredi kartı ve POS ekstreleri."
+        },
+        {
+          "title": "Personel değişiklikleri",
+          "text": "İşe giriş, çıkış, rapor, izin ve ücret değişikliği."
+        }
+      ]
+    },
+    {
+      "title": "İşi kolaylaştıran 3 alışkanlık",
+      "list": [
+        {
+          "title": "Tek bir klasör kullanın",
+          "text": "Belgeler ay boyunca aynı yerde toplansın."
+        },
+        {
+          "title": "Haftalık gönderin",
+          "text": "Ay sonunu beklemeyin."
+        },
+        {
+          "title": "Resmî yazıyı bekletmeyin",
+          "text": "Çoğunun süresi vardır."
+        }
+      ]
+    }
+  ]
+}

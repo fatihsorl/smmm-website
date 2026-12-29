@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-09",
+  "approved": true,
+  "caption": "2026'da evinizi kiraya verdiyseniz mart ayında beyanname vermeniz gerekebilir.\n\n2026'da aldığınız konut kirası toplam 58.000 TL'yi geçtiyse Mart 2027'de beyanname verilir. Bu tutar ve altında kalan konut kirası için beyanname verilmez.\n\nİstisna ev başına değil, kişi başına bir kez uygulanır. Ev ortaksa her ortak kendi payı için ayrı yararlanır.\n\nTicari, zirai ya da mesleki kazancını beyan edenler ve toplam geliri belirli bir sınırı aşanlar istisnadan yararlanamaz. İş yeri kirasında kurallar farklıdır.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir İdaresi Başkanlığı, Kira Geliri Rehberi\n\n#kirageliri #evsahibi #vergi #beyanname",
+  "slides": [
+    {
+      "title": "Evinizi kiraya verdiyseniz",
+      "text": "Mart ayında beyanname vermeniz gerekebilir."
+    },
+    {
+      "title": "2026 için sınır",
+      "big": "58.000 TL",
+      "text": "Yıl boyunca aldığınız konut kirası bunu geçtiyse beyanname verilir.",
+      "note": "Bu tutar ve altında kalan konut kirası için beyanname verilmez."
+    },
+    {
+      "title": "Yanlış bilinenler",
+      "list": [
+        {
+          "title": "Her ev için ayrı istisna yok",
+          "text": "Kira gelirlerinizin toplamına bir kez uygulanır."
+        },
+        {
+          "title": "Ortaklar ayrı yararlanır",
+          "text": "Ev ortaksa istisna her ortağa ayrı uygulanır."
+        },
+        {
+          "title": "İş yeri kirasında bu istisna yok",
+          "text": "Dükkân ve ofis için kurallar farklıdır."
+        }
+      ]
+    },
+    {
+      "title": "Şimdiden hazırlanın",
+      "list": [
+        {
+          "title": "Kira dekontlarını toplayın",
+          "text": "Kiranın banka ya da PTT üzerinden alınması zorunludur."
+        },
+        {
+          "title": "Ev giderlerinin belgesini ayırın",
+          "text": "Gerçek gider yöntemini seçerseniz gerekir."
+        },
+        {
+          "title": "Beyan zamanı: mart",
+          "text": "Zamanında beyan etmeyen istisnayı kaybedebilir."
+        }
+      ]
+    }
+  ]
+}

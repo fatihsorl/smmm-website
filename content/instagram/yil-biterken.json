@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-31",
+  "until": "2026-12-31",
+  "approved": true,
+  "caption": "Yıl bitiyor. İşletmenizde bugün kontrol etmeniz gereken dört şey var.\n\n1. Stoklarınızı sayın.\n2. Kasadaki parayı sayın.\n3. Kesilmemiş faturaları kesin.\n4. Gelmeyen gider faturalarını isteyin.\n\nKâğıt defter kullanıyorsanız yeni yılın defterlerinin tasdikini de kontrol edin. 2027 defterleri için son gün 31 Aralık.\n\nAralık belgelerinizi mali müşavirinize ne kadar erken iletirseniz ocak o kadar rahat geçer.\n\n#esnaf #işletme #muhasebe #vergi",
+  "slides": [
+    {
+      "title": "Yıl biterken işletmede 4 kontrol",
+      "text": "Bugün yapılırsa ocak ayı rahat geçer."
+    },
+    {
+      "title": "Önce sayın",
+      "list": [
+        {
+          "title": "1. Stok",
+          "text": "Depoda ve rafta kalan malın yıl sonu miktarını yazın."
+        },
+        {
+          "title": "2. Kasa",
+          "text": "Kasadaki para ile kayıtlar aynı mı, bakın."
+        }
+      ]
+    },
+    {
+      "title": "Sonra faturalar",
+      "list": [
+        {
+          "title": "3. Kesmedikleriniz",
+          "text": "Teslim ettiğiniz mal ve yaptığınız iş faturasız kalmasın."
+        },
+        {
+          "title": "4. Size gelmeyenler",
+          "text": "Aldığınız mal ve hizmetin faturasını isteyin."
+        }
+      ]
+    },
+    {
+      "title": "Defterleri unutmayın",
+      "text": "Kâğıt defter kullananlar için 2027 defterlerinin açılış tasdikinde son gün 31 Aralık.",
+      "note": "Defterini elektronik ortamda tutanlarda kurallar farklıdır. Mali müşavirinize sorun."
+    }
+  ]
+}

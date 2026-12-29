@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-04",
+  "approved": true,
+  "caption": "Vergi dairesinden gelen yazıyı okumadınız. Yine de tebliğ edilmiş sayılır mı?\n\nEvet. Elektronik tebligat, sisteme ulaştığı tarihi izleyen beşinci günün sonunda tebliğ edilmiş sayılır. Açıp açmadığınız fark etmez. SMS ya da e-posta gelmemesi de süreyi durdurmaz.\n\nİtiraz ve ödeme gibi süreler buna göre işler. Haftada bir gün belirleyip Dijital Vergi Dairesi'ni kontrol edin.\n\nYeni işe başlayanların 15 gün içinde e-Tebligat sistemine girmesi gerekir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 596 Sıra No.lu Vergi Usul Kanunu Genel Tebliği\n\n#etebligat #vergi #esnaf #muhasebe",
+  "slides": [
+    {
+      "title": "Okumadığınız yazı da tebliğ edilmiş sayılır",
+      "text": "Vergi dairesinin elektronik yazılarında süre siz görmeseniz de işler."
+    },
+    {
+      "title": "Süre nasıl işler?",
+      "big": "5. gün",
+      "text": "Yazı, sisteme ulaştığı tarihi izleyen beşinci günün sonunda tebliğ edilmiş sayılır.",
+      "note": "SMS ya da e-posta bildirimi gelmemesi bunu değiştirmez."
+    },
+    {
+      "title": "Kimler kullanmak zorunda?",
+      "list": [
+        {
+          "title": "Şirketler",
+          "text": "Kurumlar vergisi mükellefleri, kollektif ve adi komandit şirketler."
+        },
+        {
+          "title": "Gerçek usulde vergilendirilenler",
+          "text": "Ticari, zirai ve mesleki kazanç sahipleri."
+        },
+        {
+          "title": "Sıfır araç alanlar",
+          "text": "Tescilden önce sisteme girmeleri gerekir."
+        }
+      ]
+    },
+    {
+      "title": "Ne yapmalı?",
+      "list": [
+        {
+          "title": "Haftada bir gün belirleyin",
+          "text": "Dijital Vergi Dairesi'ne girip kontrol edin."
+        },
+        {
+          "title": "Telefonunuzu güncel tutun",
+          "text": "Bilgilendirme mesajı doğru numaraya gelsin."
+        },
+        {
+          "title": "Yazıyı bekletmeyin",
+          "text": "Geldiği gün mali müşavirinize iletin."
+        }
+      ]
+    }
+  ]
+}
