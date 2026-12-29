@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-13",
+  "approved": true,
+  "caption": "İşyerinizde kaza oldu. İlk ne yapmalısınız?\n\nÖnce sağlık yardımı çağırın. Ardından iki bildirim gerekir: kolluğa hemen, SGK'ya en geç kazadan sonraki 3 iş günü içinde.\n\nKaza küçük görünse de bildirin. Zamanında bildirilmezse SGK'nın çalışana ödediği rapor parası işverenden istenebilir ve ceza kesilir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 5510 sayılı Kanun, 13. ve 21. maddeler\n\n#işkazası #sgk #işveren #işgüvenliği",
+  "slides": [
+    {
+      "title": "İş kazasında ilk yapılacaklar",
+      "text": "Küçük görünen kaza da bildirilir."
+    },
+    {
+      "title": "SGK'ya bildirim",
+      "big": "3 iş günü",
+      "text": "Kazadan sonraki en geç üç iş günü içinde.",
+      "note": "Polise ya da jandarmaya ise hemen haber verilir."
+    },
+    {
+      "title": "Sırasıyla",
+      "list": [
+        {
+          "title": "1. Sağlık yardımı çağırın",
+          "text": "112'yi arayın."
+        },
+        {
+          "title": "2. Kolluğa haber verin",
+          "text": "Polis ya da jandarma."
+        },
+        {
+          "title": "3. Tutanak tutun",
+          "text": "Yer, saat ve tanıkları yazın."
+        },
+        {
+          "title": "4. SGK'ya bildirin",
+          "text": "Mali müşavirinize aynı gün iletin."
+        }
+      ]
+    },
+    {
+      "title": "Bildirilmezse",
+      "list": [
+        {
+          "title": "İdari para cezası kesilir"
+        },
+        {
+          "title": "Rapor parası sizden istenebilir",
+          "text": "SGK'nın çalışana ödediği tutar."
+        },
+        {
+          "title": "Davada zor durumda kalırsınız",
+          "text": "Kayıt olmaması aleyhinize olabilir."
+        }
+      ]
+    }
+  ]
+}

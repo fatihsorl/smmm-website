@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-12",
+  "until": "2027-02-05",
+  "approved": true,
+  "caption": "Vergi borcunuz varsa 5 Şubat'a kadar taksit başvurusu yapabilirsiniz.\n\nVadesi 30 Kasım 2026 ve öncesinde olan, vergi dairesine ödenmemiş borçlar aylık taksitlere bölünebiliyor. Yıllık faiz %18, ilk taksit şubatta.\n\nKDV borcunda 36 taksit uygulanıyor. Diğer borçlarda taksit sayısı mali duruma göre 48 ile 72 arasında. Özel tüketim vergisi ve 2026 geçici vergisi gibi bazı borçlar kapsam dışında.\n\nBaşvuru vergi borçlarınızın tamamı için yapılır. Toplam 10 milyon TL'ye kadar olan borçlarda teminat istenmez.\n\nKaynak: Tahsilat Genel Tebliği, Seri B Sıra No 21\n\n#vergiborcu #taksitlendirme #esnaf #vergidairesi",
+  "slides": [
+    {
+      "title": "Vergi borcuna 72 aya kadar taksit",
+      "text": "Başvuru için son gün 5 Şubat 2027."
+    },
+    {
+      "title": "Yıllık faiz",
+      "big": "%18",
+      "text": "İlk taksit Şubat 2027'de ödenir.",
+      "note": "Vadesi 30 Kasım 2026 ve öncesinde olan, ödenmemiş vergi dairesi borçları için."
+    },
+    {
+      "title": "Kaç taksit?",
+      "compare": [
+        {
+          "label": "KDV borcu",
+          "title": "36 taksit",
+          "lines": [
+            "KDV'nin cezası ve gecikme zammı dahil."
+          ]
+        },
+        {
+          "label": "Diğer borçlar",
+          "title": "48 - 72",
+          "lines": [
+            "Mali duruma göre belirlenir."
+          ],
+          "strong": true
+        }
+      ],
+      "note": "Özel tüketim vergisi ve 2026 geçici vergisi gibi bazı borçlar kapsam dışında."
+    },
+    {
+      "title": "Nasıl başvurulur?",
+      "list": [
+        {
+          "title": "Dijital Vergi Dairesi ya da e-Devlet",
+          "text": "Vergi dairesine dilekçeyle de olur."
+        },
+        {
+          "title": "Borcun tamamı için",
+          "text": "Yalnızca bir kısmı için başvurulamaz."
+        },
+        {
+          "title": "10 milyon TL'ye kadar teminatsız",
+          "text": "Bu tutarı aşan borçta teminat istenir."
+        }
+      ]
+    }
+  ]
+}

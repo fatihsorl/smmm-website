@@ -1,0 +1,53 @@
+{
+  "date": "2027-01-18",
+  "approved": true,
+  "caption": "Mal yola çıkıyor. Yanında hangi belge olmalı?\n\nTaşınan malın yanında sevk irsaliyesi bulunur. Malı satıcı taşıyor ya da taşıtıyorsa satıcı, alıcı taşıyor ya da taşıtıyorsa alıcı düzenler.\n\nİrsaliye faturanın yerine geçmez, fatura ayrıca kesilir. Fatura malla birlikte, irsaliye bilgilerini de içerecek şekilde düzenlenirse ayrı irsaliye gerekmez.\n\nSonra bakmak için kaydedin.\n\nKaynak: Vergi Usul Kanunu, 230. madde\n\n#irsaliye #eirsaliye #nakliye #esnaf",
+  "slides": [
+    {
+      "title": "Mal yola çıkarken yanında ne olmalı?",
+      "text": "Yolda yapılan denetimde ilk istenen belge."
+    },
+    {
+      "title": "Sevk irsaliyesi",
+      "text": "Taşınan malın ne olduğunu, nereden nereye gittiğini gösterir.",
+      "note": "Mal yola çıkmadan düzenlenir ve araçta bulunur."
+    },
+    {
+      "title": "Kim düzenler?",
+      "compare": [
+        {
+          "label": "Satıcı taşıyorsa",
+          "title": "Satıcı",
+          "lines": [
+            "Nakliyeciye verse de aynı."
+          ],
+          "strong": true
+        },
+        {
+          "label": "Alıcı taşıyorsa",
+          "title": "Alıcı",
+          "lines": [
+            "Kendi aracıyla gelip alsa da."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Karıştırmayın",
+      "list": [
+        {
+          "title": "İrsaliye fatura değildir",
+          "text": "Fatura ayrıca kesilir."
+        },
+        {
+          "title": "Fatura 7 gün içinde kesilir",
+          "text": "Teslim tarihinden sayılır."
+        },
+        {
+          "title": "Depodan şubeye de gerekir",
+          "text": "Satış olmasa da belge ister."
+        }
+      ]
+    }
+  ]
+}

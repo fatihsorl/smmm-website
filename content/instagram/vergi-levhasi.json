@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-17",
+  "approved": true,
+  "caption": "Vergi levhasını duvara asmak zorunda mısınız?\n\nHayır. Asma zorunluluğu kalktı, ama levhayı almak ve işyerinde bulundurmak hâlâ zorunlu. Denetimde istenirse göstermeniz gerekir.\n\nLevha her yıl yenilenir, mayıs ayının sonuna kadar Dijital Vergi Dairesi'nden alınır. Yeni işe başlayanlar bir ay içinde alır.\n\nSonra bakmak için kaydedin.\n\nKaynak: Vergi Usul Kanunu, 5. madde ve 408 Sıra No.lu Tebliğ\n\n#vergilevhası #esnaf #işyeri #vergi",
+  "slides": [
+    {
+      "title": "Vergi levhasını asmak zorunlu mu?",
+      "text": "Çoğu işyerinde hâlâ duvarda duruyor."
+    },
+    {
+      "title": "Asmak zorunlu değil",
+      "compare": [
+        {
+          "label": "Zorunlu değil",
+          "lines": [
+            "Duvara asmak"
+          ]
+        },
+        {
+          "label": "Zorunlu",
+          "lines": [
+            "Her yıl almak",
+            "İşyerinde bulundurmak",
+            "Denetimde göstermek"
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Ne zaman alınır?",
+      "big": "Mayıs",
+      "text": "Her yıl en geç mayıs ayının son gününe kadar.",
+      "note": "Yeni işe başlayanlar bir ay içinde alır."
+    },
+    {
+      "title": "Pratik öneriler",
+      "list": [
+        {
+          "title": "Dijital Vergi Dairesi'nden alın",
+          "text": "Çıktısını işyerinde saklayın."
+        },
+        {
+          "title": "Telefonunuzda da bulunsun",
+          "text": "Banka ve müşteriler sık ister."
+        },
+        {
+          "title": "Şubeleri unutmayın",
+          "text": "Her işyerinde bir örneği olsun."
+        }
+      ]
+    }
+  ]
+}

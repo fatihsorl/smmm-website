@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-14",
+  "approved": true,
+  "caption": "Faturayı yanlış kestiniz. Şimdi ne olacak?\n\nÖnce alıcıya haber verin. e-Arşiv faturada iptal için süre, faturanın alıcıya ulaştığı tarihten itibaren 8 gündür. Sonra doğru fatura kesilir.\n\n8 gün geçtiyse fatura sistemden iptal edilemez. Duruma göre iade faturası ya da fark faturasıyla düzeltilir.\n\nİptal ettiğiniz faturayı mali müşavirinize mutlaka bildirin.\n\nSonra bakmak için kaydedin.\n\n#fatura #earşiv #efatura #esnaf",
+  "slides": [
+    {
+      "title": "Faturayı yanlış kestiniz, şimdi ne olacak?",
+      "text": "Erken fark edilirse düzeltmesi kolay."
+    },
+    {
+      "title": "İptal için süre",
+      "big": "8 gün",
+      "text": "Faturanın alıcıya ulaştığı tarihten itibaren.",
+      "note": "Önce alıcıyla konuşun, sonra doğru faturayı kesin."
+    },
+    {
+      "title": "Süre geçtiyse",
+      "compare": [
+        {
+          "label": "Tutar fazla",
+          "title": "İade faturası",
+          "lines": [
+            "Alıcı işletmeyse iade faturasını o keser."
+          ]
+        },
+        {
+          "label": "Tutar eksik",
+          "title": "Fark faturası",
+          "lines": [
+            "Eksik kalan tutar için siz kesersiniz."
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Kesmeden önce kontrol",
+      "list": [
+        {
+          "title": "Vergi ya da kimlik numarası"
+        },
+        {
+          "title": "Ünvan ve adres"
+        },
+        {
+          "title": "KDV oranı",
+          "text": "Ürüne göre değişir."
+        },
+        {
+          "title": "Tutar",
+          "text": "KDV dahil mi, hariç mi?"
+        }
+      ]
+    }
+  ]
+}

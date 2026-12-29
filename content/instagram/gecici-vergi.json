@@ -1,0 +1,55 @@
+{
+  "date": "2027-01-16",
+  "approved": true,
+  "caption": "Şubatta geçici vergi beyannamesi var, biliyor muydunuz?\n\nDördüncü dönem geçici vergi beyannamesi bir süre kaldırılmıştı, yeniden geldi. 2026'nın son dönemi için son gün 17 Şubat 2027.\n\nGeçici vergi, yıllık verginin önceden ödenen kısmıdır. Ödediğiniz tutar yıllık vergiden düşülür. Oran şahıs işletmelerinde %15, şirketlerde genel olarak %25.\n\nAralık faturalarını ve giderlerini ocakta tamamlayın ki hesap doğru çıksın.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir Vergisi Kanunu, mükerrer 120. madde ve 7566 sayılı Kanun\n\n#geçicivergi #esnaf #beyanname #muhasebe",
+  "slides": [
+    {
+      "title": "Geçici vergide dördüncü dönem geri geldi",
+      "text": "Yılın son üç ayı için de beyanname veriliyor."
+    },
+    {
+      "title": "2026'nın son dönemi",
+      "big": "17 Şubat",
+      "text": "2027'de beyanname ve ödeme için son gün.",
+      "note": "Yıl boyunca dört kez, üçer aylık dönemlerle hesaplanır."
+    },
+    {
+      "title": "Ne kadar?",
+      "compare": [
+        {
+          "label": "Şahıs işletmesi",
+          "title": "%15",
+          "lines": [
+            "Dönem kârı üzerinden."
+          ]
+        },
+        {
+          "label": "Şirket",
+          "title": "%25",
+          "lines": [
+            "Genel oran, dönem kârı üzerinden."
+          ],
+          "strong": true
+        }
+      ],
+      "note": "Ek bir vergi değildir. Ödediğiniz tutar yıllık vergiden düşülür."
+    },
+    {
+      "title": "Şimdi yapın",
+      "list": [
+        {
+          "title": "Aralık giderlerini tamamlayın",
+          "text": "Eksik gider, fazla vergi demek."
+        },
+        {
+          "title": "Yıl sonu stoklarını iletin",
+          "text": "Kâr hesabını doğrudan etkiler."
+        },
+        {
+          "title": "Ödemeyi bütçenize yazın",
+          "text": "Şubata sürpriz kalmasın."
+        }
+      ]
+    }
+  ]
+}

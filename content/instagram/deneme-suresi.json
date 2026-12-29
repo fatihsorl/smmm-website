@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-12",
+  "approved": true,
+  "caption": "Deneme süresi en fazla kaç ay olabilir?\n\nİş sözleşmesine deneme süresi konulabilir, ama en çok 2 ay olur. Toplu iş sözleşmesiyle 4 aya kadar uzatılabilir.\n\nBu sürede iki taraf da ihbar süresi beklemeden ve tazminat ödemeden sözleşmeyi bitirebilir. Çalışılan günlerin ücreti ise ödenir.\n\nDeneme süresinde de sigorta ilk günden zorunludur.\n\nSonra bakmak için kaydedin.\n\nKaynak: 4857 sayılı İş Kanunu, 15. madde\n\n#denemesüresi #işveren #işkanunu #sgk",
+  "slides": [
+    {
+      "title": "Deneme süresi kaç ay olabilir?",
+      "text": "Yeni çalışan alırken en çok karıştırılan konulardan biri."
+    },
+    {
+      "title": "En fazla",
+      "big": "2 ay",
+      "text": "Toplu iş sözleşmesiyle 4 aya kadar uzatılabilir.",
+      "note": "Sözleşmede yazmıyorsa deneme süresi yoktur."
+    },
+    {
+      "title": "Bu sürede",
+      "compare": [
+        {
+          "label": "Aranmaz",
+          "lines": [
+            "İhbar süresi",
+            "İhbar tazminatı"
+          ]
+        },
+        {
+          "label": "Zorunlu",
+          "lines": [
+            "İlk günden sigorta",
+            "Çalışılan günlerin ücreti"
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Başlamadan önce",
+      "list": [
+        {
+          "title": "Sözleşmeyi yazılı yapın",
+          "text": "Deneme süresi açıkça yazsın."
+        },
+        {
+          "title": "Sigortayı önceden bildirin",
+          "text": "Kural olarak işe başlamadan bir gün önce."
+        },
+        {
+          "title": "Bitiş tarihini not edin",
+          "text": "İki ay geçince ihbar kuralları başlar."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-15",
+  "approved": true,
+  "caption": "Sosyal medyadan para kazanıyorsanız vergisi nasıl ödenir?\n\nİçerik üreticileri için bir istisna var. Türkiye'de bir bankada bu iş için hesap açılır, bütün gelir bu hesaba gelir, banka %15 vergi keser.\n\nYıllık gelir belirli bir sınırı aşarsa gelirin tamamı için beyanname verilir. Sınır her yıl güncellenir.\n\nGelirin bir kısmını başka hesaba almak istisnayı kaybettirebilir. İşe başlamadan önce sorun.\n\nSonra bakmak için kaydedin.\n\nKaynak: Gelir Vergisi Kanunu, mükerrer 20/B maddesi\n\n#içeriküretici #youtube #influencer #vergi",
+  "slides": [
+    {
+      "title": "Sosyal medyadan kazananın vergisi",
+      "text": "İçerik üreticileri için ayrı bir kural var."
+    },
+    {
+      "title": "Bankanın kestiği vergi",
+      "big": "%15",
+      "text": "Gelir, bu iş için açılan banka hesabına gelir ve vergi orada kesilir.",
+      "note": "Şartları sağlayan, bu gelir için ayrıca gelir vergisi beyannamesi vermez."
+    },
+    {
+      "title": "Başlıca şartlar",
+      "list": [
+        {
+          "title": "Vergi dairesinden istisna belgesi",
+          "text": "Hesap bu belgeyle açılır."
+        },
+        {
+          "title": "Türkiye'de banka hesabı",
+          "text": "Bütün gelir bu hesaba gelmeli."
+        },
+        {
+          "title": "Yıllık gelir sınırı",
+          "text": "Tutar her yıl güncellenir."
+        }
+      ]
+    },
+    {
+      "title": "Dikkat edin",
+      "list": [
+        {
+          "title": "Sınır aşılırsa",
+          "text": "Gelirin tamamı beyan edilir."
+        },
+        {
+          "title": "Başka hesaba para almayın",
+          "text": "İstisnayı kaybedebilirsiniz."
+        },
+        {
+          "title": "Kurs ve eğitim satışı",
+          "text": "Kapsam dışında kalabilir, önceden sorun."
+        }
+      ]
+    }
+  ]
+}

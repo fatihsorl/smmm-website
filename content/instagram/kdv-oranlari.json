@@ -1,0 +1,55 @@
+{
+  "date": "2027-01-13",
+  "approved": true,
+  "caption": "Hangi üründe KDV kaç?\n\nÜç oran var: %1, %10 ve %20. Listelerde ayrıca sayılmayan her mal ve hizmette genel oran olan %20 uygulanır.\n\nTemel gıda ürünlerinin çoğunda %1, giyim, lokanta ve konaklamada %10 geçerlidir. Aynı işletmede farklı oranlar olabilir.\n\nYanlış oranla kesilen fatura sonradan düzeltme gerektirir. Ürününüzün oranını listeden kontrol edin.\n\nSonra bakmak için kaydedin.\n\nKaynak: 2007/13033 sayılı Karar ve değişiklikleri\n\n#kdv #fatura #esnaf #muhasebe",
+  "slides": [
+    {
+      "title": "Hangi üründe KDV kaç?",
+      "text": "Üç oran var. Yanlışı düzeltmek vakit alır."
+    },
+    {
+      "title": "İndirimli oranlar",
+      "compare": [
+        {
+          "label": "%1",
+          "lines": [
+            "Temel gıda ürünlerinin çoğu",
+            "Ekmek ve un"
+          ]
+        },
+        {
+          "label": "%10",
+          "lines": [
+            "Giyim ve ayakkabı",
+            "Lokanta ve kafe",
+            "Konaklama"
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Genel oran",
+      "big": "%20",
+      "text": "Listede ayrıca sayılmayan her mal ve hizmet.",
+      "note": "Elektronik, mobilya, deterjan ve danışmanlık gibi."
+    },
+    {
+      "title": "Dikkat edin",
+      "list": [
+        {
+          "title": "Aynı dükkânda farklı oran olabilir",
+          "text": "Her ürünü ayrı tanımlayın."
+        },
+        {
+          "title": "Alkollü içecek farklıdır",
+          "text": "Lokantada da %20 uygulanır."
+        },
+        {
+          "title": "Oranlar değişebilir",
+          "text": "Yazar kasa ve programınızı güncel tutun."
+        }
+      ]
+    }
+  ]
+}

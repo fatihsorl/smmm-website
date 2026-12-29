@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-16",
+  "approved": true,
+  "caption": "Şirketin kasasındaki para ortağın parası mıdır?\n\nHayır. Limited şirkette şirketin parası şirkete aittir. Ortak istediği zaman çektiği parayı borçlanmış olur ve bu para kayıtlarda görünür.\n\nUzun süre geri ödenmeyen paralar vergi incelemesinde faiz ve ek vergi doğurabilir.\n\nDüzenli yol, ortağa ücret ödemek ya da kâr dağıtmaktır. İkisinin de vergisi farklıdır, önceden hesaplatın.\n\nSonra bakmak için kaydedin.\n\n#limitedşirket #şirketortağı #vergi #muhasebe",
+  "slides": [
+    {
+      "title": "Şirketin parası sizin paranız değil",
+      "text": "Limited şirket ortaklarının en sık yaptığı hata."
+    },
+    {
+      "title": "Kasadan para çekince",
+      "text": "Ortak, şirkete borçlanmış olur.",
+      "note": "Uzun süre geri ödenmezse incelemede faiz ve ek vergi doğabilir."
+    },
+    {
+      "title": "Parayı almanın yolu",
+      "compare": [
+        {
+          "label": "Ücret",
+          "title": "Her ay",
+          "lines": [
+            "Bordroyla ödenir.",
+            "Şirket gider yazabilir."
+          ]
+        },
+        {
+          "label": "Kâr payı",
+          "title": "Kâr varsa",
+          "lines": [
+            "Karar alınarak dağıtılır.",
+            "Ayrıca vergi kesilir."
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Düzenli olmak için",
+      "list": [
+        {
+          "title": "Şirket kartını özel işte kullanmayın"
+        },
+        {
+          "title": "Çektiğiniz her parayı bildirin",
+          "text": "Müşaviriniz doğru kaydetsin."
+        },
+        {
+          "title": "Yıl bitmeden kapatın",
+          "text": "Borç bakiyesini birlikte kontrol edin."
+        }
+      ]
+    }
+  ]
+}

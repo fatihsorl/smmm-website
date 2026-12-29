@@ -1,0 +1,50 @@
+{
+  "date": "2027-01-15",
+  "approved": true,
+  "caption": "Müşteri parayı kişisel hesabınıza mı gönderiyor?\n\nSatıştan gelen para, hangi hesaba gelirse gelsin işletmenin geliridir. Faturası kesilir ve kayda girer.\n\nKişisel hesaba düzenli gelen satış parası vergi incelemesinde sorulabilir. Neyin satış, neyin özel para olduğunu sonradan anlatmak zorlaşır.\n\nİşletme için ayrı bir hesap açın ve müşterilerinize yalnızca onu verin.\n\nSonra bakmak için kaydedin.\n\n#iban #esnaf #fatura #vergi",
+  "slides": [
+    {
+      "title": "Satış parası kişisel hesaba gelirse",
+      "text": "Küçük bir alışkanlık, büyük bir karışıklık."
+    },
+    {
+      "title": "Hesap değişse de gelir aynıdır",
+      "text": "Satıştan gelen para hangi hesaba girerse girsin işletmenin geliridir.",
+      "note": "Faturası kesilir ve kayda girer."
+    },
+    {
+      "title": "Neden sorun olur?",
+      "list": [
+        {
+          "title": "Özel para ile satış karışır",
+          "text": "Sonradan ayırmak zordur."
+        },
+        {
+          "title": "İncelemede açıklama istenir",
+          "text": "Her giriş için belge gerekebilir."
+        },
+        {
+          "title": "Kayıt eksik kalır",
+          "text": "Müşavirinizin görmediği satış beyan edilmez."
+        }
+      ]
+    },
+    {
+      "title": "Doğrusu",
+      "list": [
+        {
+          "title": "İşletmeye ayrı hesap açın",
+          "text": "Müşteriye yalnızca bu hesabı verin."
+        },
+        {
+          "title": "Açıklama yazdırın",
+          "text": "Fatura numarası ya da işin adı."
+        },
+        {
+          "title": "Ekstreyi her ay iletin",
+          "text": "Eksik fatura erken fark edilir."
+        }
+      ]
+    }
+  ]
+}

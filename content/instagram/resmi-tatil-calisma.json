@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-14",
+  "approved": true,
+  "caption": "Resmî tatilde çalışan işçiye ne kadar ödenir?\n\nÇalışmayan işçinin o günkü ücreti kesilmez. Çalışan işçiye ise o günün ücretine ek olarak bir günlük ücret daha ödenir.\n\nTatilde çalışma sözleşmede yazmıyorsa çalışanın onayı gerekir.\n\nSonra bakmak için kaydedin.\n\nKaynak: 4857 sayılı İş Kanunu, 44. ve 47. maddeler\n\n#resmitatil #işveren #işkanunu #bordro",
+  "slides": [
+    {
+      "title": "Resmî tatilde çalışana ne ödenir?",
+      "text": "Bayram ve genel tatil günleri için kural nettir."
+    },
+    {
+      "title": "O gün için",
+      "compare": [
+        {
+          "label": "Çalışmadı",
+          "title": "1 günlük",
+          "lines": [
+            "Ücreti tam ödenir, kesinti yapılmaz."
+          ]
+        },
+        {
+          "label": "Çalıştı",
+          "title": "2 günlük",
+          "lines": [
+            "Kendi ücreti ve bir günlük ek ücret."
+          ],
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Örnek",
+      "big": "3.000 TL",
+      "text": "Günlük ücreti 1.500 TL olan işçi tatilde çalışırsa o gün için toplam bu tutarı alır.",
+      "note": "Aylık ücretlide 1.500 TL zaten maaşın içindedir, 1.500 TL eklenir."
+    },
+    {
+      "title": "Unutmayın",
+      "list": [
+        {
+          "title": "Onay gerekir",
+          "text": "Sözleşmede yazmıyorsa çalışana sorun."
+        },
+        {
+          "title": "Bordroda gösterin",
+          "text": "Ek ücret ayrı satırda yazılsın."
+        },
+        {
+          "title": "Hafta tatili farklıdır",
+          "text": "Onun kuralı ve hesabı ayrıdır."
+        }
+      ]
+    }
+  ]
+}
