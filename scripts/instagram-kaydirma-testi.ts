@@ -1,6 +1,6 @@
 /** Kaydırmalı gönderinin ne zaman paylaşılacağını dener, hiçbir yere bağlanmaz: npx jiti scripts/instagram-kaydirma-testi.ts */
 import assert from "node:assert/strict";
-import { getCarousels, parseCarousel, pickCarousel, type Carousel } from "../src/lib/instagram/carousel";
+import { getCarousels, parseCarousel, pickCarousel, shareSlot, slotTaken, type Carousel } from "../src/lib/instagram/carousel";
 
 const make = (slug: string, date: string, extra: Partial<Carousel> = {}): Carousel => ({
   slug, date, approved: true, caption: `${slug} başlığı\n\nMetin`, slides: [{ title: "A" }, { title: "B" }], ...extra,
@@ -23,6 +23,19 @@ const error = { text: a.caption, status: "error" };
 assert.equal(pick("2026-12-31", [error, error]), "a");
 assert.equal(pick("2026-12-31", [error, error, error]), undefined);
 assert.equal(pick("2026-12-31", [error, { ...error, status: "sent" }]), undefined);
+// Sabahki çalışma 10.00'a, öğleden sonraki 16.00'ya kurar; aynı saate ikinci gönderi konmaz.
+const slot = (time: string) => shareSlot(new Date(`2026-12-30T${time}+03:00`)).toISOString();
+assert.equal(slot("00:10:00"), "2026-12-30T07:00:00.000Z");
+assert.equal(slot("09:45:00"), "2026-12-30T07:00:00.000Z");
+assert.equal(slot("15:59:00"), "2026-12-30T13:00:00.000Z");
+const morning = new Date("2026-12-30T07:00:00Z");
+const taken = (text: string, status: string, dueAt: string | null, at = morning) => slotTaken([a, b], [{ text, status, dueAt }], at);
+assert.equal(taken(a.caption, "scheduled", "2026-12-30T07:00:00.000Z"), true);
+assert.equal(taken(a.caption, "sent", "2026-12-30T07:00:03.000Z"), true);
+assert.equal(taken(a.caption, "sent", "2026-12-30T07:00:03.000Z", new Date("2026-12-30T13:00:00Z")), false);
+assert.equal(taken(a.caption, "sent", "2026-12-29T07:00:03.000Z"), false);
+assert.equal(taken(a.caption, "error", "2026-12-30T07:00:00.000Z"), false);
+assert.equal(taken("elle paylaşılan", "sent", "2026-12-30T07:00:00.000Z"), false);
 // Yalnızca açıkça true yazılan onaylı sayılır.
 const json = (extra: object) => JSON.stringify({ date: "2027-01-01", caption: "x", slides: a.slides, ...extra });
 assert.equal(parseCarousel("x", json({})).approved, false);

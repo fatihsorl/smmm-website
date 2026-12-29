@@ -4,7 +4,7 @@ import path from "node:path";
 /**
  * Kaydırmalı Instagram gönderileri: content/instagram/<ad>.json
  *
- * date:     paylaşılacağı ilk gün
+ * date:     paylaşılacağı ilk gün; aynı güne iki gönderi yazılır (10.00 ve 16.00)
  * until:    (opsiyonel) bu günden sonra paylaşılmaz, güncelliğini yitiren konular için
  * approved: bilgiler resmî kaynaktan kontrol edilince true yapılır; false olan paylaşılmaz
  * caption:  gönderi metni; ilk satırı her gönderide farklı olmalı (tekrarı bu satır önler)
@@ -69,13 +69,36 @@ export function getCarousels(): Carousel[] {
         return [];
       }
     })
-    .sort((a, b) => a.date.localeCompare(b.date));
+    // Aynı günün süreli gönderisi sabah çıkar.
+    .sort((a, b) => a.date.localeCompare(b.date) || Number(Boolean(b.until)) - Number(Boolean(a.until)));
 }
 
 const firstLine = (text: string) => text.trim().split("\n")[0].trim();
 
 export function turkeyDay(date = new Date()) {
   return date.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+}
+
+/** Şu anki çalışmanın paylaşım saati: öğlene kadar 10.00, sonra 16.00 (Türkiye). */
+export function shareSlot(now = new Date()) {
+  const hour = Number(now.toLocaleTimeString("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }));
+  return new Date(`${turkeyDay(now)}T${hour < 13 ? "10" : "16"}:00:00+03:00`);
+}
+
+/** Bu saatin gönderisi zaten kurulmuş ya da çıkmış mı? Görev iki kez çalışırsa ikinci gönderi çıkmaz. */
+export function slotTaken(
+  carousels: Carousel[],
+  deliveries: { text: string; status: string; dueAt: string | null }[],
+  slot: Date,
+) {
+  const ours = new Set(carousels.map(({ caption }) => firstLine(caption)));
+  return deliveries.some(
+    ({ text, status, dueAt }) =>
+      status !== "error" &&
+      dueAt !== null &&
+      ours.has(firstLine(text)) &&
+      shareSlot(new Date(dueAt)).getTime() === slot.getTime(),
+  );
 }
 
 /** Günü gelmiş, onaylı ve paylaşılmamış ilk gönderi. */

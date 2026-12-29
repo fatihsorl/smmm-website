@@ -177,6 +177,8 @@ export interface PostDelivery {
   status: "draft" | "error" | "needs_approval" | "scheduled" | "sending" | "sent";
   error: { message: string } | null;
   externalLink: string | null;
+  /** Yayınlanacağı ya da yayınlandığı an */
+  dueAt: string | null;
 }
 
 /** Buffer'ın kabul ettiği gönderiler Instagram'a gerçekten ulaştı mı? */
@@ -184,7 +186,7 @@ export async function listDeliveries(channel: BufferChannel, since: Date): Promi
   const data = await graphql<{ posts: { edges: { node: PostDelivery }[] | null } }>(
     `query Deliveries($input: PostsInput!) {
       posts(first: 100, input: $input) {
-        edges { node { id text status error { message } externalLink } }
+        edges { node { id text status error { message } externalLink dueAt } }
       }
     }`,
     {
@@ -253,13 +255,21 @@ export async function publishNow(
   });
 }
 
-/** Kaydırmalı gönderiyi hemen yayınlar. Buffer bunu ayrı bir tür değil, çok görselli "post" olarak ister. */
-export function publishCarousel(channel: BufferChannel, text: string, images: { assetId: string; altText: string }[]) {
+/**
+ * Kaydırmalı gönderiyi `dueAt` anına kurar, verilmezse hemen yayınlar.
+ * Buffer bunu ayrı bir tür değil, çok görselli "post" olarak ister.
+ */
+export function publishCarousel(
+  channel: BufferChannel,
+  text: string,
+  images: { assetId: string; altText: string }[],
+  dueAt?: Date,
+) {
   return createPost({
     channelId: channel.id,
     text,
     schedulingType: "automatic",
-    mode: "shareNow",
+    ...(dueAt ? { mode: "customScheduled", dueAt: dueAt.toISOString() } : { mode: "shareNow" }),
     assets: images.map(({ assetId, altText }) => ({ image: { id: assetId, metadata: { altText } } })),
     metadata: { instagram: { type: "post", shouldShareToFeed: true } },
   });

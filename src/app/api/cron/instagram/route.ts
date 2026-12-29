@@ -16,7 +16,9 @@ import {
   CAROUSEL_MAX_AGE_DAYS,
   getCarousels,
   pickCarousel,
+  shareSlot,
   slideAltText,
+  slotTaken,
   type Carousel,
 } from "@/lib/instagram/carousel";
 import { renderCarouselJpegs } from "@/lib/instagram/carousel-card";
@@ -38,8 +40,8 @@ import {
  *
  * - ?slugs=a,b  Sabahki blog görevi yeni yazıları yayınlar yayınlamaz çağırır.
  *               Hemen 202 döner, paylaşım arka planda sürer.
- * - parametresiz  Her sabah 09.00'da Vercel Cron çağırır (vercel.json). Günü gelen
- *               kaydırmalı gönderiyi paylaşır.
+ * - parametresiz  Vercel Cron 09.00 ve 15.00'te çağırır (vercel.json), bir saate kadar
+ *               gecikebilir. Günü gelen gönderi Buffer'da 10.00'a ya da 16.00'ya kurulur.
  * - ?dry=1      Paylaşmaz, sıradaki gönderiyi ve onay bekleyenleri gösterir.
  *
  * "Authorization: Bearer <CRON_SECRET>" başlığı gerekir.
@@ -74,7 +76,7 @@ async function sharePost(channel: BufferChannel, post: BlogPostMeta, theme: Card
 }
 
 /** Görseller tek tek yüklenir ki sıraları ve Buffer'ın yükleme sınırı bozulmasın. */
-async function shareCarousel(channel: BufferChannel, carousel: Carousel) {
+async function shareCarousel(channel: BufferChannel, carousel: Carousel, slot: Date) {
   const theme = themeForIndex(await nextThemeIndex(channel));
   const jpegs = await renderCarouselJpegs(carousel, theme);
   const images: { assetId: string; altText: string }[] = [];
@@ -82,8 +84,10 @@ async function shareCarousel(channel: BufferChannel, carousel: Carousel) {
     const assetId = await uploadJpeg(channel, new Uint8Array(jpeg).buffer, `${carousel.slug}-${index + 1}.jpg`);
     images.push({ assetId, altText: slideAltText(carousel.slides[index]) });
   }
-  const postId = await publishCarousel(channel, carousel.caption, images);
-  return { slug: carousel.slug, theme, slides: images.length, postId };
+  // Saat geçtiyse ya da geçmek üzereyse beklemeden yayınlanır.
+  const dueAt = slot.getTime() - Date.now() > 60_000 ? slot : undefined;
+  const postId = await publishCarousel(channel, carousel.caption, images, dueAt);
+  return { slug: carousel.slug, theme, slides: images.length, dueAt: dueAt?.toISOString() ?? null, postId };
 }
 
 /** Az önce commit'lenen yazılar; deploy beklenmeden GitHub'dan okunur. */
@@ -147,7 +151,11 @@ export async function GET(request: NextRequest) {
       });
     }
     if (carousel) {
-      const result = await shareCarousel(channel, carousel);
+      const slot = shareSlot();
+      if (slotTaken(carousels, deliveries, slot)) {
+        return NextResponse.json({ shared: false, reason: "Bu saatin gönderisi zaten hazır" });
+      }
+      const result = await shareCarousel(channel, carousel, slot);
       console.log("[instagram] Buffer kabul etti:", JSON.stringify(result));
       return NextResponse.json({ shared: true, ...result });
     }
