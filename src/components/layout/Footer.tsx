@@ -5,11 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   PiEnvelopeSimple,
   PiInstagramLogo,
+  PiLinkedinLogo,
   PiMapPin,
   PiPhone,
   PiWhatsappLogo,
 } from "react-icons/pi";
-import { WHATSAPP_URL, getOfficeMapLink } from "@/data/contact";
+import { INSTAGRAM_URL, LINKEDIN_URL, WHATSAPP_URL, getOfficeMapLink } from "@/data/contact";
 import { expertiseSectors } from "@/data/expertise";
 import { services } from "@/data/services";
 
@@ -83,13 +84,22 @@ export default function Footer() {
               {tHome("whatsapp")}
             </a>
             <a
-              href="https://www.instagram.com/soraldanismanlik/"
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className={`${buttonClass} bg-white text-ink hover:text-deep`}
             >
               <PiInstagramLogo aria-hidden className="h-6 w-6" />
               Instagram
+            </a>
+            <a
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${buttonClass} bg-white text-ink hover:text-deep`}
+            >
+              <PiLinkedinLogo aria-hidden className="h-6 w-6" />
+              LinkedIn
             </a>
           </div>
         </div>

@@ -10,6 +10,10 @@ export const OFFICE_COORDINATES = {
 
 export const OFFICE_PHONE = "905330318228";
 
+export const INSTAGRAM_URL = "https://www.instagram.com/soraldanismanlik/";
+
+export const LINKEDIN_URL = "https://www.linkedin.com/company/soraldanismanlik/";
+
 export const WHATSAPP_URL = `https://wa.me/${OFFICE_PHONE}`;
 
 export function getOfficeMapEmbedUrl(locale = "tr") {

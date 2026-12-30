@@ -1,4 +1,6 @@
 import {
+  INSTAGRAM_URL,
+  LINKEDIN_URL,
   OFFICE_ADDRESS,
   OFFICE_COORDINATES,
   OFFICE_MAP_LABEL,
@@ -39,7 +41,7 @@ export default function LocalBusinessJsonLd({
       "@type": "City",
       name: "İstanbul",
     },
-    sameAs: ["https://www.instagram.com/soraldanismanlik/"],
+    sameAs: [INSTAGRAM_URL, LINKEDIN_URL],
     description: OFFICE_MAP_LABEL,
   };
 
