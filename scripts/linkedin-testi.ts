@@ -25,11 +25,11 @@ assert.equal(pick([on(b, "2027-01-02")], [on(b, "2027-01-02", "draft")]), "b");
 // Süresi geçen ve onaysız olan alınmaz.
 assert.equal(pick([on(b, "2027-01-02")], [], [{ ...b, until: "2027-01-02" }]), undefined);
 assert.equal(pick([on(b, "2027-01-02")], [], [{ ...b, approved: false }]), undefined);
-// İki takvim günü dolmadan paylaşılmaz; hata ve taslak arayı başlatmaz.
+// Beş takvim günü dolmadan paylaşılmaz; hata ve taslak arayı başlatmaz.
 assert.equal(linkedinDue([], "2027-01-01"), true);
-assert.equal(linkedinDue([on(a, "2026-12-30")], "2026-12-31"), false);
-assert.equal(linkedinDue([on(a, "2026-12-30")], "2027-01-01"), true);
-assert.equal(linkedinDue([on(a, "2026-12-30"), on(b, "2027-01-01", "error")], "2027-01-01"), true);
+assert.equal(linkedinDue([on(a, "2026-12-30")], "2027-01-03"), false);
+assert.equal(linkedinDue([on(a, "2026-12-30")], "2027-01-04"), true);
+assert.equal(linkedinDue([on(a, "2026-12-30"), on(b, "2027-01-04", "error")], "2027-01-04"), true);
 // Depodaki metinler: Instagram satırı ve bağlantıya dönen "No.lu" kalmaz, sınır aşılmaz.
 const texts = getCarousels().map(({ caption }) => linkedinText(caption));
 for (const text of texts) {

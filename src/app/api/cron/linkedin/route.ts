@@ -19,7 +19,7 @@ import {
 } from "@/lib/instagram/linkedin";
 
 /**
- * Instagram'da çıkan son kaydırmalı gönderiyi iki günde bir LinkedIn şirket
+ * Instagram'da çıkan son kaydırmalı gönderiyi beş günde bir LinkedIn şirket
  * sayfasında PDF olarak paylaşır. Vercel Cron her gün 11.00'de çağırır
  * (vercel.json, bir saate kadar gecikebilir); günü değilse paylaşmaz.
  *
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       });
     }
     if (!carousel || (!due && !draft)) {
-      const reason = carousel ? "İki gün dolmadı" : "Paylaşılacak gönderi yok";
+      const reason = carousel ? "Beş gün dolmadı" : "Paylaşılacak gönderi yok";
       console.log("[linkedin]", reason, JSON.stringify(status));
       return NextResponse.json({ shared: false, reason, ...status });
     }

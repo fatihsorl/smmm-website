@@ -1,10 +1,10 @@
 import { turkeyDay, type Carousel } from "./carousel";
 
 /**
- * Instagram'da çıkan kaydırmalı gönderiler LinkedIn şirket sayfasında iki günde
+ * Instagram'da çıkan kaydırmalı gönderiler LinkedIn şirket sayfasında beş günde
  * bir, kaydırılan PDF olarak paylaşılır (bkz. api/cron/linkedin).
  */
-export const LINKEDIN_EVERY_DAYS = 2;
+export const LINKEDIN_EVERY_DAYS = 5;
 /** Instagram'da bundan önce çıkanlar artık LinkedIn'e alınmaz. */
 export const LINKEDIN_MAX_AGE_DAYS = 30;
 /** LinkedIn'e iletilemeyen gönderi en fazla bu kadar denenir. */
@@ -24,7 +24,7 @@ export function linkedinText(caption: string) {
     .replace(/\bNo\.lu\b/g, "Numaralı");
 }
 
-/** Son paylaşımın üzerinden iki takvim günü geçti mi? Buffer'dan elle paylaşılanlar da sayılır. */
+/** Son paylaşımın üzerinden beş takvim günü geçti mi? Buffer'dan elle paylaşılanlar da sayılır. */
 export function linkedinDue(linkedin: Delivery[], today = turkeyDay()) {
   const days = linkedin.filter(live).flatMap(({ dueAt }) => (dueAt ? [turkeyDay(new Date(dueAt))] : []));
   const last = days.sort().at(-1);
