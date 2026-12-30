@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     "/api/cron/sigorta": ["./src/assets/instagram/sigorta.jpg"],
     "/api/cron/reels": ["./src/assets/instagram/*.mp4"],
     "/api/cron/cuma": ["./src/assets/instagram/*.jpg"],
+    "/api/cron/linkedin": ["./content/instagram/**/*", "./src/assets/fonts/**/*", "./public/logo.png"],
     "/api/cron/instagram": ["./content/instagram/**/*", "./content/blog/**/*", "./src/assets/fonts/**/*", "./public/logo.png"],
     "/api/instagram/**": ["./content/blog/**/*", "./src/assets/fonts/**/*", "./public/logo.png"],
   },

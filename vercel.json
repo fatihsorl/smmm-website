@@ -14,6 +14,10 @@
       "schedule": "0 12 * * *"
     },
     {
+      "path": "/api/cron/linkedin",
+      "schedule": "0 8 * * *"
+    },
+    {
       "path": "/api/cron/cuma",
       "schedule": "0 12 18 12 *"
     },

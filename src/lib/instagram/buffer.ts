@@ -6,6 +6,7 @@
  * Gerekli ortam değişkeni: BUFFER_API_KEY (izinler: hesap, kanal ve gönderi
  * okuma, gönderi yazma, assets:write).
  * Birden fazla Instagram hesabı bağlıysa: BUFFER_CHANNEL_ID.
+ * LinkedIn şirket sayfası da aynı Buffer hesabına bağlıdır.
  */
 
 const API_URL = "https://api.buffer.com";
@@ -47,13 +48,12 @@ async function graphql<T>(query: string, variables: Record<string, unknown> = {}
   return json.data;
 }
 
-/** Bağlı Instagram kanalı. Belirsizlik varsa yanlış hesaba göndermek yerine hata verir. */
-export async function findInstagramChannel(): Promise<BufferChannel> {
+async function listChannels() {
   const { account } = await graphql<{ account: { organizations: { id: string }[] } }>(
     `query { account { organizations { id } } }`,
   );
 
-  const all = await Promise.all(
+  const channels = await Promise.all(
     account.organizations.map(async ({ id }) => {
       const { channels } = await graphql<{
         channels: {
@@ -76,9 +76,13 @@ export async function findInstagramChannel(): Promise<BufferChannel> {
     }),
   );
 
+  return channels.flat();
+}
+
+/** Bağlı Instagram kanalı. Belirsizlik varsa yanlış hesaba göndermek yerine hata verir. */
+export async function findInstagramChannel(): Promise<BufferChannel> {
   const wanted = process.env.BUFFER_CHANNEL_ID;
-  const matches = all
-    .flat()
+  const matches = (await listChannels())
     .filter((c) => c.service === "instagram" && (!wanted || c.id === wanted));
 
   if (matches.length === 0) throw new Error("Buffer'da bağlı Instagram hesabı yok");
@@ -98,6 +102,21 @@ export async function findInstagramChannel(): Promise<BufferChannel> {
     throw new Error(`${channel.name} kişisel hesap; otomatik paylaşım için işletme hesabı gerekir`);
   }
   return { id: channel.id, name: channel.name, organizationId: channel.organizationId };
+}
+
+/** Bağlı LinkedIn şirket sayfası. Kişisel profile hiçbir zaman gönderilmez. */
+export async function findLinkedinPage(): Promise<BufferChannel> {
+  const linkedin = (await listChannels()).filter((c) => c.service === "linkedin");
+  const pages = linkedin.filter((c) => c.type === "page" || c.type === "business");
+  if (pages.length !== 1) {
+    const found = linkedin.map((c) => `${c.name} (${c.type})`).join(", ") || "yok";
+    throw new Error(`Buffer'da tek bir LinkedIn şirket sayfası bağlı olmalı; bağlı olanlar: ${found}`);
+  }
+  const page = pages[0];
+  if (page.isDisconnected || page.isLocked) {
+    throw new Error(`${page.name} sayfasının Buffer bağlantısı kopmuş, yeniden bağlayın`);
+  }
+  return { id: page.id, name: page.name, organizationId: page.organizationId };
 }
 
 /** `since` tarihinden beri oluşturulan tüm gönderiler (hatalılar dahil). */
@@ -204,7 +223,7 @@ export function uploadJpeg(channel: BufferChannel, bytes: ArrayBuffer, filename:
   return uploadMedia(channel, bytes, filename, 20_000);
 }
 
-/** Görsel ya da video yükler; türü dosya adının uzantısı belirler. */
+/** Görsel, video ya da PDF yükler; türü dosya adının uzantısı belirler. */
 export async function uploadMedia(channel: BufferChannel, bytes: ArrayBuffer, filename: string, timeoutMs = 45_000) {
   const b64 = (value: string) => Buffer.from(value).toString("base64");
   const response = await fetch(UPLOAD_URL, {
@@ -272,6 +291,17 @@ export function publishCarousel(
     ...(dueAt ? { mode: "customScheduled", dueAt: dueAt.toISOString() } : { mode: "shareNow" }),
     assets: images.map(({ assetId, altText }) => ({ image: { id: assetId, metadata: { altText } } })),
     metadata: { instagram: { type: "post", shouldShareToFeed: true } },
+  });
+}
+
+/** PDF'i LinkedIn'de kaydırılan belge olarak yayınlar; `draft` ise yalnızca Buffer'a taslak kaydeder. */
+export function publishDocument(channel: BufferChannel, text: string, assetId: string, title: string, draft = false) {
+  return createPost({
+    channelId: channel.id,
+    text,
+    schedulingType: "automatic",
+    ...(draft ? { mode: "addToQueue", saveToDraft: true } : { mode: "shareNow" }),
+    assets: [{ document: { id: assetId, title } }],
   });
 }
 
